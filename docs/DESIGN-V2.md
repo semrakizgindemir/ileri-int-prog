@@ -16,3 +16,9 @@ v1 ("Dino Run", açık poster paleti) olduğu gibi kalır. v2 ayrı bir katmand�
 2. Açılış sahnesi: piksel dinozor + perspektif ölçekleme, iki yıkım varyantı (cam / duvar), ses düğmesi; tek dosyalık HTML + ekran kaydı olarak gönderilir.
 3. Onaydan sonra: token'lar, maskot bileşeni (durumlar: duruyor/koşuyor/zıplıyor/kükrüyor/uyuyor/şaşkın/kutlama), hareket kuralları, ortak bileşenlerin yeniden stillenmesi.
 Kısıtlar: animasyon içeriğin üstünde bir katman (içerik SSR hazır), tembel yüklenen küçük paket, klavye/ekran okuyucu erişilebilirliği, düşük cihazda statik sürüm.
+
+## Prototip (tur 1) — `design-lab/`
+- `design-lab/palettes.html`: 3 palet yan yana (düğme, kart, form, tablo, uyarı, maskot, kontrast oranları).
+- `design-lab/intro.html`: açılış sahnesi; palet / dino (yandan-poster, önden) / yıkım (cam, blok) / ses düğmeleri + zaman çubuğu. `?pal=magma|desert|poster&wall=glass|blocks&dino=side|front&ui=0&autoplay=0`.
+- Üretim: `python3 design-lab/build.py` (parçalar `parts/`, şablonlar `*.tpl.html`; yazı tipleri gömülü).
+- Bulgular: önden dinozor "canavar/kafatası" gibi okunuyor; yandan Chrome dinozoru (poster) anında tanınıyor. Kontrast: çizgi/kenarlık rengi (1,7–2,5:1) ve kırmızı/zemin (2,1–2,7:1) WCAG 3:1'in altında → v2'de kenarlık tokenı açılacak, kırmızı yalnızca dekoratif gölgede kalacak.

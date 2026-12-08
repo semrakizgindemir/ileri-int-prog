@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="tr" data-pal="magma" data-dino="side">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Açılış sahnesi — Tasarım v2 prototipi</title>
+<style>
+{{COMMON_CSS}}
+html,body { overflow-x: hidden; }
+body.playing { overflow: hidden; }
+#fx { position: fixed; inset: 0; z-index: 50; display: block; }
+#skip { position: fixed; right: 16px; top: 16px; z-index: 70; font-family: var(--font-mono); font-size: .8rem; background: rgba(0,0,0,.55); color: #fff; border: 2px solid #fff; padding: .4rem .7rem; cursor: pointer; }
+#skip[hidden] { display: none; }
+#ui { position: fixed; left: 12px; bottom: 12px; z-index: 80; background: rgba(10,4,5,.88); color: #f3e9dc; border: 2px solid #f3e9dc; padding: .6rem .75rem; font: 12px var(--font-mono); display: grid; gap: .45rem; max-width: 92vw; }
+#ui .g { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+#ui button { font: inherit; color: inherit; background: transparent; border: 2px solid #f3e9dc; padding: .2rem .5rem; cursor: pointer; }
+#ui button[aria-pressed="true"] { background: #f3e9dc; color: #1a0608; }
+#ui input[type=range] { width: 180px; padding: 0; border: 0; background: none; accent-color: #ff6b2c; }
+#chip { position: fixed; top: 12px; left: 12px; z-index: 80; font: 12px var(--font-mono); background: rgba(0,0,0,.6); color: #fff; padding: .3rem .6rem; border: 2px solid #fff; }
+#chip[hidden] { display: none; }
+
+/* --- Reveal edilen site (v2 arayüz dili örneği) --- */
+header.nav { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.5rem; background: color-mix(in srgb, var(--bg) 88%, transparent); border-bottom: 3px solid var(--fg); }
+.logo { font-family: var(--font-block); font-size: .8rem; letter-spacing: .02em; }
+.nav nav { display: flex; gap: 1.25rem; font-family: var(--font-pixel); font-size: 1.1rem; }
+.nav nav a { color: var(--fg); text-decoration: none; }
+.nav nav a:hover { color: var(--ember); }
+#runner { position: fixed; top: 0; left: 0; right: 0; height: 0; z-index: 30; pointer-events: none; }
+#runner canvas { position: absolute; top: 42px; left: 0; will-change: transform; }
+.hero { position: relative; min-height: 86vh; display: grid; grid-template-columns: 1.2fr .8fr; gap: 2rem; align-items: center; padding: 4rem 1.5rem 3rem; max-width: 1180px; margin: 0 auto; }
+.hero h1 { font-size: clamp(1.6rem, 4.4vw, 3.4rem); margin: 0 0 1rem; color: var(--fg); }
+.hero h1 em { font-style: normal; color: var(--ember); }
+.hero p.lead { font-size: 1.2rem; max-width: 46ch; color: var(--muted); }
+.cd { display: flex; gap: .6rem; margin: 1.5rem 0; }
+.cd div { min-width: 72px; text-align: center; }
+.cd b { display: block; font-family: var(--font-mono); font-size: 1.8rem; }
+.hero .side { display: grid; place-items: center; position: relative; min-height: 300px; border: 3px solid var(--fg); background: linear-gradient(var(--sky0), var(--sky1) 65%, var(--sky2)); box-shadow: 8px 8px 0 var(--red); overflow: hidden; }
+.hero .side .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: var(--ground); border-top: 3px solid var(--fg); }
+.hero .side canvas { position: relative; z-index: 1; margin-top: 3rem; }
+section.block { max-width: 1180px; margin: 0 auto; padding: 3rem 1.5rem; }
+section.block h2 { font-family: var(--font-block); font-size: 1.1rem; margin: 0 0 1.5rem; text-shadow: 3px 3px 0 var(--red); }
+.levels { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.levels .px-card h3 { font-family: var(--font-pixel); font-size: 1.35rem; margin: .2rem 0 .4rem; }
+.stats { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.stats b { font-family: var(--font-mono); font-size: 2.2rem; color: var(--ember); display: block; }
+.formgrid { display: grid; gap: 1.5rem; grid-template-columns: 1fr 1fr; }
+@media (max-width: 800px) { .hero, .formgrid { grid-template-columns: 1fr; } .nav nav { display: none; } }
+footer { border-top: 3px solid var(--fg); padding: 2rem 1.5rem 6rem; text-align: center; color: var(--muted); }
+.rv { opacity: 0; transform: translateY(22px); transition: opacity .6s steps(6), transform .6s steps(6); transition-delay: var(--d, 0s); }
+#site.revealed .rv, .rv.in { opacity: 1; transform: none; }
+.px-in { opacity: 0; transform: translateY(18px); transition: opacity .5s steps(5), transform .5s steps(5); }
+.px-in.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rv, .px-in { opacity: 1; transform: none; transition: none; } }
+</style>
+</head>
+<body>
+<div id="site">
+  <header class="nav rv"><span class="logo">BAUNTEK ▸ GAME JAM</span>
+    <nav><a href="#surec">Süreç</a><a href="#rakamlar">Rakamlar</a><a href="#basvuru">Başvuru</a><a href="#">Arşiv</a></nav>
+    <a class="btn" href="#basvuru" style="font-size:1rem;padding:.35rem .9rem">GİRİŞ</a></header>
+  <div id="runner" aria-hidden="true"><canvas data-mascot="run"></canvas></div>
+
+  <main>
+  <section class="hero">
+    <div>
+      <div class="label rv" style="--d:.15s">Balıkesir Üniversitesi · 2027</div>
+      <h1 class="title rv" style="--d:.3s">OYUN YAP.<br><em>TAKIM KUR.</em><br>YARIŞ.</h1>
+      <p class="lead rv" style="--d:.5s">Kamp, takım kuruluşu ve 48 saatlik Game Jam tek platformda. Başvur, eğitimlere katıl, oyununu yayınla.</p>
+      <div class="cd rv" style="--d:.65s" aria-label="Son başvuruya kalan süre"><div class="px-card" style="padding:.5rem"><b>12</b><span class="label">gün</span></div><div class="px-card" style="padding:.5rem"><b>07</b><span class="label">saat</span></div><div class="px-card" style="padding:.5rem"><b>41</b><span class="label">dk</span></div></div>
+      <div class="rv" style="--d:.8s"><a class="btn" href="#basvuru">BAŞVUR <span class="blink">▶</span></a> <a class="btn ghost" href="#surec">Süreç</a></div>
+    </div>
+    <div class="side rv" style="--d:.5s"><div class="ground"></div><canvas data-mascot="roar"></canvas></div>
+  </section>
+
+  <section class="block" id="surec"><h2 class="px-in">SÜREÇ HARİTASI</h2>
+    <div class="levels">
+      <div class="px-card hover px-in"><span class="badge" style="color:var(--ember)">LVL 1</span><h3>Başvuru</h3><p style="color:var(--muted)">Form, transkript ve GitHub adresi.</p></div>
+      <div class="px-card hover px-in"><span class="badge" style="color:var(--ember)">LVL 2</span><h3>Seçim</h3><p style="color:var(--muted)">Puanlama ve sınıf dengesi.</p></div>
+      <div class="px-card hover px-in"><span class="badge" style="color:var(--ember)">LVL 3</span><h3>Eğitim</h3><p style="color:var(--muted)">Oturumlar, QR yoklama.</p></div>
+      <div class="px-card hover px-in"><span class="badge" style="color:var(--ember)">LVL 4</span><h3>Game Jam</h3><p style="color:var(--muted)">Takımlar, tema, teslim.</p></div>
+      <div class="px-card hover px-in"><span class="badge" style="color:var(--ember)">BOSS</span><h3>Jüri</h3><p style="color:var(--muted)">Sonuçlar ve ödüller.</p></div>
+    </div></section>
+
+  <section class="block" id="rakamlar"><h2 class="px-in">RAKAMLAR</h2>
+    <div class="stats"><div class="px-card px-in"><b>60</b><span class="label">Kontenjan</span></div><div class="px-card px-in"><b>12</b><span class="label">Eğitim oturumu</span></div><div class="px-card px-in"><b>10</b><span class="label">Takım</span></div><div class="px-card px-in"><b>48sa</b><span class="label">Game Jam</span></div></div></section>
+
+  <section class="block" id="basvuru"><h2 class="px-in">BAŞVURU FORMU ÖRNEĞİ</h2>
+    <div class="formgrid">
+      <div class="px-card px-in"><label class="label" for="n">Ad soyad</label><input id="n" value="Ada Aday"><div style="height:.9rem"></div><label class="label" for="no">Öğrenci numarası</label><input id="no" value="20241" aria-invalid="true" aria-describedby="e1"><div class="err" id="e1">Öğrenci numarası en az 8 haneli olmalı.</div><div style="height:1rem"></div><a class="btn" href="#">GÖNDER ▶</a></div>
+      <div class="px-card px-in"><div class="alert" role="status"><canvas data-mascot="jump"></canvas><span>Başvurun alındı. Sonuç e-postayla gelecek.</span></div>
+        <table style="margin-top:1rem"><thead><tr><th>Aday</th><th>Sınıf</th><th>Puan</th></tr></thead><tbody><tr><td>Ada A.</td><td>2</td><td>82,4</td></tr><tr><td>Deniz K.</td><td>3</td><td>77,1</td></tr><tr><td>Mert Y.</td><td>1</td><td>71,0</td></tr></tbody></table></div>
+    </div></section>
+  </main>
+  <footer><canvas data-mascot="idle"></canvas><div class="mono">HI 00026 · BAUNTEK GAME JAM</div></footer>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<button id="skip" hidden>ATLA ▸ (Esc)</button>
+<div id="chip" hidden>Hareket azaltma açık: animasyon atlandı</div>
+<div id="ui">
+  <div class="g"><b>PALET</b><button data-pal="magma" aria-pressed="true">Magma</button><button data-pal="desert" aria-pressed="false">Kızıl çöl</button><button data-pal="poster" aria-pressed="false">Poster-gece</button></div>
+  <div class="g"><b>DİNO</b><button data-dino="side" aria-pressed="true">Yandan (poster)</button><button data-dino="front" aria-pressed="false">Önden</button></div>
+  <div class="g"><b>YIKIM</b><button data-wall="glass" aria-pressed="true">Cam ekran</button><button data-wall="blocks" aria-pressed="false">Piksel blok</button><button id="snd" aria-pressed="false">Ses: kapalı</button><button id="replay">▶ Yeniden oynat</button></div>
+  <div class="g"><b>t</b><input id="seek" type="range" min="0" max="6.2" step="0.01" value="0" aria-label="Sahne zamanı"><span id="tv">0.00</span></div>
+</div>
+
+<script>
+{{DINO_JS}}
+const Q = new URLSearchParams(location.search);
+const T_ROAR = 3.0, T_CRACK = 3.3, T_BREAK = 3.8, T_END = T_BREAK + 2.4, STEP_HZ = 2.3;
+const S = { pal: Q.get("pal") || "magma", wall: Q.get("wall") || "glass", dino: Q.get("dino") || "side", t: 0, playing: false };
+const fx = document.getElementById("fx"), ctx = fx.getContext("2d"), site = document.getElementById("site");
+const seekEl = document.getElementById("seek"), tv = document.getElementById("tv"), skipBtn = document.getElementById("skip");
+let W = 0, H = 0, dpr = 1, snap = null, snapKey = "", model = null, modelKey = "", raf = 0, last = 0;
+if (Q.get("ui") === "0") document.getElementById("ui").style.display = "none";
+
+function applyPal() {
+  const p = PALS[S.pal], r = document.documentElement;
+  r.dataset.pal = S.pal; r.dataset.dino = S.dino;
+  for (const [k, v] of Object.entries({ bg: p.bg, surface: p.surface, surface2: p.surface2, fg: p.fg, muted: p.muted, red: p.red, ember: p.ember, line: p.line, sky0: p.sky[0], sky1: p.sky[1], sky2: p.sky[2], ground: p.ground })) r.style.setProperty("--" + k, v);
+  document.querySelectorAll("#ui [data-pal]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.pal === S.pal)));
+  document.querySelectorAll("#ui [data-dino]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dino === S.dino)));
+  document.querySelectorAll("#ui [data-wall]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.wall === S.wall)));
+}
+
+/* ---------- Sahne ---------- */
+const zAt = t => { const p = clamp(t / T_ROAR); return 1 + 23 * Math.pow(1 - p, 1.25) - 0.12 * clamp((t - T_ROAR) / 0.5); };
+const side = () => S.dino === "side";
+const uMax = () => H * (side() ? 0.031 : 0.034), hz = () => H * 0.52;
+const feetAt = z => hz() + (H * (side() ? 1.02 : 1.25) - hz()) / z;
+const camX = z => side() ? W * (0.18 + 0.27 * Math.pow(clamp(1 - (z - 1) / 23), 0.8)) : W / 2;
+const impact = () => { if (!side()) return [W / 2, H * 0.38]; const z = 0.88, u = uMax() / z, top = feetAt(z) - 23 * u; return [camX(z) + 6.5 * u, top + 5.5 * u]; };
+
+function shake(t) {
+  let a = 0; const n = Math.floor(Math.min(t, T_ROAR) * STEP_HZ);
+  for (let k = Math.max(1, n - 3); k <= n; k++) { const tk = k / STEP_HZ, u = uMax() / zAt(tk); a += Math.min(0.75 * u, 34) * Math.exp(-(t - tk) * 8); }
+  if (t >= T_ROAR && t < T_BREAK) a += 8 + 16 * clamp((t - T_ROAR) / 0.5);
+  return [a * Math.sin(t * 71), a * Math.cos(t * 57) * 0.8];
+}
+function ridge(c, base, amp, color, seed, bw) { const r = rng(seed); let h = amp * 0.5; c.fillStyle = color; for (let x = -60; x < W + 60; x += bw) { h = clamp(h + (r() - 0.5) * amp * 0.7, amp * 0.15, amp); c.fillRect(x, base - h, bw + 1, h + 1); } }
+function cactus(c, x, base, s, color) { c.fillStyle = color; c.fillRect(x, base - 6 * s, s, 6 * s); c.fillRect(x - 2 * s, base - 4 * s, 2 * s, s); c.fillRect(x - 2 * s, base - 5 * s, s, s * 2); c.fillRect(x + s, base - 3 * s, 2 * s, s); c.fillRect(x + 2 * s, base - 4 * s, s, s * 2); }
+
+function scene(c, t, cracks) {
+  const pal = PALS[S.pal], h0 = hz(), [sx, sy] = shake(t);
+  c.save(); c.translate(Math.round(sx), Math.round(sy));
+  // gökyüzü
+  let g = c.createLinearGradient(0, 0, 0, h0); g.addColorStop(0, pal.sky[0]); g.addColorStop(0.55, pal.sky[1]); g.addColorStop(1, pal.sky[2]);
+  c.fillStyle = g; c.fillRect(-80, -80, W + 160, h0 + 80);
+  const r = rng(11); for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * h0 * 0.7, tw = 0.5 + 0.5 * Math.sin(t * (1 + r() * 3) + i); c.fillStyle = `rgba(255,235,220,${0.15 + 0.35 * tw})`; c.fillRect(x, y, 3, 3); }
+  // piksel güneş (çizgili)
+  const b = Math.max(6, Math.round(H / 72)), R = H * 0.17, scx = W / 2, scy = h0 - H * 0.12;
+  for (let y = -R; y <= R; y += b) for (let x = -R; x <= R; x += b) {
+    if (Math.hypot(x + b / 2, y + b / 2) > R) continue; const row = Math.floor((y + R) / b);
+    if (y > 0 && row % 4 < Math.floor((y / R) * 3.2)) continue;
+    c.fillStyle = mix(pal.sun2, pal.sun, clamp((y + R) / (2 * R))); c.fillRect(Math.round(scx + x), Math.round(scy + y), b + 0.5, b + 0.5);
+  }
+  // dağlar + kaktüsler
+  ridge(c, h0, H * 0.1, mix(pal.sky[1], pal.fog, 0.55), 3, Math.max(14, W / 50));
+  ridge(c, h0 + 2, H * 0.055, mix(pal.ground, pal.fog, 0.35), 5, Math.max(10, W / 80));
+  const rc = rng(21); for (let i = 0; i < 6; i++) cactus(c, Math.round(rc() * W), h0 + 3, Math.max(3, H / 190), pal.ground);
+  // zemin
+  g = c.createLinearGradient(0, h0, 0, H); g.addColorStop(0, mix(pal.ground, pal.fog, 0.5)); g.addColorStop(0.35, pal.ground); g.addColorStop(1, mix(pal.ground, "#000000", 0.5));
+  c.fillStyle = g; c.fillRect(-80, h0, W + 160, H - h0 + 80);
+  c.strokeStyle = pal.grid; c.lineWidth = 2;
+  for (let i = -12; i <= 12; i++) { c.globalAlpha = 0.28; c.beginPath(); c.moveTo(W / 2 + i * W * 0.045, h0); c.lineTo(W / 2 + i * W * 0.24, H + 40); c.stroke(); }
+  for (let k = 1; k <= 16; k++) { const d = Math.pow(k / 16, 2.3), y = h0 + (H - h0) * d; c.globalAlpha = 0.12 + 0.28 * d; c.beginPath(); c.moveTo(-40, y); c.lineTo(W + 40, y); c.stroke(); }
+  c.globalAlpha = 1;
+  // ufuk sisi
+  g = c.createLinearGradient(0, h0 - H * 0.1, 0, h0 + H * 0.08); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.55, mix(pal.fog, pal.sky[2], 0.4)); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.globalAlpha = 0.55; c.fillStyle = g; c.fillRect(-80, h0 - H * 0.1, W + 160, H * 0.18); c.globalAlpha = 1;
+
+  // toz
+  for (let k = 1; k <= Math.floor(T_ROAR * STEP_HZ); k++) {
+    const tk = k / STEP_HZ, age = t - tk; if (age < 0 || age > 0.9) continue;
+    const zk = zAt(tk), uk = uMax() / zk, fy = feetAt(zk), fx0 = camX(zk) + (k % 2 ? -3.5 : 3.5) * uk, rr = rng(k * 97);
+    for (let j = 0; j < 8; j++) { const a = rr() * Math.PI, sp = (2 + rr() * 6) * uk; c.globalAlpha = (1 - age / 0.9) * 0.5; c.fillStyle = mix(pal.fog, pal.fg, 0.3); const s = uk * (0.7 + age * 1.8); c.fillRect(fx0 + Math.cos(a) * sp * age * 2 - s / 2, fy - Math.sin(a) * sp * age * 1.2 - s / 2, s, s); }
+  }
+  c.globalAlpha = 1;
+  // dinozor
+  const z = zAt(t), u = uMax() / z, feetY = feetAt(z), cx = camX(z) + (side() ? 0 : Math.sin(t * 1.3) * W * 0.012 * (1 / z));
+  const roaring = t >= T_ROAR, step = roaring ? Math.round(T_ROAR * STEP_HZ) : t * STEP_HZ;
+  c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.ellipse(cx, Math.min(feetY, H + 60), (side() ? 9 : 8) * u, 1.4 * u, 0, 0, 7); c.fill();
+  drawDino(c, { view: S.dino, cx, feetY, u, step, open: roaring ? clamp((t - T_ROAR) / 0.15) : 0, pal, fog: clamp((z - 1) / 14, 0, 0.85), bob: roaring ? 0 : 1 });
+  // közler
+  const re = rng(5); for (let i = 0; i < 70; i++) { const x0 = re() * W, sp = 18 + re() * 50, y = (re() * H * 1.2 - sp * t + H * 3) % (H * 1.2), sw = Math.sin(t * 1.5 + i) * 14, sz = 2 + Math.floor(re() * 3), tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i)); c.globalAlpha = 0.65 * tw; c.fillStyle = pal.ember; c.fillRect(x0 + sw, y, sz, sz); }
+  c.globalAlpha = 1;
+  // şok dalgası + flaş
+  if (t >= T_ROAR) { const tr = t - T_ROAR; if (tr < 1) { c.strokeStyle = pal.ember; c.globalAlpha = 1 - tr; c.lineWidth = 10; c.beginPath(); c.arc(...impact(), tr * W * 0.9, 0, 7); c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(...impact(), tr * W * 0.75, 0, 7); c.stroke(); c.globalAlpha = 1; }
+    c.fillStyle = `rgba(255,240,220,${0.5 * Math.exp(-tr * 7)})`; c.fillRect(-80, -80, W + 160, H + 160); }
+  // vinyet
+  g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.6); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.6)"); c.fillStyle = g; c.fillRect(-80, -80, W + 160, H + 160);
+  c.restore();
+  if (cracks && S.wall === "glass" && t >= T_CRACK) drawCracks(c, clamp((t - T_CRACK) / (T_BREAK - T_CRACK)), sx, sy);
+}
+
+/* ---------- Cam modeli ---------- */
+function getModel() {
+  const key = `${W}x${H}${S.dino}`; if (model && modelKey === key) return model; modelKey = key;
+  const r = rng(7), SEC = 14, rings = [0, 0.07, 0.16, 0.28, 0.44, 0.66, 0.95, 1.4], R0 = Math.hypot(W, H) / 2, [cx, cy] = impact();
+  const pts = rings.map((rr, i) => Array.from({ length: SEC }, (_, j) => { const a = ((j + (i ? (r() - 0.5) * 0.6 : 0)) / SEC) * Math.PI * 2, rad = i ? rr * R0 * (1 + (r() - 0.5) * 0.25) : 0; return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]; }));
+  const shards = [], edges = [];
+  for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < SEC; j++) {
+    const j2 = (j + 1) % SEC, tris = [[pts[i][j], pts[i + 1][j], pts[i + 1][j2]]]; if (i > 0) tris.push([pts[i][j], pts[i + 1][j2], pts[i][j2]]);
+    for (const tri of tris) { const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, d = Math.hypot(mx - cx, my - cy) || 1;
+      shards.push({ tri, mx, my, delay: i * 0.07 + r() * 0.06, vx: ((mx - cx) / d) * (40 + r() * 170), vy: -r() * H * 0.22, rot: (r() - 0.5) * 5 }); }
+    edges.push({ ring: i, a: pts[i][j], b: pts[i + 1][j] }); if (i > 0) edges.push({ ring: i - 0.5, a: pts[i][j], b: pts[i][j2] });
+  }
+  model = { shards, edges, rings: rings.length - 1 }; return model;
+}
+function drawCracks(c, p, sx, sy) {
+  const m = getModel(); c.save(); c.translate(sx, sy); c.lineCap = "round";
+  for (const pass of [0, 1]) { c.strokeStyle = pass ? "rgba(255,255,255,0.95)" : "rgba(0,0,0,0.5)"; c.lineWidth = pass ? 1.6 : 4;
+    for (const e of m.edges) { if (e.ring > p * m.rings) continue; c.beginPath(); c.moveTo(e.a[0], e.a[1]); c.lineTo(e.b[0], e.b[1]); c.stroke(); } }
+  c.restore();
+}
+function getBlocks() {
+  const key = `b${W}x${H}${S.dino}`; if (model && modelKey === key) return model; modelKey = key;
+  const r = rng(9), s = Math.max(36, Math.round(W / 34)), cols = Math.ceil(W / s), rows = Math.ceil(H / s), tiles = [], mx = Math.hypot(W / 2, H * 0.6);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const x = i * s, y = j * s, d = Math.hypot(x + s / 2 - impact()[0], y + s / 2 - impact()[1]) / mx;
+    tiles.push({ x, y, s, delay: d * 0.55 + r() * 0.12, vx: ((x + s / 2 - W / 2) / W) * 240 * (0.5 + r()), vy: -(40 + r() * 260), rot: (r() - 0.5) * 6 }); }
+  model = { tiles, s }; return model;
+}
+
+function ensureSnap() {
+  const key = `${S.pal}|${S.wall}|${S.dino}|${W}x${H}|${dpr}`; if (snap && snapKey === key) return; snapKey = key;
+  snap = document.createElement("canvas"); snap.width = W * dpr; snap.height = H * dpr;
+  const sc = snap.getContext("2d"); sc.setTransform(dpr, 0, 0, dpr, 0, 0); scene(sc, T_BREAK - 0.001, true);
+}
+function shatter(c, t) {
+  const tt = t - T_BREAK, G = H * 2.4;
+  if (S.wall === "glass") { const m = getModel();
+    for (const sh of m.shards) { const s = tt - sh.delay; let dx = 0, dy = 0, rot = 0, al = 1; if (s > 0) { dx = sh.vx * s; dy = sh.vy * s + 0.5 * G * s * s; rot = sh.rot * s; al = clamp(1 - (s - 1.5) / 0.6); }
+      if (al <= 0 || sh.my + dy > H + 300) continue;
+      c.save(); c.translate(sh.mx + dx, sh.my + dy); c.rotate(rot); c.translate(-sh.mx, -sh.my); c.globalAlpha = al; c.beginPath(); c.moveTo(...sh.tri[0]); c.lineTo(...sh.tri[1]); c.lineTo(...sh.tri[2]); c.closePath(); c.clip();
+      c.drawImage(snap, 0, 0, W, H); c.restore();
+      c.save(); c.translate(sh.mx + dx, sh.my + dy); c.rotate(rot); c.translate(-sh.mx, -sh.my); c.globalAlpha = al * 0.55; c.strokeStyle = "#fff"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...sh.tri[0]); c.lineTo(...sh.tri[1]); c.lineTo(...sh.tri[2]); c.closePath(); c.stroke(); c.restore(); }
+  } else { const m = getBlocks();
+    for (const b of m.tiles) { const s = tt - b.delay; let dx = 0, dy = 0, rot = 0, al = 1; if (s > 0) { dx = b.vx * s; dy = b.vy * s + 0.5 * G * s * s; rot = b.rot * s; al = clamp(1 - (s - 1.4) / 0.7); }
+      if (al <= 0 || b.y + dy > H + 200) continue;
+      c.save(); c.translate(b.x + b.s / 2 + dx, b.y + b.s / 2 + dy); c.rotate(rot); c.globalAlpha = al;
+      c.drawImage(snap, b.x * dpr, b.y * dpr, b.s * dpr, b.s * dpr, -b.s / 2, -b.s / 2, b.s + 0.5, b.s + 0.5); c.restore(); } }
+  if (tt < 0.3) { c.fillStyle = `rgba(255,245,230,${0.6 * (1 - tt / 0.3)})`; c.fillRect(0, 0, W, H); }
+}
+
+function setRevealed(v) { site.classList.toggle("revealed", v); }
+function render(t) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  document.body.classList.toggle("playing", t < T_END);
+  tv.textContent = t.toFixed(2); seekEl.value = t;
+  if (t >= T_END) { fx.style.display = "none"; setRevealed(true); return; }
+  fx.style.display = "block"; setRevealed(t >= T_BREAK);
+  if (t < T_BREAK) scene(ctx, t, true); else { ensureSnap(); shatter(ctx, t); }
+}
+
+/* ---------- Ses (varsayılan kapalı; kullanıcı düğmeyle açar) ---------- */
+const Snd = { ctx: null, on: false,
+  enable() { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume(); this.on = true; },
+  noise(d) { const c = this.ctx, b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; },
+  env(g, t0, peak, dur) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); },
+  thump(v) { const c = this.ctx, t0 = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(38, t0 + 0.3); this.env(g, t0, v, 0.35); o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + 0.4);
+    const n = this.noise(0.3), f = c.createBiquadFilter(), g2 = c.createGain(); f.type = "lowpass"; f.frequency.value = 220; this.env(g2, t0, v * 0.6, 0.25); n.connect(f).connect(g2).connect(c.destination); n.start(t0); },
+  roar() { const c = this.ctx, t0 = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(500, t0); f.frequency.linearRampToValueAtTime(1800, t0 + 0.35); f.frequency.linearRampToValueAtTime(350, t0 + 1.2); this.env(g, t0, 0.4, 1.2);
+    for (const [type, f0, f1] of [["sawtooth", 90, 52], ["square", 135, 78]]) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f1, t0 + 1.2); const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 28; lg.gain.value = 9; lfo.connect(lg).connect(o.frequency); o.connect(f); o.start(t0); lfo.start(t0); o.stop(t0 + 1.3); lfo.stop(t0 + 1.3); }
+    const n = this.noise(1.2), bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 700; n.connect(bp).connect(f); n.start(t0); f.connect(g).connect(c.destination); },
+  glass() { const c = this.ctx, t0 = c.currentTime; for (let i = 0; i < 22; i++) { const at = t0 + (i === 0 ? 0 : Math.random() * 1.4), n = this.noise(0.08), h = c.createBiquadFilter(), g = c.createGain(); h.type = "highpass"; h.frequency.value = 2500 + Math.random() * 4000; this.env(g, at, i === 0 ? 0.5 : 0.12 + Math.random() * 0.1, 0.07); n.connect(h).connect(g).connect(c.destination); n.start(at); } },
+  crumble() { const c = this.ctx, t0 = c.currentTime, n = this.noise(1.5), f = c.createBiquadFilter(), g = c.createGain(); f.type = "lowpass"; f.frequency.value = 520; this.env(g, t0, 0.35, 1.5); n.connect(f).connect(g).connect(c.destination); n.start(t0); for (let i = 0; i < 6; i++) setTimeout(() => this.thump(0.15), 150 * i + Math.random() * 120); } };
+function audioEvents(a, b) {
+  if (!Snd.on) return;
+  for (let k = 1; k / STEP_HZ <= T_ROAR; k++) { const tk = k / STEP_HZ; if (a < tk && b >= tk) Snd.thump(Math.min(0.9, 0.06 + 0.8 * Math.pow(tk / T_ROAR, 2))); }
+  if (a < T_ROAR && b >= T_ROAR) Snd.roar();
+  if (a < T_BREAK && b >= T_BREAK) (S.wall === "glass" ? Snd.glass() : Snd.crumble());
+}
+
+/* ---------- Oynatma ---------- */
+function tick(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; const prev = S.t; S.t = Math.min(T_END, S.t + dt); render(S.t); audioEvents(prev, S.t); skipBtn.hidden = S.t < 1 || S.t >= T_END; if (S.t < T_END) raf = requestAnimationFrame(tick); else S.playing = false; }
+function play(from = 0) { cancelAnimationFrame(raf); S.t = from; S.playing = true; window.scrollTo(0, 0); last = performance.now(); raf = requestAnimationFrame(tick); }
+function seek(t) { cancelAnimationFrame(raf); S.playing = false; S.t = t; skipBtn.hidden = true; render(t); }
+function skip() { cancelAnimationFrame(raf); S.playing = false; S.t = T_END; skipBtn.hidden = true; render(T_END); }
+window.__seek = seek; window.__play = play; window.__set = (o) => { Object.assign(S, o); applyPal(); snap = null; };
+function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; fx.width = W * dpr; fx.height = H * dpr; fx.style.width = W + "px"; fx.style.height = H + "px"; snap = null; model = null; render(S.t); }
+addEventListener("resize", resize);
+addEventListener("keydown", e => { if (e.key === "Escape" && S.t < T_END) skip(); });
+fx.addEventListener("click", () => { if (S.t >= 1 && S.t < T_END) skip(); });
+skipBtn.addEventListener("click", skip);
+document.querySelectorAll("#ui [data-pal]").forEach(b => b.addEventListener("click", () => { S.pal = b.dataset.pal; applyPal(); snap = null; render(S.t); }));
+document.querySelectorAll("#ui [data-wall]").forEach(b => b.addEventListener("click", () => { S.wall = b.dataset.wall; applyPal(); snap = null; play(0); }));
+document.querySelectorAll("#ui [data-dino]").forEach(b => b.addEventListener("click", () => { S.dino = b.dataset.dino; applyPal(); snap = null; model = null; play(0); }));
+document.getElementById("replay").addEventListener("click", () => play(0));
+seekEl.addEventListener("input", () => seek(+seekEl.value));
+const sndBtn = document.getElementById("snd");
+sndBtn.addEventListener("click", () => { if (Snd.on) { Snd.on = false; } else { Snd.enable(); } sndBtn.setAttribute("aria-pressed", String(Snd.on)); sndBtn.textContent = "Ses: " + (Snd.on ? "açık" : "kapalı"); });
+
+/* ---------- Site içi: maskotlar, koşucu çubuğu, kaydırma belirmeleri ---------- */
+document.querySelectorAll("canvas[data-mascot]").forEach(c => mountMascot(c, c.dataset.mascot, c.closest(".side") ? 8 : c.closest("footer") ? 4 : 3));
+const runner = document.querySelector("#runner canvas");
+function onScroll() { const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0; runner.style.transform = `translateX(${p * (innerWidth - 80)}px)`; }
+addEventListener("scroll", onScroll, { passive: true }); onScroll();
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
+document.querySelectorAll(".px-in").forEach((el, i) => { el.style.transitionDelay = (i % 5) * 0.07 + "s"; io.observe(el); });
+
+applyPal();
+resize();
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduce) { skip(); document.getElementById("chip").hidden = false; }
+else if (Q.get("autoplay") !== "0") (document.fonts?.ready || Promise.resolve()).then(() => play(0));
+else render(0);
+</script>
+</body></html>

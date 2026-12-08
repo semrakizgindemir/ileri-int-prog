@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="tr" data-pal="magma">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palet karşılaştırma — Tasarım v2 laboratuvarı</title>
+<style>
+{{COMMON_CSS}}
+body { padding: 1.5rem; }
+h1 { font-family: var(--font-block); font-size: 1.1rem; margin: 0 0 .5rem; }
+.grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-top: 1rem; }
+.pal { padding: 1.25rem; border: 3px solid #888; }
+.pal h2 { margin: 0 0 .75rem; font-family: var(--font-pixel); font-size: 1.5rem; }
+.sw { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.sw span { font: 11px var(--font-mono); padding: .35rem .5rem; border: 2px solid var(--fg); min-width: 4.5rem; text-align: center; }
+.row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: .8rem 0; }
+.hero { position: relative; overflow: hidden; border: 3px solid var(--fg); padding: 1rem; height: 150px; margin: 1rem 0; }
+.hero canvas { position: absolute; right: 8px; bottom: 6px; }
+.ratio { font: 12px var(--font-mono); color: var(--muted); }
+.ok { color: #9be39b; } .bad { color: #ffb4a8; }
+.note { max-width: 70ch; color: var(--muted); }
+</style>
+</head>
+<body style="background:#111;color:#eee">
+<h1>PALET KARŞILAŞTIRMA</h1>
+<p class="note" style="font-family:system-ui">Aynı bileşenler üç palette. Altta metin/zemin kontrast oranları (WCAG: normal metin ≥ 4,5; büyük metin ve bileşen kenarlıkları ≥ 3). Hangisinin hissini sevdiğini söyle, ya da iki paletten karma yapalım.</p>
+<div class="grid" id="grid"></div>
+<script>
+{{DINO_JS}}
+function lum(h){ const [r,g,b]=hex2rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b; }
+function cr(a,b){ const A=lum(a),B=lum(b); return (Math.max(A,B)+.05)/(Math.min(A,B)+.05); }
+const fmt=(a,b,min)=>{const r=cr(a,b);return `<span class="${r>=min?'ok':'bad'}">${r.toFixed(1)}:1 ${r>=min?'✓':'✗'}</span>`};
+const grid=document.getElementById('grid');
+for (const [key,p] of Object.entries(PALS)) {
+  const el=document.createElement('section'); el.className='pal'; el.dataset.pal=key;
+  el.style.cssText=`--bg:${p.bg};--surface:${p.surface};--surface2:${p.surface2};--fg:${p.fg};--muted:${p.muted};--red:${p.red};--ember:${p.ember};--line:${p.line};background:${p.bg};color:${p.fg};border-color:${p.line}`;
+  el.innerHTML=`
+  <h2>${p.name}</h2>
+  <div class="sw">${['bg','surface','fg','muted','red','ember','line'].map(k=>`<span style="background:${p[k]};color:${lum(p[k])>.35?'#000':'#fff'}">${k}<br>${p[k]}</span>`).join('')}</div>
+  <div class="hero" style="background:linear-gradient(${p.sky[0]},${p.sky[1]} 60%,${p.sky[2]});border-color:${p.fg}">
+    <div class="title" style="font-size:1.05rem;color:${p.fg}">BAUNTEK<br>GAME JAM</div>
+    <div class="mono" style="font-size:.8rem;margin-top:.6rem;color:${p.fg}">HI 00026 ▸ PRESS START</div>
+    <canvas data-mascot="run"></canvas>
+  </div>
+  <div class="row"><a class="btn" href="#">BAŞVUR ▶</a><a class="btn red" href="#">Sil</a><a class="btn ghost" href="#">Vazgeç</a></div>
+  <div class="px-card hover"><div class="label">Aşama 02</div><h3 style="margin:.2rem 0;font-family:var(--font-pixel);font-size:1.4rem">Eğitim Kampı</h3><p style="margin:.2rem 0 .6rem;color:${p.muted}">12 oturum · devam şartı %70. Kaydı tamamlayanlar takım kuruluşuna alınır.</p><span class="badge" style="color:${p.ember}">AÇIK</span> <span class="badge" style="color:${p.muted}">TASLAK</span></div>
+  <div style="margin:1rem 0"><label class="label">Öğrenci numarası</label><input value="20241" aria-invalid="true"><div class="err">Öğrenci numarası en az 8 haneli olmalı.</div></div>
+  <div class="alert" role="status"><canvas data-mascot="jump"></canvas><span>Başvurun alındı. Sonuç e-postayla gelecek.</span></div>
+  <table style="margin-top:1rem"><thead><tr><th>Ad</th><th>Sınıf</th><th>Puan</th></tr></thead><tbody><tr><td>Ada A.</td><td>2</td><td>82,4</td></tr><tr><td>Deniz K.</td><td>3</td><td>77,1</td></tr></tbody></table>
+  <p class="ratio" style="margin-top:1rem">
+   Metin/zemin ${fmt(p.fg,p.bg,4.5)} · Soluk metin ${fmt(p.muted,p.bg,4.5)}<br>
+   Ateş/zemin (bağlantı) ${fmt(p.ember,p.bg,4.5)} · Düğme yazısı/ateş ${fmt(p.bg,p.ember,4.5)}<br>
+   Hata metni/zemin ${fmt('#ffb4a8',p.bg,4.5)} · Kenarlık(çizgi)/zemin ${fmt(p.line,p.bg,3)} · Kırmızı/zemin ${fmt(p.red,p.bg,3)}</p>`;
+  grid.appendChild(el);
+}
+document.querySelectorAll('.pal').forEach(sec=>sec.querySelectorAll('canvas[data-mascot]').forEach(c=>{ c.dataset.pal=sec.dataset.pal; mountMascot(c, c.dataset.mascot, 3); }));
+</script>
+</body></html>
