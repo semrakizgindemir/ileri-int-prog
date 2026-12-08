@@ -2,8 +2,10 @@
 // (etkinlik, aşama, sponsor, arşiv) okunacak; kaynak kodda sabit kalmayacak (gereksinim 20).
 
 export const nextEvent = {
-  name: "BAÜN Game Jam 2027",
-  tagline: "48 saat. Bir tema. Sıfırdan bir oyun.",
+  name: "BAUNTEK",
+  kind: "Oyun Geliştirme Kampı + Game Jam II",
+  tagline: "Kendi oyununu geliştirmek isteyen tüm BAÜN öğrencileri başvurabilir.",
+  deadline: "24 Kasım",
   startsAt: "2027-03-20T10:00:00+03:00",
 };
 
@@ -31,7 +33,7 @@ export const roles = [
 ] as const;
 
 export const archive = [
-  { year: 2026, name: "Retro Rush Jam", theme: "“Kaybolan Harita”", games: 21, hue: 170 },
+  { year: 2026, name: "BAUNTEK Game Jam I", theme: "“Kaybolan Harita”", games: 21, hue: 170 },
   { year: 2025, name: "Pixel Camp", theme: "“Son Can”", games: 17, hue: 330 },
   { year: 2024, name: "BAÜN Jam #1", theme: "“Döngü”", games: 14, hue: 48 },
 ];

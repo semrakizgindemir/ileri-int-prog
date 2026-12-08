@@ -28,8 +28,8 @@ export default function Countdown({ target }: { target: string }) {
   return (
     <div role="timer" aria-label="Etkinlik başlangıcına kalan süre" className="flex gap-3 font-mono">
       {items.map((it) => (
-        <div key={it.label} className="min-w-[5.5rem] rounded-xl border border-line bg-surface/70 p-3 text-center backdrop-blur">
-          <div className="relative h-9 overflow-hidden text-3xl font-bold text-accent-3 tabular-nums">
+        <div key={it.label} className="min-w-[5.5rem] border-[3px] border-[var(--shadow-c)] bg-surface p-3 text-center text-fg shadow-[4px_4px_0_var(--shadow-c)]">
+          <div className="relative h-9 overflow-hidden text-3xl font-bold text-accent tabular-nums">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={now === null ? "x" : it.v}
@@ -43,7 +43,7 @@ export default function Countdown({ target }: { target: string }) {
               </motion.span>
             </AnimatePresence>
           </div>
-          <div className="mt-1 text-[10px] tracking-widest text-muted">{it.label}</div>
+          <div className="mt-1 font-mono text-[10px] tracking-widest text-muted">{it.label}</div>
         </div>
       ))}
     </div>

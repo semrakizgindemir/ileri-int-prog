@@ -19,13 +19,17 @@ Puanlama: Fonksiyonel 30 · Mimari 15 · Güvenlik 20 · UI/UX 10 · Test 10 · 
 | Test | Vitest (birim/entegrasyon), Playwright (E2E) | PDF 25–26 |
 | Yerel altyapı | docker-compose: Postgres + Mailpit | E-posta akışları test edilebilir |
 
-Açık kararlar (Faz 0'da netleşecek): kimlik doğrulama kütüphanesi (Auth.js vs. kendi oturum katmanı), e-posta sağlayıcısı (canlıda), barındırma (VPS + Caddy/HTTPS önerilir; oyunlar için ayrı alan adı gerekir).
+Kararlar:
+- **Kimlik doğrulama:** Auth.js'in parola girişi veritabanı oturumu/iptali sunmadığı için kendi ince oturum katmanımız (argon2, DB'de hash'li oturum jetonu, tek kullanımlık süreli jetonlar, hız sınırı). *Henüz onaylanmadı, konuşuluyor.*
+- **Öğrenci doğrulama:** OBS yok; BAÜN e-posta doğrulaması + transkript incelemesi. *Onaylandı.*
+- **Barındırma:** VPS yoksa Vercel + Neon (Postgres) + Vercel Blob/R2 (dosya) + Resend (e-posta) + Vercel Cron. Sunucu diskine yazmayız; HTML5 oyunları ikinci bir origin'den sunulur. VPS alınırsa docker-compose ile taşınabilir kalır.
+- **Tasarım:** "Dino Run" (bkz. `DESIGN.md`).
 
 ---
 
 ## Faz 0 — Temel (1. hafta) ✅ kısmen
 - [x] Repo iskeleti, TypeScript, lint, test altyapısı, docker-compose, `.env.example`, `.gitignore`
-- [x] Tasarım dili ve animasyonlu landing prototipi
+- [x] Tasarım dili ("Dino Run") ve animasyonlu landing prototipi
 - [ ] Yerel Postgres ayağa kaldırma, `db/` bağlantı katmanı, ilk migrasyon
 - [ ] Merkezi hata yönetimi, `env` doğrulaması (Zod), loglama (PII yok)
 - [ ] CI (lint + typecheck + test) — GitHub Actions

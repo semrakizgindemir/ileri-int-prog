@@ -22,11 +22,11 @@ export default function Stats() {
   return (
     <section className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-6 py-20 md:grid-cols-4" aria-label="İstatistikler">
       {stats.map((s) => (
-        <div key={s.label} className="rounded-2xl border border-line bg-surface/60 p-6">
+        <div key={s.label} className="px-card p-6">
           <div className="font-mono text-4xl font-bold text-accent md:text-5xl">
             <Counter to={s.value} />+
           </div>
-          <div className="mt-2 text-sm text-muted">{s.label}</div>
+          <div className="mt-2 font-medium text-muted">{s.label}</div>
         </div>
       ))}
     </section>

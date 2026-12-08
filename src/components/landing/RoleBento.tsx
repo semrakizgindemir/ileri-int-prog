@@ -23,10 +23,10 @@ function TiltCard({ title, desc, tone }: { title: string; desc: string; tone: ke
     <motion.div
       onPointerMove={move} onPointerLeave={leave}
       style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
-      className="h-full rounded-2xl border border-line bg-gradient-to-br from-surface to-surface-2 p-7"
+      className="h-full px-card h-full p-7"
     >
-      <div className={`font-mono text-xs tracking-widest ${tones[tone]}`}>ROL</div>
-      <div className="mt-2 text-2xl font-bold">{title}</div>
+      <div className={`font-mono text-xs font-bold tracking-widest ${tones[tone]}`}>ROL</div>
+      <div className="mt-2 font-pixel text-3xl font-bold">{title}</div>
       <p className="mt-3 text-muted">{desc}</p>
     </motion.div>
   );
@@ -37,7 +37,7 @@ export default function RoleBento() {
     <section id="roller" className="mx-auto max-w-6xl px-6 py-24">
       <Reveal>
         <p className="font-mono text-xs tracking-widest text-accent-2">{"// KARAKTER SEÇ"}</p>
-        <h2 className="mt-3 text-4xl font-bold md:text-5xl">Her rolün kendi paneli var.</h2>
+        <h2 className="mt-3 font-pixel text-4xl font-bold md:text-6xl">Her rolün kendi paneli var.</h2>
       </Reveal>
       <div className="mt-12 grid gap-4 md:grid-cols-3">
         {roles.map((r, i) => (
