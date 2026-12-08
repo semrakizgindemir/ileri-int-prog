@@ -1,0 +1,185 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { and, desc, eq } from "drizzle-orm";
+import { systemClock, type Clock } from "@/lib/clock";
+import { formatDateTR } from "@/lib/datetime";
+import { db, isUniqueViolation } from "@/lib/db";
+import { env } from "@/lib/env";
+import { conflict, notFound, validationError } from "@/lib/errors";
+import { computeAttendanceRate } from "../attendance/rate";
+import { attendanceRecords } from "../attendance/schema";
+import { recordAudit } from "../audit/service";
+import { getEventsByIds, getSetting } from "../events/service";
+import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
+import { enqueueEmail } from "../notifications/service";
+import { games } from "../submissions/schema";
+import { teamMembers } from "../teams/schema";
+import { trainingSessions } from "../training/schema";
+import { renderCertificatePdf } from "./pdf";
+import { CERTIFICATE_KINDS, certificates } from "./schema";
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+const KIND_LABELS: Record<(typeof CERTIFICATE_KINDS)[number], string> = {
+  participant: "Katılım Sertifikası",
+  winner: "Başarı ve Ödül Sertifikası",
+  instructor: "Eğitmen Teşekkür Belgesi",
+  jury: "Jüri Teşekkür Belgesi",
+};
+
+/** Katılımcı sertifika koşulu: devam oranı ≥ attendance.min_rate ve (ayardan açıksa) teslim edilmiş oyun. */
+export async function checkParticipantCertificateEligibility(eventId: string, userId: string): Promise<{ eligible: boolean; reason?: string }> {
+  const [minRate, reqSub, sessions, records] = await Promise.all([
+    getSetting(eventId, "attendance.min_rate"),
+    getSetting(eventId, "certificate.require_submission"),
+    db().select({ id: trainingSessions.id }).from(trainingSessions).where(eq(trainingSessions.eventId, eventId)),
+    db().select({ status: attendanceRecords.status }).from(attendanceRecords).where(and(eq(attendanceRecords.eventId, eventId), eq(attendanceRecords.userId, userId))),
+  ]);
+
+  const calc = computeAttendanceRate({ totalSessions: sessions.length, statuses: records.map((r) => r.status) });
+  if (calc.rate !== null && calc.rate < minRate) {
+    return { eligible: false, reason: `Devam oranı yetersiz (%${calc.rate} < %${minRate}).` };
+  }
+
+  if (reqSub === 1) {
+    const memberTeams = await db().select({ teamId: teamMembers.teamId }).from(teamMembers).where(and(eq(teamMembers.eventId, eventId), eq(teamMembers.userId, userId)));
+    const hasSubmittedGame =
+      memberTeams.length > 0 &&
+      (
+        await db()
+          .select({ id: games.id })
+          .from(games)
+          .where(and(eq(games.eventId, eventId), eq(games.teamId, memberTeams[0]!.teamId)))
+      ).some(() => true);
+    if (!hasSubmittedGame) return { eligible: false, reason: "Oyun teslimi koşulu sağlanmadı." };
+  }
+
+  return { eligible: true };
+}
+
+/** Benzersiz seri no + 128-bit tahmin edilemez QR doğrulama koduyla sertifika düzenler (PDF 16). */
+export async function issueCertificate(
+  actor: Actor,
+  eventId: string,
+  input: { userId: string; kind: (typeof CERTIFICATE_KINDS)[number]; skipEligibilityCheck?: boolean },
+  clock: Clock = systemClock,
+) {
+  if (!can(actor, "certificate.manage", { eventId })) throw notFound();
+  if (!isUuid(input.userId)) throw notFound();
+  const event = (await getEventsByIds([eventId]))[0];
+  if (!event) throw notFound();
+  const [user] = await db().select().from(users).where(eq(users.id, input.userId)).limit(1);
+  if (!user) throw notFound("Kullanıcı bulunamadı.");
+
+  if (input.kind === "participant" && !input.skipEligibilityCheck) {
+    const check = await checkParticipantCertificateEligibility(eventId, user.id);
+    if (!check.eligible) throw validationError(check.reason ?? "Sertifika koşulları sağlanmıyor.");
+  }
+
+  const now = clock.now();
+  const verifyCode = randomBytes(16).toString("base64url"); // 128-bit entropi, tahmin edilemez
+  const serial = `BAUN-${event.year}-${randomBytes(3).toString("hex").toUpperCase()}`;
+  const snapshot = {
+    fullName: user.fullName,
+    eventName: event.name,
+    eventYear: event.year,
+    kindLabel: KIND_LABELS[input.kind],
+    issuedDateTR: formatDateTR(now, { day: "numeric", month: "long", year: "numeric" }),
+  };
+
+  try {
+    return await db().transaction(async (tx) => {
+      const [row] = await tx
+        .insert(certificates)
+        .values({
+          eventId,
+          userId: user.id,
+          kind: input.kind,
+          serial,
+          verifyCode,
+          status: "valid",
+          snapshot,
+          issuedBy: actor.userId,
+          issuedAt: now,
+        })
+        .returning();
+      await recordAudit({ actorUserId: actor.userId, action: "certificate.issue", resourceType: "certificate", resourceId: row!.id, eventId, metadata: { kind: input.kind, serial } }, tx);
+      return row!;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu kullanıcı için bu türde geçerli bir sertifika zaten var.");
+    throw e;
+  }
+}
+
+/**
+ * Kabul 22: İptal edilen belge doğrulamada ANINDA geçersiz görünür.
+ * Gerekçe zorunludur; zorunlu bilgilendirme e-postası outbox'a yazılır.
+ */
+export async function revokeCertificate(actor: Actor, eventId: string, certificateId: string, reason: string, clock: Clock = systemClock) {
+  if (!can(actor, "certificate.manage", { eventId })) throw notFound();
+  if (!isUuid(certificateId)) throw notFound();
+  const trimmed = reason.trim();
+  if (trimmed.length < 5 || trimmed.length > 300) throw validationError("İptal gerekçesi 5–300 karakter olmalı.");
+
+  return db().transaction(async (tx) => {
+    const [cert] = await tx.select().from(certificates).where(and(eq(certificates.id, certificateId), eq(certificates.eventId, eventId))).limit(1);
+    if (!cert) throw notFound();
+    if (cert.status === "revoked") throw conflict("Bu sertifika zaten iptal edilmiş.");
+    const [updated] = await tx
+      .update(certificates)
+      .set({ status: "revoked", revokedBy: actor.userId, revokedAt: clock.now(), revokeReason: trimmed })
+      .where(eq(certificates.id, cert.id))
+      .returning();
+    await recordAudit({ actorUserId: actor.userId, action: "certificate.revoke", resourceType: "certificate", resourceId: cert.id, eventId, metadata: { serial: cert.serial } }, tx);
+    const [u] = await tx.select({ email: users.email }).from(users).where(eq(users.id, cert.userId)).limit(1);
+    if (u) {
+      await enqueueEmail({ to: u.email, template: "certificate_revoked", payload: { serial: cert.serial, eventName: cert.snapshot.eventName } }, clock, tx);
+    }
+    return updated!;
+  });
+}
+
+/** Herkese açık QR / kod doğrulaması (oturumsuz, kabul 22). Bilinmeyen kod = null (keşfedilemez). */
+export async function verifyCertificateByCode(code: string) {
+  const clean = code.trim();
+  if (!/^[A-Za-z0-9_-]{16,40}$/.test(clean)) return null;
+  const [cert] = await db().select().from(certificates).where(eq(certificates.verifyCode, clean)).limit(1);
+  if (!cert) return null;
+  return {
+    valid: cert.status === "valid",
+    status: cert.status,
+    serial: cert.serial,
+    snapshot: cert.snapshot,
+    issuedAt: cert.issuedAt,
+    revokedAt: cert.revokedAt,
+  };
+}
+
+/** Sertifika PDF indir (yalnızca sahibi veya `certificate.manage` yetkilisi; başkasınınki 404). */
+export async function downloadCertificatePdf(actor: Actor, certificateId: string) {
+  if (!isUuid(certificateId)) throw notFound();
+  const [cert] = await db().select().from(certificates).where(eq(certificates.id, certificateId)).limit(1);
+  if (!cert) throw notFound();
+  const isOwner = cert.userId === actor.userId;
+  const isManager = can(actor, "certificate.manage", { eventId: cert.eventId });
+  if (!isOwner && !isManager) throw notFound();
+
+  const verifyUrl = `${env().APP_URL}/sertifika/${cert.verifyCode}`;
+  const pdf = renderCertificatePdf({
+    serial: cert.serial,
+    fullName: cert.snapshot.fullName,
+    eventName: cert.snapshot.eventName,
+    kindLabel: cert.snapshot.kindLabel,
+    issuedDateTR: cert.snapshot.issuedDateTR,
+    verifyUrl,
+    revoked: cert.status === "revoked",
+  });
+  return { cert, pdf };
+}
+
+export async function listEventCertificates(actor: Actor, eventId: string) {
+  if (!can(actor, "certificate.manage", { eventId })) throw notFound();
+  return db().select().from(certificates).where(eq(certificates.eventId, eventId)).orderBy(desc(certificates.issuedAt));
+}

@@ -25,9 +25,9 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ✅ | `tests/integration/camp.test.ts` (kabul 17; `payroll_adjustments` + `audit_log`) |
 | 18 | Başka kişinin ücreti okunamaz | payroll | ✅ | `tests/integration/camp.test.ts` (kabul 18; eğitmen yalnız kendi hakedişini okur, başkasınınki 404) |
 | 19 | Zararlı/izinsiz dosya reddedilir | files | ✅ | `inspect.test.ts`, `files.test.ts`, `applications.spec.ts` (HTTP: exe, PDF-JS, çift uzantı, 11 MB, CSRF, oturumsuz) |
-| 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
+| 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | ✅ | `tests/integration/events.test.ts`, `tests/integration/event-content.test.ts`, `tests/integration/faz7-8.test.ts` (kabul 20; arşiv tema sürümü sabitlenir, eski tema değişmez, PII sızmaz) |
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ✅ | `tests/integration/selection.test.ts` (kabul 21; hata kaydı + yeniden deneme + ana akış düşmez) |
-| 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |
+| 22 | İptal edilen belge geçersizdir | certificates | ✅ | `tests/integration/faz7-8.test.ts` (kabul 22; QR doğrulama anında GEÇERSİZ + PDF damgalı) |
 | 23 | HTML5 oyun izole ortamda çalışır | submissions | ✅ | `src/modules/submissions/html5-zip.test.ts`, `tests/integration/faz5-jam.test.ts` (kabul 23; `GAME_ORIGIN` proxy + sandbox CSP `allow-same-origin` yok) |
 | 24 | Eş zamanlı oylar tutarlı kalır | judging | ✅ | `tests/integration/judging.test.ts` (kabul 24; 10 paralel mükerrer → 1, 20 paralel seçmen → 20; sayaçsız COUNT) |
 

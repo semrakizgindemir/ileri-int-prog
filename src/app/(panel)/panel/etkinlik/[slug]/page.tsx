@@ -43,6 +43,9 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
         {(can(actor, "judging.manage", { eventId: event.id }) || can(actor, "judging.score", { eventId: event.id })) && (
           <Link href={`/panel/etkinlik/${event.slug}/juri`} className="px-btn bg-surface px-4 py-2 text-sm">Jüri ve sonuçlar</Link>
         )}
+        {can(actor, "report.read", { eventId: event.id }) && (
+          <Link href={`/panel/etkinlik/${event.slug}/ozet`} className="px-btn bg-surface px-4 py-2 text-sm">Özet ve raporlar</Link>
+        )}
       </div>
       <p className="px-card mt-8 p-6 text-muted">Bu etkinliğin modülleri sonraki fazlarda burada görünecek.</p>
     </main>

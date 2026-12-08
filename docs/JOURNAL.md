@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 7, Faz 8 ve Faz 9 çekirdek sertleştirme — **24/24 kabul testi ✅**
+- Yapıldı (Faz 7, `0014_faz7_8.sql`): planlı rol-bazlı duyuru ve tekil bildirim dağıtımı; 128-bit QR doğrulamalı PDF 1.4 sertifika + anlık iptal (`/sertifika/[kod]`, `/api/certificates/[id]/pdf`); albüm/beğeni/yorum/moderasyon/canlı duvar (`media`); kuruş bazlı sponsor/bütçe/void gider/envanter + `payroll` entegreli maliyet raporu (`budget`).
+- Yapıldı (Faz 8): tema sürümü sabitlenen kalıcı arşiv (`/arsiv`, `/arsiv/[slug]`, kişisel verisiz); etkinlik hunisi + SVG grafik + yıllar arası karşılaştırma + CSV rapor (`/panel/etkinlik/[slug]/ozet`).
+- Yapıldı (Faz 9 çekirdek): `scripts/check-acceptance.ts` (24/24 doğrulayıcı), `docs/SECURITY.md` (STRIDE + OWASP ASVS), `scripts/backup.sh` ve `scripts/restore.sh`.
+- Sırada: UI giydirmesi (`dino-ui`), 3 örnek etkinlik sentetik seed'i, nonce'lu CSP ve canlı dağıtım.
+
 ## 2026-12-08 — Faz 6 (`judging`) — Faz 6 bitti
 - Yapıldı (`0012_faz6_judging.sql`, `0013_judging_guards.sql`): dinamik jüri kriterleri (toplam=100 + kilit DB tetikleyicisi), çıkar çatışması engelli jüri atama, taslak→onay puanlama + onaylı puan DB tetikleyicisi, deterministik tie-break sıralama, çoklu ödül, planlı sonuç açıklama kapısı, sayaçsız `UNIQUE + COUNT` eş zamanlı halk favorisi oylaması.
 - Testler: 159 birim/entegrasyon testi geçiyor; kabul 14, 15, 24 ✅ (**22/24** kabul testi geçti!).

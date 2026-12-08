@@ -18,12 +18,12 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | 11 | Game Jam süreci | jam | 5 | ✅ zamanlı tema açılışı (erken okuma engeli), teslim son tarihi + süre uzatma, görev panosu, devlog, GitHub deposu, destek talepleri |
 | 12 | Oyun teslim ve yayınlama | submissions, files | 5 | ✅ sürümlü HTML5 zip teslimi (zip bombası/yol geçişi korumalı), süre kilidi, sürüm kesinleştirme, yayın onayı, `/oyun/[slug]` + ayrı `GAME_ORIGIN` sandbox iframe |
 | 13 | Jüri değerlendirmesi | judging | 6 | ✅ ağırlık toplamı=100 + kilit, çıkar çatışması engeli, onaylı puan DB kilidi, eşitlik bozma, çoklu ödül, planlı açıklama, eş zamanlı halk oylaması |
-| 14 | Duyuru ve bildirim | notifications | 7 | ⬜ |
-| 15 | Medya ve sosyal paylaşım | media | 7 | ⬜ |
-| 16 | Sertifika ve belgeler | certificates | 7 | ⬜ |
-| 17 | Sponsor, kaynak ve bütçe | budget | 7 | ⬜ |
-| 18 | Etkinlik arşivi | archive | 8 | ⬜ |
-| 19 | Yönetim paneli ve istatistikler | reports | 8 | ⬜ |
+| 14 | Duyuru ve bildirim | notifications | 7 | ✅ rol/etkinlik bazlı planlı duyuru, uygulama içi + outbox e-posta, yinelenen dağıtım engeli |
+| 15 | Medya ve sosyal paylaşım | media | 7 | ✅ albüm (üye/herkese açık), beğeni, yorum, bildirme + moderasyon, herkese açık canlı duvar |
+| 16 | Sertifika ve belgeler | certificates | 7 | ✅ devam/teslim koşulu, PDF 1.4 üretimi, 128-bit QR doğrulama (`/sertifika/[kod]`), anlık iptal (kabul 22) |
+| 17 | Sponsor, kaynak ve bütçe | budget | 7 | ✅ kuruş bazlı sponsor, bütçe kalemi, void gider, envanter, `payroll` entegreli maliyet raporu |
+| 18 | Etkinlik arşivi | archive | 8 | ✅ sabitlenmiş tema sürümü (kabul 20), `/arsiv` + `/arsiv/[slug]`, kişisel verisiz açık sütun listeleri |
+| 19 | Yönetim paneli ve istatistikler | reports | 8 | ✅ etkinlik hunisi, SVG grafik + tablo, yıllar arası karşılaştırma, güvenli CSV |
 | 20 | Yapılandırma ilkesi | events (settings), çapraz | 2+ | 🟡 ayar kataloğu + yönetim ekranı + landing DB'den; ücret/kriter/ağırlık ayarları ilgili fazlarda eklenir |
 | 21 | Yazılım mimarisi ve veritabanı | tüm modüller, lib | 0+ | 🟡 iskelet |
 | 22 | Kimlik doğrulama ve yetkilendirme | identity | 1 | 🟡 giriş, oturum, tek kullanımlık jeton, hız sınırı, `can()` tamam; yeni modüllerde `can()` genişler |

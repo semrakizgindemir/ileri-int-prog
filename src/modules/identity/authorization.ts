@@ -23,7 +23,12 @@ export type Action =
   | "jam.support"        // destek taleplerini yanıtlama
   | "submission.manage"  // oyun yayın onayı/reddi
   | "judging.manage"     // jüri kriterleri, atama, ödül ve sonuç yayını
-  | "judging.score";     // kendisine atanmış oyunları puanlama
+  | "judging.score"      // kendisine atanmış oyunları puanlama
+  | "announcement.manage"// duyuru oluşturma ve planlama
+  | "certificate.manage" // sertifika üretme ve iptal etme
+  | "media.moderate"     // medya moderasyonu ve herkese açık albüm
+  | "budget.manage"      // sponsor, bütçe, gider, envanter
+  | "report.read";       // yönetim raporları ve istatistikler
 
 export type Actor = {
   userId: string;
@@ -39,6 +44,7 @@ const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
     "event.panel.access", "event.manage", "member.manage", "application.review",
     "training.manage", "training.teach", "attendance.manage", "payroll.manage", "payroll.view_own", "creative.manage",
     "team.manage", "jam.manage", "jam.support", "submission.manage", "judging.manage",
+    "announcement.manage", "certificate.manage", "media.moderate", "budget.manage", "report.read",
   ]),
   instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own", "jam.support"]),
   assistant_instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own", "jam.support"]),

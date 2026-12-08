@@ -1,0 +1,85 @@
+import "server-only";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { forbidden, notFound, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { can, type Actor } from "../identity/authorization";
+import { ALBUM_VISIBILITY, MEDIA_STATUSES, mediaAlbums, mediaComments, mediaItems, mediaLikes, mediaReports, REPORT_REASONS } from "./schema";
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, "Görsel adresi https:// ile başlamalı.");
+
+export async function createAlbum(actor: Actor, eventId: string, input: { title: string; visibility?: (typeof ALBUM_VISIBILITY)[number] }) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  const vis = input.visibility ?? "members";
+  if (vis === "public" && !can(actor, "media.moderate", { eventId })) throw forbidden("Herkese açık albümü yalnızca organizatör oluşturabilir.");
+  if (input.title.trim().length < 2) throw validationError("Albüm adı en az 2 karakter olmalı.");
+  const [row] = await db().insert(mediaAlbums).values({ eventId, title: input.title.trim(), visibility: vis, createdBy: actor.userId }).returning();
+  return row!;
+}
+
+export async function addMediaItem(actor: Actor, eventId: string, input: { albumId: string; imageUrl: string; caption?: string }) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(input.albumId)) throw notFound();
+  const [album] = await db().select().from(mediaAlbums).where(and(eq(mediaAlbums.id, input.albumId), eq(mediaAlbums.eventId, eventId))).limit(1);
+  if (!album) throw notFound();
+  const p = httpsUrl.safeParse(input.imageUrl);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const [row] = await db()
+    .insert(mediaItems)
+    .values({ albumId: album.id, eventId, authorId: actor.userId, imageUrl: p.data, caption: input.caption?.trim().slice(0, 300) || null })
+    .returning();
+  return row!;
+}
+
+export async function likeMediaItem(actor: Actor, eventId: string, mediaId: string) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(mediaId)) throw notFound();
+  const [item] = await db().select().from(mediaItems).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId), eq(mediaItems.status, "visible"))).limit(1);
+  if (!item) throw notFound();
+  await db().insert(mediaLikes).values({ mediaId: item.id, userId: actor.userId }).onConflictDoNothing();
+  const rows = await db().select({ n: sql<string>`count(*)` }).from(mediaLikes).where(eq(mediaLikes.mediaId, item.id));
+  return { likes: Number(rows[0]?.n ?? 0) };
+}
+
+export async function commentMediaItem(actor: Actor, eventId: string, mediaId: string, body: string) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(mediaId)) throw notFound();
+  const trimmed = body.trim();
+  if (trimmed.length < 1 || trimmed.length > 500) throw validationError("Yorum 1–500 karakter olmalı.");
+  const [item] = await db().select().from(mediaItems).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId), eq(mediaItems.status, "visible"))).limit(1);
+  if (!item) throw notFound();
+  const [row] = await db().insert(mediaComments).values({ mediaId: item.id, authorId: actor.userId, body: trimmed }).returning();
+  return row!;
+}
+
+export async function reportMediaItem(actor: Actor, eventId: string, mediaId: string, reason: (typeof REPORT_REASONS)[number], note?: string) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(mediaId)) throw notFound();
+  const [item] = await db().select().from(mediaItems).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId))).limit(1);
+  if (!item) throw notFound();
+  await db().insert(mediaReports).values({ eventId, mediaId: item.id, reporterId: actor.userId, reason, note: note?.trim().slice(0, 300) || null }).onConflictDoNothing();
+}
+
+export async function moderateMediaItem(actor: Actor, eventId: string, mediaId: string, status: (typeof MEDIA_STATUSES)[number]) {
+  if (!can(actor, "media.moderate", { eventId })) throw notFound();
+  if (!isUuid(mediaId)) throw notFound();
+  return db().transaction(async (tx) => {
+    const [row] = await tx.update(mediaItems).set({ status }).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId))).returning();
+    if (!row) throw notFound();
+    await recordAudit({ actorUserId: actor.userId, action: "media.moderate", resourceType: "media_item", resourceId: row.id, eventId, metadata: { status } }, tx);
+    return row;
+  });
+}
+
+/** Herkese açık canlı duvar: yalnızca `public` albümlerdeki `visible` öğeler döner. */
+export async function listPublicLiveWall(eventId: string, limit = 50) {
+  return db()
+    .select({ id: mediaItems.id, imageUrl: mediaItems.imageUrl, caption: mediaItems.caption, createdAt: mediaItems.createdAt, albumTitle: mediaAlbums.title })
+    .from(mediaItems)
+    .innerJoin(mediaAlbums, eq(mediaItems.albumId, mediaAlbums.id))
+    .where(and(eq(mediaItems.eventId, eventId), eq(mediaAlbums.visibility, "public"), eq(mediaItems.status, "visible")))
+    .orderBy(desc(mediaItems.createdAt))
+    .limit(limit);
+}

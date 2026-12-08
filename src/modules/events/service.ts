@@ -111,6 +111,9 @@ export async function getTheme(eventId: string) {
 
 export async function updateTheme(actor: Actor, eventId: string, input: unknown, action = "event.theme_update") {
   if (!can(actor, "event.manage", { eventId })) throw notFound();
+  const ev = await repo.findById(eventId);
+  if (!ev) throw notFound();
+  if (ev.status === "archived") throw conflict("Arşivlenmiş etkinliğin teması değiştirilemez.");
   const p = themeSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
   await db().transaction(async (tx) => {

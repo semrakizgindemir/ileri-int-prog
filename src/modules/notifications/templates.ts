@@ -45,9 +45,26 @@ const admissionOffer: Renderer = async (payload) => {
   };
 };
 
+const announcementMail: Renderer = async (payload) => {
+  const title = String(payload.title ?? "Duyuru").slice(0, 120);
+  const body = String(payload.body ?? "").slice(0, 4000);
+  return { subject: title, text: `${body}\n\nBAÜN Game Jam` };
+};
+
+const certificateRevokedMail: Renderer = async (payload) => {
+  const serial = String(payload.serial ?? "").slice(0, 40);
+  const eventName = String(payload.eventName ?? "etkinlik").slice(0, 100);
+  return {
+    subject: `Sertifika iptali — ${eventName}`,
+    text: `${eventName} etkinliğine ait ${serial} seri numaralı sertifikanız organizatör tarafından iptal edilmiştir.\n\nBAÜN Game Jam`,
+  };
+};
+
 export const renderers: Record<string, Renderer> = {
   application_received: applicationReceived,
   admission_offer: admissionOffer,
+  announcement: announcementMail,
+  certificate_revoked: certificateRevokedMail,
   password_reset: tokenMail("password_reset", "sifre-sifirla", "Parola sıfırlama", "Parolanı sıfırlamak için aşağıdaki bağlantıyı kullan:", "1 saat"),
   activation: tokenMail("activation", "aktivasyon", "Hesabını etkinleştir", "Hesabın oluşturuldu. Parolanı belirleyip etkinleştirmek için aşağıdaki bağlantıyı kullan:", "72 saat"),
 };

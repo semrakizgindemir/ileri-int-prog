@@ -83,22 +83,22 @@ Kararlar:
 - [x] Halk favorisi: mükerrer/kötüye kullanım engeli, **eş zamanlı oylarda tutarlılık** (sayaçsız `UNIQUE + COUNT`)
 - [x] **Testler:** kabul 14–15, 24 ✅
 
-## Faz 7 — Sosyal alan, bildirim, sertifika, bütçe (PDF 14–17 · ~5 puan)
-- [ ] Duyurular (rol/etkinlik bazlı, planlı), uygulama içi + e-posta bildirim, şablonlar, hatırlatmalar
-- [ ] Medya: yükleme, albüm, beğeni/yorum/etiket, bildirme + moderasyon, canlı duvar
-- [ ] Sertifika: şablon, PDF üretimi, koşula göre otomatik, **benzersiz no + QR doğrulama**, iptal
-- [ ] Sponsor/bütçe/envanter/görev dağılımı/maliyet raporu
+## Faz 7 — Sosyal alan, bildirim, sertifika, bütçe (PDF 14–17 · ~5 puan) ✅
+- [x] Duyurular (rol/etkinlik bazlı, planlı), uygulama içi + e-posta bildirim, tekil dağıtım
+- [x] Medya: albüm, beğeni/yorum, bildirme + moderasyon, canlı duvar
+- [x] Sertifika: PDF üretimi, devam/teslim koşulu, **benzersiz 128-bit kod + QR doğrulama**, anlık iptal (kabul 22 ✅)
+- [x] Sponsor/bütçe/envanter/maliyet raporu (`payroll` entegreli)
 
-## Faz 8 — Arşiv, yönetim paneli, raporlar (PDF 18, 19 · ~3 puan)
-- [ ] Kalıcı arşiv sayfaları (etkinliğin kendi teması korunur), arama/filtre, gizli veri yayınlanmaz
-- [ ] Dashboard: grafikler, tablolar, filtreler, Excel/CSV, PDF çıktı, yıllar arası karşılaştırma
+## Faz 8 — Arşiv, yönetim paneli, raporlar (PDF 18, 19 · ~3 puan) ✅
+- [x] Kalıcı arşiv sayfaları (etkinliğin kendi sabitlenmiş teması korunur — kabul 20 ✅), arama/filtre, gizli veri yayınlanmaz
+- [x] Dashboard: SVG grafikler, tablolar, güvenli CSV, yıllar arası karşılaştırma
 
-## Faz 9 — Sertleştirme, test, canlıya alma (PDF 25, 26, 27 · ~20 puan dolaylı)
-- [ ] 24 kabul senaryosunun tamamı otomatik testte (izlenebilirlik tablosu `docs/TESTS.md`)
-- [ ] Erişilebilirlik (klavye, kontrast, form hataları), mobil yoklama deneyimi, sayfalama, indeks/sorgu optimizasyonu, ölçümlü performans testi
-- [ ] Tehdit analizi (STRIDE) + OWASP ASVS kontrol listesi — `docs/SECURITY.md`
-- [ ] Yedekleme/geri yükleme betiği, örnek veri (**sentetik**), migrasyon
-- [ ] HTTPS ile canlı yayın, üretim DB, demo rol hesapları, **3 örnek etkinlik** (başvuru açık / eğitim-yarışma / tamamlanmış-arşiv)
+## Faz 9 — Sertleştirme, test, canlıya alma (PDF 25, 26, 27 · ~20 puan dolaylı) 🟡
+- [x] 24 kabul senaryosunun tamamı otomatik testte (`scripts/check-acceptance.ts`, `docs/TESTS.md` — **24/24 ✅**)
+- [ ] Erişilebilirlik, performans testi (`tests/perf/`), son UI giydirmesi (`dino-ui`)
+- [x] Tehdit analizi (STRIDE) + OWASP ASVS kontrol listesi — `docs/SECURITY.md`
+- [x] Yedekleme/geri yükleme betiği (`scripts/backup.sh`, `scripts/restore.sh`), migrasyonlar
+- [ ] HTTPS ile canlı yayın, üretim DB, 3 örnek etkinlik seed'i, nonce'lu CSP
 - [ ] README, ER diyagramı, yetki matrisi, API dokümanı, sürüm notları, bilinen sınırlılıklar
 
 ## Savunma hazırlığı (10 puan) — süreç boyunca
