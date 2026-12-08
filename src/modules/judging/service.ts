@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { can, type Actor } from "../identity/authorization";
+import { isActiveTeamMember } from "../teams/service";
 import { computeJuryRanking } from "./ranking";
 import * as repo from "./repo";
 import { AWARD_KINDS, juryEvaluations, publicVotes } from "./schema";
@@ -94,6 +95,30 @@ export async function assignJurorToGame(actor: Actor, eventId: string, input: { 
   const row = await repo.insertAssignment({ eventId, jurorId: input.jurorId, gameId: game.id, assignedBy: actor.userId });
   await recordAudit({ actorUserId: actor.userId, action: "judging.assign", resourceType: "game", resourceId: game.id, eventId, metadata: { jurorId: input.jurorId } });
   return row;
+}
+
+/** Onaylanmamış bir jüri atamasını kaldırır (onaylanmış değerlendirmesi olan atama silinemez). */
+export async function removeJurorAssignment(actor: Actor, eventId: string, assignmentId: string) {
+  if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  if (!isUuid(assignmentId)) throw notFound();
+  return db().transaction(async (tx) => {
+    const existing = await repo.findAssignmentById(eventId, assignmentId, tx);
+    if (!existing) throw notFound();
+    const ev = await repo.findEvaluation(existing.gameId, existing.jurorId, tx);
+    if (ev?.status === "approved") {
+      throw conflict("Onaylanmış değerlendirmesi bulunan jüri ataması kaldırılamaz.");
+    }
+    await repo.deleteAssignment(eventId, assignmentId, tx);
+    await recordAudit({
+      actorUserId: actor.userId,
+      action: "judging.unassign",
+      resourceType: "game",
+      resourceId: existing.gameId,
+      eventId,
+      metadata: { jurorId: existing.jurorId },
+    }, tx);
+    return existing;
+  });
 }
 
 /**
@@ -319,17 +344,42 @@ export async function listMyJuryAssignmentsDetailed(actor: Actor, eventId: strin
   };
 }
 
-/** Organizatör jüri kurulum paneli: kriter seti, kesinleşen oyunlar, atamalar ve ödüller. */
+/** Organizatör jüri kurulum paneli: kriter seti, kesinleşen oyunlar, atamalar, değerlendirme ilerlemesi ve ödüller. */
 export async function getJudgingSetup(actor: Actor, eventId: string) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
-  const [criteriaSet, criteria, finalizedGames, assignments, awards] = await Promise.all([
+  const [criteriaSet, criteria, finalizedGames, assignments, evaluations, awards] = await Promise.all([
     repo.findCriteriaSet(eventId),
     repo.listCriteria(eventId),
     repo.listFinalizedGamesForEvent(eventId),
     repo.listAllAssignmentsForEvent(eventId),
+    repo.listAllEvaluationsForEvent(eventId),
     repo.listAwardsWithResults(eventId),
   ]);
-  return { criteriaSet: criteriaSet ?? null, criteria, finalizedGames, assignments, awards };
+  return { criteriaSet: criteriaSet ?? null, criteria, finalizedGames, assignments, evaluations, awards };
+}
+
+/**
+ * Sonuçlar açıklandığında takım üyelerine kendi oyunlarına ait anonimleştirilmiş jüri geri bildirimlerini döner.
+ * Açıklama saatinden önce veya yetkisiz kullanıcı için boş dizi döner (bilgi sızıntısı yok).
+ */
+export async function listFeedbackForTeamGame(
+  actor: Actor,
+  eventId: string,
+  gameId: string,
+  clock: Clock = systemClock,
+): Promise<Array<{ feedback: string }>> {
+  if (!isUuid(gameId)) return [];
+  const game = await repo.findGame(eventId, gameId);
+  if (!game) return [];
+  const allowed = can(actor, "judging.manage", { eventId }) || (await isActiveTeamMember(actor.userId, game.teamId));
+  if (!allowed) return [];
+
+  const set = await repo.findCriteriaSet(eventId);
+  const isAnnounced = !!set?.resultsPublished || (!!set?.announceAt && clock.now() >= set.announceAt);
+  if (!isAnnounced) return [];
+
+  const rows = await repo.listApprovedFeedbackForGame(eventId, game.id);
+  return rows.filter((r) => r.feedback && r.feedback.trim().length > 0).map((r) => ({ feedback: r.feedback! }));
 }
 
 export async function getMyPublicVote(actor: Actor | null, eventId: string) {

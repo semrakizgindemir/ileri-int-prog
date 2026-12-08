@@ -4,7 +4,7 @@ import Field from "@/components/ui/Field";
 import { Select } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
-import { issueCertificateAction, revokeCertificateAction } from "../actions";
+import { issueBulkCertificatesAction, issueCertificateAction, revokeCertificateAction } from "../actions";
 
 const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
 const btnDanger = "px-btn bg-surface px-3 py-1 text-xs text-red-700 disabled:opacity-60";
@@ -16,7 +16,7 @@ export function IssueCertificateForm({
   eventId: string;
   members: Array<{ userId: string; fullName: string; roleLabel: string }>;
 }) {
-  const [state, onSubmit, pending] = useKeepForm(issueCertificateAction);
+  const [state, onSubmit, pending] = useKeepForm(issueCertificateAction, { resetOnOk: true });
   if (members.length === 0) return <p className="text-sm text-muted">Etkinlikte sertifika düzenlenecek üye bulunmuyor.</p>;
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
@@ -46,8 +46,41 @@ export function IssueCertificateForm({
   );
 }
 
+export function BulkIssueCertificatesForm({ eventId }: { eventId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(issueBulkCertificatesAction, {
+    confirmMessage: "Seçilen gruptaki tüm uygun üyelere toplu sertifika düzenlenecek. Devam edilsin mi?",
+  });
+  return (
+    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <Select
+        id="bulk-cert-kind"
+        name="kind"
+        label="Hedef grup / belge türü"
+        defaultValue="participant"
+        options={[
+          ["participant", "Tüm uygun katılımcılar — Katılım Sertifikası"],
+          ["instructor", "Tüm eğitmen ve yardımcılar — Eğitmen Teşekkür Belgesi"],
+          ["jury", "Tüm jüri üyeleri — Jüri Teşekkür Belgesi"],
+        ]}
+      />
+      <label className="inline-flex items-center gap-2 text-xs text-muted">
+        <input type="checkbox" name="skipEligibilityCheck" value="1" />
+        <span>Katılımcılarda devam/teslim eşiğini atla</span>
+      </label>
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>
+        {pending ? "Toplu düzenleniyor…" : "Toplu sertifika düzenle"}
+      </button>
+    </form>
+  );
+}
+
 export function RevokeCertificateForm({ eventId, certificateId }: { eventId: string; certificateId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(revokeCertificateAction);
+  const [state, onSubmit, pending] = useKeepForm(revokeCertificateAction, {
+    resetOnOk: true,
+    confirmMessage: "Bu sertifika iptal edilecek ve QR doğrulama sayfasında ANINDA GEÇERSİZ görünecek. Devam edilsin mi?",
+  });
   return (
     <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-end gap-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />

@@ -1,17 +1,17 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { systemClock, type Clock } from "@/lib/clock";
 import { formatDateTR } from "@/lib/datetime";
 import { db, isUniqueViolation } from "@/lib/db";
 import { env } from "@/lib/env";
-import { conflict, notFound, validationError } from "@/lib/errors";
+import { AppError, conflict, notFound, validationError } from "@/lib/errors";
 import { computeAttendanceRate } from "../attendance/rate";
 import { attendanceRecords } from "../attendance/schema";
 import { recordAudit } from "../audit/service";
 import { getEventsByIds, getSetting } from "../events/service";
-import { can, type Actor } from "../identity/authorization";
-import { users } from "../identity/schema";
+import { can, type Actor, type Role } from "../identity/authorization";
+import { eventMemberships, users } from "../identity/schema";
 import { enqueueEmail } from "../notifications/service";
 import { games } from "../submissions/schema";
 import { teamMembers } from "../teams/schema";
@@ -111,6 +111,52 @@ export async function issueCertificate(
     if (isUniqueViolation(e)) throw conflict("Bu kullanıcı için bu türde geçerli bir sertifika zaten var.");
     throw e;
   }
+}
+
+/** Seçilen rol grubundaki uygun tüm üyelere tek seferde toplu sertifika düzenler. */
+export async function issueBulkCertificates(
+  actor: Actor,
+  eventId: string,
+  kind: "participant" | "instructor" | "jury",
+  opts: { skipEligibilityCheck?: boolean } = {},
+  clock: Clock = systemClock,
+) {
+  if (!can(actor, "certificate.manage", { eventId })) throw notFound();
+  const roles: Role[] =
+    kind === "participant"
+      ? ["participant"]
+      : kind === "instructor"
+        ? ["instructor", "assistant_instructor"]
+        : ["jury"];
+
+  const rows = await db()
+    .select({ userId: eventMemberships.userId })
+    .from(eventMemberships)
+    .where(and(eq(eventMemberships.eventId, eventId), inArray(eventMemberships.role, roles)));
+  const userIds = [...new Set(rows.map((r) => r.userId))];
+
+  let issued = 0;
+  let skipped = 0;
+  let ineligible = 0;
+  for (const userId of userIds) {
+    try {
+      await issueCertificate(actor, eventId, { userId, kind, skipEligibilityCheck: opts.skipEligibilityCheck }, clock);
+      issued += 1;
+    } catch (e) {
+      if (e instanceof AppError && e.status === 409) skipped += 1;
+      else if (e instanceof AppError && e.status === 400) ineligible += 1;
+      else throw e;
+    }
+  }
+  await recordAudit({
+    actorUserId: actor.userId,
+    action: "certificate.bulk_issue",
+    resourceType: "event",
+    resourceId: eventId,
+    eventId,
+    metadata: { kind, issued, skipped, ineligible, total: userIds.length },
+  });
+  return { issued, skipped, ineligible, total: userIds.length };
 }
 
 /**

@@ -6,7 +6,7 @@ import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { getEventsByIds } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
-import { isActiveTeamMember } from "../teams/service";
+import { isActiveTeamMember, listEventTeams } from "../teams/service";
 import * as repo from "./repo";
 import { SUPPORT_CATEGORIES, TASK_STATUSES } from "./schema";
 
@@ -144,6 +144,14 @@ export async function updateTeamTaskStatus(actor: Actor, eventId: string, teamId
   return row;
 }
 
+export async function deleteTeamTask(actor: Actor, eventId: string, teamId: string, taskId: string) {
+  await assertActiveTeamAccess(actor, eventId, teamId);
+  if (!isUuid(taskId)) throw notFound();
+  const row = await repo.deleteTeamTask(teamId, taskId);
+  if (!row) throw notFound();
+  return row;
+}
+
 export async function addDevlogEntry(actor: Actor, eventId: string, teamId: string, body: string) {
   await assertActiveTeamAccess(actor, eventId, teamId);
   const trimmed = body.trim();
@@ -173,6 +181,50 @@ export async function answerSupportRequest(actor: Actor, eventId: string, reques
   const row = await repo.answerSupport(eventId, requestId, trimmed, actor.userId);
   if (!row) throw notFound();
   return row;
+}
+
+export async function closeSupportRequest(actor: Actor, eventId: string, requestId: string) {
+  if (!can(actor, "jam.support", { eventId })) throw notFound();
+  if (!isUuid(requestId)) throw notFound();
+  const row = await repo.closeSupport(eventId, requestId);
+  if (!row) throw notFound();
+  return row;
+}
+
+/** Organizatör için tüm takımların canlı ilerleme özeti (GitHub, görev, devlog, oyun teslimi). */
+export async function listAllTeamProgress(actor: Actor, eventId: string) {
+  if (!can(actor, "jam.manage", { eventId })) throw notFound();
+  const teamList = await listEventTeams(actor, eventId);
+  const teamIds = teamList.map((t) => t.id);
+  const [tasks, devlogStats, links, gameRows] = await Promise.all([
+    repo.listTasksByTeamIds(teamIds),
+    repo.listDevlogStatsByTeamIds(teamIds),
+    repo.listTeamLinksByTeamIds(teamIds),
+    repo.listGamesByTeamIds(eventId, teamIds),
+  ]);
+
+  const linkMap = new Map(links.map((l) => [l.teamId, l.githubRepoUrl]));
+  const devlogMap = new Map(devlogStats.map((d) => [d.teamId, { count: Number(d.count), lastAt: d.lastAt ? new Date(d.lastAt) : null }]));
+  const gameMap = new Map(gameRows.map((g) => [g.teamId, g]));
+
+  return teamList.map((t) => {
+    const teamTaskRows = tasks.filter((tk) => tk.teamId === t.id);
+    const dl = devlogMap.get(t.id);
+    const g = gameMap.get(t.id);
+    return {
+      teamId: t.id,
+      teamName: t.name,
+      memberCount: t.members.length,
+      githubRepoUrl: linkMap.get(t.id) ?? null,
+      tasksDone: teamTaskRows.filter((tk) => tk.status === "done").length,
+      tasksTotal: teamTaskRows.length,
+      devlogCount: dl?.count ?? 0,
+      lastDevlogAt: dl?.lastAt ?? null,
+      gameTitle: g?.title ?? null,
+      gameStatus: g?.status ?? null,
+      hasFinalVersion: !!g?.finalVersionId,
+    };
+  });
 }
 
 export async function getTeamWorkspace(actor: Actor, eventId: string, teamId: string) {

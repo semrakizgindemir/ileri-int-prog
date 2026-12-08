@@ -13,9 +13,11 @@ import {
   AwardsManagerForms,
   CriteriaBuilderForm,
   JurorEvaluationCard,
+  RemoveJurorAssignmentButton,
   VotingAndResultsForm,
 } from "@/modules/judging/ui/JudgingForms";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
+import { buildGamePreviewUrl } from "@/modules/submissions/service";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Jüri değerlendirmesi — BAUNTEK Game Jam" };
@@ -39,6 +41,20 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
 
   const jurors = members.filter((m) => m.role === "jury").map((m) => ({ userId: m.userId, fullName: m.fullName }));
   const finalizedGames = (setup?.finalizedGames ?? []).map((x) => ({ id: x.game.id, title: x.game.title, teamName: x.teamName }));
+
+  const evalByPair = new Map(
+    (setup?.evaluations ?? []).map((e) => [`${e.gameId}:${e.jurorId}`, e]),
+  );
+  const progressCounts = (setup?.assignments ?? []).reduce(
+    (acc, a) => {
+      const ev = evalByPair.get(`${a.assignment.gameId}:${a.assignment.jurorId}`);
+      if (ev?.status === "approved") acc.approved += 1;
+      else if (ev) acc.draft += 1;
+      else acc.pending += 1;
+      return acc;
+    },
+    { approved: 0, draft: 0, pending: 0 },
+  );
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="juri" unreadCount={unreadCount}>
@@ -66,13 +82,14 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
                 teamName={a.teamName}
                 criteria={jurorData.criteria}
                 evaluation={a.evaluation}
+                previewUrl={a.game.finalVersionId ? buildGamePreviewUrl(a.game.finalVersionId, a.entryPath ?? "index.html") : null}
               />
             ))
           )}
         </section>
       )}
 
-      {/* ORGANİZATÖR: KRİTERLER, ATAMA, ÖDÜLLER, SONUÇ YAYINI */}
+      {/* ORGANİZATÖR: KRİTERLER, ATAMA & İLERLEME MATRİSİ, ÖDÜLLER, SONUÇ YAYINI */}
       {isManager && setup && results && (
         <>
           <section className="px-card p-6 space-y-3">
@@ -85,17 +102,59 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
           </section>
 
           <section className="px-card p-6 space-y-4">
-            <h2 className="text-xl font-bold">2. Jüri atamaları ({setup.assignments.length})</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-xl font-bold">2. Jüri atamaları ve ilerleme matrisi ({setup.assignments.length})</h2>
+              <span className="font-mono text-xs text-muted">
+                Onaylı: <strong>{progressCounts.approved}</strong> · Taslak: <strong>{progressCounts.draft}</strong> · Bekleyen: <strong>{progressCounts.pending}</strong>
+              </span>
+            </div>
             <AssignJurorForm eventId={event.id} jurors={jurors} games={finalizedGames} />
             {setup.assignments.length > 0 && (
-              <ul className="space-y-1 border-t border-[var(--border)] pt-3 text-sm">
-                {setup.assignments.map((a) => (
-                  <li key={a.assignment.id} className="flex justify-between border-b border-[var(--border)] py-1">
-                    <span><strong>{a.jurorName}</strong> → {a.gameTitle} ({a.teamName})</span>
-                    <span className="font-mono text-xs text-muted">{a.jurorEmail}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="overflow-x-auto border-t border-[var(--border)] pt-3">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b-2 border-[var(--border)] text-xs">
+                      <th className="py-1.5 pr-3">Jüri</th>
+                      <th className="py-1.5 pr-3">Oyun (Takım)</th>
+                      <th className="py-1.5 pr-3">Durum</th>
+                      <th className="py-1.5 pr-3">Geri bildirim</th>
+                      <th className="py-1.5">İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {setup.assignments.map((a) => {
+                      const ev = evalByPair.get(`${a.assignment.gameId}:${a.assignment.jurorId}`);
+                      const isApproved = ev?.status === "approved";
+                      return (
+                        <tr key={a.assignment.id} className="border-b border-[var(--border)] align-top">
+                          <td className="py-2 pr-3">
+                            <strong>{a.jurorName}</strong>
+                            <div className="font-mono text-xs text-muted">{a.jurorEmail}</div>
+                          </td>
+                          <td className="py-2 pr-3">
+                            <strong>{a.gameTitle}</strong> <span className="text-xs text-muted">({a.teamName})</span>
+                          </td>
+                          <td className="py-2 pr-3 whitespace-nowrap">
+                            <span className="border border-[var(--border)] bg-surface-2 px-2 py-0.5 font-mono text-xs font-bold">
+                              {isApproved ? "Onaylı ✓" : ev ? "Taslak" : "Bekliyor"}
+                            </span>
+                          </td>
+                          <td className="py-2 pr-3 text-xs text-muted max-w-xs">
+                            {ev?.feedback ? (ev.feedback.length > 120 ? `${ev.feedback.slice(0, 120)}…` : ev.feedback) : "—"}
+                          </td>
+                          <td className="py-2 whitespace-nowrap">
+                            {isApproved ? (
+                              <span className="font-mono text-xs text-muted">Kilitli</span>
+                            ) : (
+                              <RemoveJurorAssignmentButton eventId={event.id} assignmentId={a.assignment.id} />
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 

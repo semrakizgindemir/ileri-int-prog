@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventShell } from "@/components/panel/EventShell";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
-import { getEventBySlug } from "@/modules/events/service";
+import { getFormOptions } from "@/modules/applications/service";
+import { getEventBySlug, getSetting } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { listApplicationsForReview, listCriteria } from "@/modules/selection/service";
@@ -25,16 +26,35 @@ export default async function EventApplicationsPage({
   if (!event) notFound();
   const { user, actor } = await requireCan("application.review", { eventId: event.id });
 
-  const [criteria, items, unreadCount] = await Promise.all([
+  const [criteria, allItems, items, faculties, quotaProg, quotaDes, unreadCount] = await Promise.all([
     listCriteria(actor, event.id),
+    listApplicationsForReview(actor, event.id),
     listApplicationsForReview(actor, event.id, {
       category: sp.category,
       status: sp.status,
       studentStatus: sp.studentStatus,
+      facultyId: sp.facultyId,
+      grade: sp.grade,
       q: sp.q,
     }),
+    getFormOptions(),
+    getSetting(event.id, "quota.programmer"),
+    getSetting(event.id, "quota.designer"),
     countUnreadNotifications(actor),
   ]);
+
+  // Seçim ön kontrol özeti (aktif başvurular üzerinden)
+  const active = allItems.filter((a) => a.status !== "withdrawn");
+  const pendingTranscript = active.filter((a) => a.studentStatus === "pending").length;
+  const progCount = active.filter((a) => a.category === "programmer").length;
+  const desCount = active.filter((a) => a.category === "designer").length;
+  const gradeBuckets = [
+    ["Hazırlık/1", active.filter((a) => a.grade <= 1).length],
+    ["2. sınıf", active.filter((a) => a.grade === 2).length],
+    ["3. sınıf", active.filter((a) => a.grade === 3).length],
+    ["4. sınıf", active.filter((a) => a.grade === 4).length],
+    ["Uzatmalı (5–6)", active.filter((a) => a.grade >= 5).length],
+  ] as const;
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="basvurular" unreadCount={unreadCount}>
@@ -42,6 +62,39 @@ export default async function EventApplicationsPage({
         <h1 className="font-pixel text-3xl font-bold">Başvurular ve seçim ({items.length})</h1>
         <a href={`/api/events/${event.slug}/selection/export`} className="px-btn bg-surface px-4 py-2 text-sm">CSV indir</a>
       </div>
+
+      {/* SEÇİM ÖN KONTROL & SINIF DAĞILIMI ÖZETİ */}
+      <section className="px-card p-5 space-y-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">Ön kontrol ve sınıf dağılımı</h2>
+          {pendingTranscript > 0 && (
+            <Link
+              href={`/panel/etkinlik/${event.slug}/basvurular?studentStatus=pending`}
+              className="border-2 border-[var(--border)] bg-surface-2 px-2.5 py-0.5 font-mono text-xs font-bold underline"
+            >
+              {pendingTranscript} transkript inceleme bekliyor →
+            </Link>
+          )}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3 font-mono text-xs">
+          <div className="border border-[var(--border)] bg-surface-2 p-3">
+            Programcı: <strong>{progCount}</strong> / Kontenjan {quotaProg}
+          </div>
+          <div className="border border-[var(--border)] bg-surface-2 p-3">
+            Tasarımcı: <strong>{desCount}</strong> / Kontenjan {quotaDes}
+          </div>
+          <div className="border border-[var(--border)] bg-surface-2 p-3">
+            Aktif / Toplam: <strong>{active.length}</strong> / {allItems.length}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 font-mono text-xs">
+          {gradeBuckets.map(([label, n]) => (
+            <span key={label} className="border border-[var(--border)] px-2 py-1">
+              {label}: <strong>{n}</strong>
+            </span>
+          ))}
+        </div>
+      </section>
 
       <section className="px-card p-6">
         <h2 className="mb-4 text-xl font-bold">Değerlendirme kriterleri</h2>
@@ -54,7 +107,7 @@ export default async function EventApplicationsPage({
           <AutoAssignButton eventId={event.id} />
         </div>
 
-        <form method="get" className="grid gap-3 sm:grid-cols-5">
+        <form method="get" className="grid gap-3 sm:grid-cols-6">
           <input name="q" defaultValue={sp.q ?? ""} placeholder="Ad, no veya e-posta" className="border-2 border-[var(--border)] bg-surface px-3 py-1.5 text-sm sm:col-span-2" />
           <select name="category" defaultValue={sp.category ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
             <option value="">Tüm kategoriler</option>
@@ -62,13 +115,39 @@ export default async function EventApplicationsPage({
             <option value="designer">Tasarımcı</option>
           </select>
           <select name="status" defaultValue={sp.status ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
-            <option value="">Tüm durumlar</option>
+            <option value="">Tüm kararlar</option>
             <option value="submitted">Alındı</option>
             <option value="accepted">Asil</option>
             <option value="waitlisted">Yedek</option>
             <option value="rejected">Ret</option>
+            <option value="withdrawn">Geri çekildi</option>
           </select>
-          <button type="submit" className="px-btn bg-surface px-3 py-1.5 text-sm">Filtrele</button>
+          <select name="studentStatus" defaultValue={sp.studentStatus ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
+            <option value="">Öğrenci durumu</option>
+            <option value="pending">İnceleme bekliyor</option>
+            <option value="verified">Doğrulandı</option>
+            <option value="rejected">Reddedildi</option>
+          </select>
+          <select name="grade" defaultValue={sp.grade ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
+            <option value="">Tüm sınıflar</option>
+            <option value="0">Hazırlık</option>
+            <option value="1">1. sınıf</option>
+            <option value="2">2. sınıf</option>
+            <option value="3">3. sınıf</option>
+            <option value="4">4. sınıf</option>
+            <option value="5">5. sınıf (Uzatmalı)</option>
+            <option value="6">6. sınıf (Uzatmalı)</option>
+          </select>
+          <select name="facultyId" defaultValue={sp.facultyId ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm sm:col-span-4">
+            <option value="">Tüm fakülteler</option>
+            {faculties.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </select>
+          <div className="flex gap-2 sm:col-span-2">
+            <button type="submit" className="px-btn flex-1 bg-surface px-3 py-1.5 text-sm">Filtrele</button>
+            <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="px-btn bg-surface px-3 py-1.5 text-sm">Sıfırla</Link>
+          </div>
         </form>
 
         {items.length === 0 ? (

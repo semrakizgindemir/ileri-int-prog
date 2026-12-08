@@ -110,13 +110,28 @@ export async function listEventMediaGallery(actor: Actor, eventId: string) {
       .from(mediaComments)
       .innerJoin(users, eq(mediaComments.authorId, users.id))
       .where(inArray(mediaComments.mediaId, itemIds)),
-    isMod ? db().select().from(mediaReports).where(inArray(mediaReports.mediaId, itemIds)) : Promise.resolve([]),
+    isMod
+      ? db()
+          .select({ report: mediaReports, reporterName: users.fullName })
+          .from(mediaReports)
+          .innerJoin(users, eq(mediaReports.reporterId, users.id))
+          .where(inArray(mediaReports.mediaId, itemIds))
+      : Promise.resolve([]),
   ]);
 
   return {
     albums,
     items: rawItems.map((x) => {
       const itemLikes = likes.filter((l) => l.mediaId === x.item.id);
+      const itemReports = reports
+        .filter((r) => r.report.mediaId === x.item.id)
+        .map((r) => ({
+          id: r.report.id,
+          reason: r.report.reason,
+          note: r.report.note,
+          reporterName: r.reporterName,
+          createdAt: r.report.createdAt,
+        }));
       return {
         ...x.item,
         authorName: x.authorName,
@@ -125,7 +140,8 @@ export async function listEventMediaGallery(actor: Actor, eventId: string) {
         likeCount: itemLikes.length,
         likedByMe: itemLikes.some((l) => l.userId === actor.userId),
         comments: comments.filter((c) => c.comment.mediaId === x.item.id).map((c) => ({ ...c.comment, authorName: c.authorName })),
-        reportCount: reports.filter((r) => r.mediaId === x.item.id).length,
+        reportCount: itemReports.length,
+        reports: itemReports,
       };
     }),
   };

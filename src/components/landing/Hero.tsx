@@ -1,8 +1,9 @@
+import Link from "next/link";
 import RunnerStrip from "./RunnerStrip";
 import PalettePicker from "../ui/PalettePicker";
 import type { LandingEvent } from "@/lib/landing-types";
 
-export default function Hero({ event }: { event: LandingEvent | null }) {
+export default function Hero({ event, userName }: { event: LandingEvent | null; userName?: string | null }) {
   return (
     <header className="relative isolate min-h-[100svh] overflow-hidden">
       <nav className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-5 sm:px-6" aria-label="Ana gezinme">
@@ -13,11 +14,15 @@ export default function Hero({ event }: { event: LandingEvent | null }) {
         <div className="hidden gap-7 text-sm font-medium md:flex">
           <a className="hover:text-accent" href="#surec">Süreç</a>
           <a className="hover:text-accent" href="#roller">Roller</a>
-          <a className="hover:text-accent" href="#arsiv">Arşiv</a>
+          <Link className="hover:text-accent" href="/arsiv">Arşiv</Link>
         </div>
         <div className="flex items-center gap-3">
           <PalettePicker />
-          <a href="/giris" className="px-btn bg-surface px-4 py-2 text-sm">Giriş</a>
+          {userName ? (
+            <Link href="/panel" className="px-btn bg-band px-4 py-2 text-sm text-on-band">Panel ({userName.split(" ")[0]}) →</Link>
+          ) : (
+            <Link href="/giris" className="px-btn bg-surface px-4 py-2 text-sm">Giriş</Link>
+          )}
         </div>
       </nav>
 

@@ -6,7 +6,7 @@ import { toPublicError } from "@/lib/errors";
 import { requireUser } from "../identity/context";
 import { getEventsByIds } from "../events/service";
 import { processOutbox } from "../notifications/service";
-import { createDepartment, createFaculty, deleteDepartment, deleteFaculty, saveApplication } from "./service";
+import { createDepartment, createFaculty, deleteDepartment, deleteFaculty, saveApplication, withdrawApplication } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -26,6 +26,22 @@ export async function saveApplicationAction(_prev: FormState, f: FormData): Prom
     const slug = (await getEventsByIds([eventId]))[0]?.slug;
     if (slug) revalidatePath(`/etkinlik/${slug}/basvuru`);
     return { ok: created ? "Başvurun alındı. Onay e-postası gönderiliyor." : "Başvurun güncellendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function withdrawApplicationAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await withdrawApplication(actor, eventId);
+    const slug = (await getEventsByIds([eventId]))[0]?.slug;
+    if (slug) revalidatePath(`/etkinlik/${slug}/basvuru`);
+    revalidatePath("/panel");
+    return { ok: "Başvurun geri çekildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

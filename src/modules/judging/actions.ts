@@ -13,6 +13,7 @@ import {
   configureResultsAndVoting,
   createAward,
   lockJuryCriteriaSet,
+  removeJurorAssignment,
   saveJuryDraftScores,
   setJuryCriteria,
 } from "./service";
@@ -66,6 +67,20 @@ export async function assignJurorAction(_prev: FormState, f: FormData): Promise<
     await assignJurorToGame(actor, eventId, { jurorId: str(f, "jurorId"), gameId: str(f, "gameId") });
     await rev(eventId);
     return { ok: "Jüri ataması kaydedildi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function removeJurorAssignmentAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await removeJurorAssignment(actor, eventId, str(f, "assignmentId"));
+    await rev(eventId);
+    return { ok: "Jüri ataması kaldırıldı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

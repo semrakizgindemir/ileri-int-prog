@@ -1,11 +1,14 @@
 import "server-only";
 import { z } from "zod";
+import { inArray } from "drizzle-orm";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db, isUniqueViolation } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
+import { inAppNotifications } from "../notifications/schema";
 import { signQrToken, verifyQrToken } from "./qr";
 import { computeAttendanceRate } from "./rate";
 import * as repo from "./repo";
@@ -23,11 +26,13 @@ const manualSchema = z.object({
 /** Oturum için kısa ömürlü, imzalı QR yoklama kodu üretir (TTL ayardan). */
 export async function issueSessionQr(actor: Actor, eventId: string, sessionId: string, clock: Clock = systemClock) {
   if (!can(actor, "attendance.manage", { eventId })) throw notFound();
-  if (!isUuid(sessionId) || !(await repo.findSessionInEvent(eventId, sessionId))) throw notFound();
+  if (!isUuid(sessionId)) throw notFound();
+  const session = await repo.findSessionInEvent(eventId, sessionId);
+  if (!session) throw notFound();
   const ttl = await getSetting(eventId, "attendance.qr_ttl_seconds");
   const signed = signQrToken(eventId, sessionId, ttl, clock);
   await recordAudit({ actorUserId: actor.userId, action: "attendance.qr_issue", resourceType: "training_session", resourceId: sessionId, eventId, metadata: { ttl } });
-  return signed;
+  return { ...signed, sessionTitle: session.title };
 }
 
 /**
@@ -117,6 +122,69 @@ export async function getAttendanceReport(actor: Actor, eventId: string) {
   });
 
   return { minRate, totalSessions, rows };
+}
+
+/** Oturum × Katılımcı yoklama matrisi + son değişiklik geçmişi (PDF 08). */
+export async function getAttendanceMatrixAndHistory(actor: Actor, eventId: string) {
+  if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  const [records, rawHistory] = await Promise.all([
+    repo.listEventRecords(eventId),
+    repo.listEventAttendanceHistory(eventId, 40),
+  ]);
+
+  const statusMap: Record<string, string> = {};
+  for (const r of records) statusMap[`${r.userId}:${r.sessionId}`] = r.status;
+
+  const userIds = [...new Set(rawHistory.flatMap((h) => [h.participantId, h.history.changedBy]))];
+  const userRows = userIds.length > 0 ? await db().select({ id: users.id, fullName: users.fullName }).from(users).where(inArray(users.id, userIds)) : [];
+  const nameById = new Map(userRows.map((u) => [u.id, u.fullName]));
+
+  return {
+    statusMap,
+    history: rawHistory.map((h) => ({
+      id: h.history.id,
+      sessionTitle: h.sessionTitle,
+      participantName: nameById.get(h.participantId) ?? "Katılımcı",
+      changedByName: nameById.get(h.history.changedBy) ?? "Yetkili",
+      previousStatus: h.history.previousStatus,
+      newStatus: h.history.newStatus,
+      reason: h.history.reason,
+      changedAt: h.history.changedAt,
+    })),
+  };
+}
+
+/** Eşik altındaki katılımcılara uygulama içi devam riski uyarısı gönderir (günde en fazla 1 kez, tekil). */
+export async function notifyLowAttendanceParticipants(actor: Actor, eventId: string, clock: Clock = systemClock) {
+  if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  const [report, evList] = await Promise.all([getAttendanceReport(actor, eventId), getEventsByIds([eventId])]);
+  const ev = evList[0];
+  if (!ev) throw notFound();
+  const atRisk = report.rows.filter((r) => r.belowThreshold);
+  if (atRisk.length === 0) return { notified: 0, totalAtRisk: 0 };
+
+  const dayKey = clock.now().toISOString().slice(0, 10);
+  let notified = 0;
+  await db().transaction(async (tx) => {
+    for (const r of atRisk) {
+      const inserted = await tx
+        .insert(inAppNotifications)
+        .values({
+          userId: r.userId,
+          eventId,
+          kind: "reminder",
+          sourceId: `attendance-risk:${eventId}:${dayKey}`,
+          title: `Devam oranı uyarısı — ${ev.name}`,
+          body: `Mevcut devam oranın %${r.rate} (${r.attended}/${r.totalSessions}). Sertifika alabilmek için asgari eşik %${report.minRate}'tir.`,
+          link: `/panel/etkinlik/${ev.slug}/yoklama`,
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (inserted.length > 0) notified++;
+    }
+    await recordAudit({ actorUserId: actor.userId, action: "attendance.notify_risk", resourceType: "event", resourceId: eventId, eventId, metadata: { notified, totalAtRisk: atRisk.length } }, tx);
+  });
+  return { notified, totalAtRisk: atRisk.length };
 }
 
 /** Katılımcının kendi devam oranı özeti (Katılımcı Portalı için). */

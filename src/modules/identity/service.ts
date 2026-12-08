@@ -1,10 +1,13 @@
+import { eq } from "drizzle-orm";
 import { db, isForeignKeyViolation, isUniqueViolation } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, unauthenticated, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { events } from "../events/schema";
 import { can, type Actor, type Role } from "./authorization";
 import { hit, reset } from "./rate-limit";
 import * as repo from "./repo";
+import { eventMemberships, users } from "./schema";
 import { createSession, revokeAllSessions, revokeSessionByToken } from "./session";
 import { looksLikeToken, newToken, sha256 } from "./tokens";
 import { burnVerificationTime, hashPassword, verifyPassword } from "./password";
@@ -232,6 +235,46 @@ export async function getUserForMail(userId: string) {
 export async function listUsers(actor: Actor) {
   if (!can(actor, "user.manage")) throw forbidden();
   return repo.listUsers();
+}
+
+export async function listUsersWithRoles(actor: Actor, q?: string) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const [allUsers, memberships] = await Promise.all([
+    repo.listUsers(),
+    db()
+      .select({
+        userId: eventMemberships.userId,
+        role: eventMemberships.role,
+        eventName: events.name,
+        eventYear: events.year,
+      })
+      .from(eventMemberships)
+      .innerJoin(events, eq(eventMemberships.eventId, events.id)),
+  ]);
+  const rolesByUser = new Map<string, Array<{ role: Role; eventName: string; eventYear: number }>>();
+  for (const m of memberships) {
+    const arr = rolesByUser.get(m.userId) ?? [];
+    arr.push({ role: m.role as Role, eventName: m.eventName, eventYear: m.eventYear });
+    rolesByUser.set(m.userId, arr);
+  }
+  const needle = q?.trim().toLocaleLowerCase("tr-TR") ?? "";
+  return allUsers
+    .filter((u) => !needle || u.fullName.toLocaleLowerCase("tr-TR").includes(needle) || u.email.toLowerCase().includes(needle))
+    .map((u) => ({ ...u, eventRoles: rolesByUser.get(u.id) ?? [] }));
+}
+
+/** `/uyeler` rol atama otomatik tamamlaması için aktif kullanıcı e-postaları (yalnızca `member.manage`). */
+export async function listAssignableUsers(actor: Actor, eventId: string) {
+  if (!can(actor, "member.manage", { eventId })) throw notFound();
+  return db().select({ email: users.email, fullName: users.fullName }).from(users).where(eq(users.isActive, true)).limit(300);
+}
+
+export async function resendActivationByAdmin(actor: Actor, targetUserId: string) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const u = await repo.findUserById(targetUserId);
+  if (!u || !u.isActive) throw notFound("Aktif kullanıcı bulunamadı.");
+  await recordAudit({ actorUserId: actor.userId, action: "user.resend_activation", resourceType: "user", resourceId: u.id });
+  return { id: u.id, email: u.email };
 }
 
 export async function createUserByAdmin(actor: Actor, input: { email: string; fullName: string }) {

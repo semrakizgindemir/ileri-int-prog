@@ -76,6 +76,22 @@ export async function createTrainingSession(actor: Actor, eventId: string, input
   });
 }
 
+export async function updateTrainingSession(actor: Actor, eventId: string, sessionId: string, input: unknown) {
+  if (!can(actor, "training.manage", { eventId })) throw notFound();
+  if (!isUuid(sessionId)) throw notFound();
+  const p = sessionSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const computedMins = Math.max(1, Math.round((p.data.endsAt.getTime() - p.data.startsAt.getTime()) / 60_000));
+  const plannedMinutes = p.data.plannedMinutes ?? Math.min(1440, computedMins);
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.updateSession(eventId, sessionId, { ...p.data, plannedMinutes }, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "training.session_update", resourceType: "training_session", resourceId: r.id, eventId, metadata: { title: r.title } }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
 export async function deleteTrainingSession(actor: Actor, eventId: string, sessionId: string) {
   if (!can(actor, "training.manage", { eventId })) throw notFound();
   if (!isUuid(sessionId)) throw notFound();
@@ -100,6 +116,18 @@ export async function assignSessionInstructor(actor: Actor, eventId: string, ses
   });
 }
 
+export async function removeSessionInstructor(actor: Actor, eventId: string, sessionId: string, userId: string) {
+  if (!can(actor, "training.manage", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !isUuid(userId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.removeInstructor(sessionId, userId, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "training.instructor_remove", resourceType: "training_session", resourceId: sessionId, eventId, metadata: { userId } }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
 export async function addTrainingMaterial(actor: Actor, eventId: string, sessionId: string, input: unknown) {
   if (!can(actor, "training.teach", { eventId })) throw notFound();
   if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
@@ -110,6 +138,18 @@ export async function addTrainingMaterial(actor: Actor, eventId: string, session
     await recordAudit({ actorUserId: actor.userId, action: "training.material_add", resourceType: "training_material", resourceId: row.id, eventId }, tx);
     return row;
   });
+}
+
+export async function deleteTrainingMaterial(actor: Actor, eventId: string, sessionId: string, materialId: string) {
+  if (!can(actor, "training.teach", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !isUuid(materialId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.deleteMaterial(sessionId, materialId, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "training.material_delete", resourceType: "training_material", resourceId: r.id, eventId }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
 }
 
 export async function askTrainingQuestion(actor: Actor, eventId: string, sessionId: string, input: unknown) {

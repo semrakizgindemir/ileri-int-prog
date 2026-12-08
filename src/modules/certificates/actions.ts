@@ -5,7 +5,7 @@ import { toPublicError } from "@/lib/errors";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import type { CERTIFICATE_KINDS } from "./schema";
-import { issueCertificate, revokeCertificate } from "./service";
+import { issueBulkCertificates, issueCertificate, revokeCertificate } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -41,6 +41,28 @@ export async function revokeCertificateAction(_prev: FormState, f: FormData): Pr
     await revokeCertificate(actor, eventId, str(f, "certificateId"), str(f, "reason"));
     await rev(eventId);
     return { ok: "Sertifika iptal edildi; doğrulama sayfasında anında geçersiz görünür." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function issueBulkCertificatesAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  const kind = str(f, "kind");
+  if (kind !== "participant" && kind !== "instructor" && kind !== "jury") {
+    return { error: "Geçersiz toplu belge türü." };
+  }
+  try {
+    const res = await issueBulkCertificates(actor, eventId, kind, {
+      skipEligibilityCheck: f.get("skipEligibilityCheck") === "1",
+    });
+    await rev(eventId);
+    return {
+      ok: `Toplu düzenleme tamamlandı: ${res.issued} yeni belge üretildi, ${res.skipped} zaten mevcut, ${res.ineligible} koşul dışı.`,
+    };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

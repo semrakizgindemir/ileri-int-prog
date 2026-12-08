@@ -1,6 +1,9 @@
-import { sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
+import { forbidden, notFound } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { can, type Actor } from "../identity/authorization";
 import { emailOutbox } from "./schema";
 import { render } from "./templates";
 import { smtpTransport, type MailTransport } from "./transport";
@@ -54,3 +57,53 @@ export async function processOutbox(opts: { limit?: number; clock?: Clock; trans
 }
 
 class PermanentError extends Error {}
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+/** Sistem yöneticisi için e-posta kuyruğu görünümü ve özet sayıları (payload ham jeton/sır içermez). */
+export async function listEmailOutbox(actor: Actor, filters: { status?: string } = {}) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const validStatuses = new Set(["pending", "sending", "sent", "failed"]);
+  const st = filters.status && validStatuses.has(filters.status) ? filters.status : undefined;
+
+  const [counts, items] = await Promise.all([
+    db().select({ status: emailOutbox.status, n: sql<string>`count(*)` }).from(emailOutbox).groupBy(emailOutbox.status),
+    db()
+      .select()
+      .from(emailOutbox)
+      .where(st ? eq(emailOutbox.status, st as "pending" | "sending" | "sent" | "failed") : undefined)
+      .orderBy(desc(emailOutbox.createdAt))
+      .limit(100),
+  ]);
+  const map = new Map(counts.map((c) => [c.status, Number(c.n)]));
+  return {
+    summary: {
+      pending: (map.get("pending") ?? 0) + (map.get("sending") ?? 0),
+      sent: map.get("sent") ?? 0,
+      failed: map.get("failed") ?? 0,
+    },
+    items,
+  };
+}
+
+/** Hatalı/bekleyen bir e-posta kaydını sıfırlayıp tekrar kuyruğa alır (sistem yöneticisi). */
+export async function retryEmailOutboxItem(actor: Actor, outboxId: string, clock: Clock = systemClock) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  if (!isUuid(outboxId)) throw notFound();
+  const [row] = await db()
+    .update(emailOutbox)
+    .set({ status: "pending", attempts: 0, lastError: null, nextAttemptAt: clock.now(), claimedAt: null })
+    .where(eq(emailOutbox.id, outboxId))
+    .returning();
+  if (!row) throw notFound();
+  await recordAudit({ actorUserId: actor.userId, action: "outbox.retry", resourceType: "email_outbox", resourceId: row.id });
+  return row;
+}
+
+/** Sistem yöneticisi kuyruğu cron beklemeden hemen işler. */
+export async function processOutboxByAdmin(actor: Actor) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const res = await processOutbox({ limit: 50 });
+  await recordAudit({ actorUserId: actor.userId, action: "outbox.process_manual", resourceType: "email_outbox", metadata: res });
+  return res;
+}

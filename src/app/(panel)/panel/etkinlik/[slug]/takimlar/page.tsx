@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventShell } from "@/components/panel/EventShell";
+import { formatDateTR } from "@/lib/datetime";
 import { listTeamCreativeInputs } from "@/modules/creative/service";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
+import { listEventMembers } from "@/modules/identity/service";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
-import { getMyActiveTeam, listEventTeams, listFormationRuns } from "@/modules/teams/service";
+import { getMyActiveTeam, listEventTeams, listFormationRuns, listTeamChanges } from "@/modules/teams/service";
 import TeamControls, { RenameTeamForm, TeamMemberAdminForms } from "@/modules/teams/ui/TeamControls";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Takımlar — BAUNTEK Game Jam" };
+
+const CHANGE_LABEL: Record<string, string> = {
+  created: "Dağıtım uygulandı",
+  moved: "Üye taşındı",
+  removed: "Üye çıkarıldı",
+};
 
 export default async function EventTeamsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -20,14 +28,17 @@ export default async function EventTeamsPage({ params }: { params: Promise<{ slu
   const { user, actor } = await requireCan("team.access", { eventId: event.id });
   const isManager = can(actor, "team.manage", { eventId: event.id });
 
-  const [teams, runs, mine, unreadCount] = await Promise.all([
+  const [teams, runs, mine, members, changes, unreadCount] = await Promise.all([
     listEventTeams(actor, event.id),
     isManager ? listFormationRuns(actor, event.id) : Promise.resolve([]),
     getMyActiveTeam(actor, event.id),
+    isManager ? listEventMembers(actor, event.id) : Promise.resolve([]),
+    isManager ? listTeamChanges(actor, event.id) : Promise.resolve([]),
     countUnreadNotifications(actor),
   ]);
 
   const teamCreatives = mine ? await listTeamCreativeInputs(actor, event.id, mine.team.id) : [];
+  const memberNames = Object.fromEntries(members.map((m) => [m.userId, m.fullName]));
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="takimlar" unreadCount={unreadCount}>
@@ -81,7 +92,7 @@ export default async function EventTeamsPage({ params }: { params: Promise<{ slu
         <>
           <section className="px-card p-6">
             <h2 className="mb-3 text-xl font-bold">Dengeli takım oluşturma</h2>
-            <TeamControls eventId={event.id} runs={runs} />
+            <TeamControls eventId={event.id} runs={runs} memberNames={memberNames} />
           </section>
 
           {teams.length > 0 && (
@@ -107,6 +118,51 @@ export default async function EventTeamsPage({ params }: { params: Promise<{ slu
                 </ul>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {isManager && changes.length > 0 && (
+        <section className="px-card p-6 space-y-3 text-sm">
+          <h2 className="text-xl font-bold">Takım değişiklik geçmişi ({changes.length})</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b-2 border-[var(--border)]">
+                  <th className="py-1.5 pr-3">Zaman</th>
+                  <th className="py-1.5 pr-3">İşlem</th>
+                  <th className="py-1.5 pr-3">Üye / Geçiş</th>
+                  <th className="py-1.5 pr-3">Gerekçe</th>
+                  <th className="py-1.5">Yapan</th>
+                </tr>
+              </thead>
+              <tbody>
+                {changes.map((c) => (
+                  <tr key={c.id} className="border-b border-[var(--border)]">
+                    <td className="py-1.5 pr-3 font-mono whitespace-nowrap">
+                      {formatDateTR(c.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    </td>
+                    <td className="py-1.5 pr-3 font-bold">{CHANGE_LABEL[c.type] ?? c.type}</td>
+                    <td className="py-1.5 pr-3">
+                      {c.userName ? (
+                        <>
+                          <strong>{c.userName}</strong>
+                          {c.fromTeamName || c.toTeamName ? (
+                            <span className="ml-1 text-muted">
+                              ({c.fromTeamName ?? "—"} → {c.toTeamName ?? "Dışarı"})
+                            </span>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-muted">Tüm etkinlik</span>
+                      )}
+                    </td>
+                    <td className="py-1.5 pr-3 text-muted">{c.reason}</td>
+                    <td className="py-1.5">{c.byUserName}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       )}

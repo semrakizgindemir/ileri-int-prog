@@ -12,6 +12,13 @@ import { countUnreadNotifications } from "@/modules/notifications/announcements"
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Medya galerisi — BAUNTEK Game Jam" };
 
+const REPORT_REASON_LABEL: Record<string, string> = {
+  inappropriate: "Uygunsuz içerik",
+  copyright: "Telif hakkı",
+  privacy: "Gizlilik ihlali",
+  other: "Diğer",
+};
+
 export default async function EventMediaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const event = await getEventBySlug(slug);
@@ -57,8 +64,20 @@ export default async function EventMediaPage({ params }: { params: Promise<{ slu
                   </span>
                 </div>
                 {canModerate && (item.status !== "visible" || item.reportCount > 0) && (
-                  <div className="font-mono text-xs font-bold text-red-700">
-                    Durum: {item.status} {item.reportCount > 0 ? `· ${item.reportCount} bildirim` : ""}
+                  <div className="border border-red-700 bg-surface-2 p-2.5 text-xs space-y-1">
+                    <div className="font-mono font-bold text-red-700">
+                      Durum: {item.status} {item.reportCount > 0 ? `· ${item.reportCount} bildirim` : ""}
+                    </div>
+                    {item.reports.length > 0 && (
+                      <ul className="space-y-0.5 text-muted">
+                        {item.reports.map((rep) => (
+                          <li key={rep.id}>
+                            <strong>{REPORT_REASON_LABEL[rep.reason] ?? rep.reason}</strong> — {rep.reporterName}
+                            {rep.note ? `: “${rep.note}”` : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}

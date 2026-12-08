@@ -9,13 +9,14 @@ import ArchiveStrip from "@/components/landing/ArchiveStrip";
 import { formatDateTR } from "@/lib/datetime";
 import type { LandingEvent } from "@/lib/landing-types";
 import { getLandingData } from "@/modules/events/service";
+import { getCurrentUser } from "@/modules/identity/context";
 
 export const dynamic = "force-dynamic"; // içerik veritabanından; derleme anında DB gerekmesin
 
 const hueOf = (slug: string) => [...slug].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
 export default async function Home() {
-  const { next, archive, stats } = await getLandingData();
+  const [{ next, archive, stats }, session] = await Promise.all([getLandingData(), getCurrentUser()]);
   const event: LandingEvent | null = next && {
     slug: next.slug, name: next.name, kind: next.kind, tagline: next.tagline,
     deadlineLabel: next.applicationDeadline ? formatDateTR(next.applicationDeadline) : null,
@@ -25,7 +26,7 @@ export default async function Home() {
     <>
       <IntroSmash />
       <main>
-        <Hero event={event} />
+        <Hero event={event} userName={session?.user.fullName ?? null} />
         <InfoBand event={event} />
         <Marquee />
         <Stats stats={stats} />

@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventShell, ROLE_LABELS } from "@/components/panel/EventShell";
+import QrCode from "@/components/ui/QrCode";
+import { env } from "@/lib/env";
 import { listEventCertificates, listMyCertificates } from "@/modules/certificates/service";
-import { IssueCertificateForm, RevokeCertificateForm } from "@/modules/certificates/ui/CertificateForms";
+import { BulkIssueCertificatesForm, IssueCertificateForm, RevokeCertificateForm } from "@/modules/certificates/ui/CertificateForms";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
@@ -26,6 +28,8 @@ export default async function EventCertificatesPage({ params }: { params: Promis
     countUnreadNotifications(actor),
   ]);
 
+  const appUrl = env().APP_URL.replace(/\/$/, "");
+
   // Aynı kullanıcının birden fazla rolü varsa dropdown'da tekilleştir
   const uniqMembers = Array.from(
     new Map(members.map((m) => [m.userId, { userId: m.userId, fullName: m.fullName, roleLabel: ROLE_LABELS[m.role] }])).values(),
@@ -36,10 +40,16 @@ export default async function EventCertificatesPage({ params }: { params: Promis
       <h1 className="font-pixel text-3xl font-bold">{isManager ? `Sertifikalar (${certs.length})` : "Sertifikalarım"}</h1>
 
       {isManager && (
-        <section className="px-card p-6">
-          <h2 className="mb-4 text-xl font-bold">Yeni sertifika düzenle</h2>
-          <IssueCertificateForm eventId={event.id} members={uniqMembers} />
-        </section>
+        <div className="grid gap-6 md:grid-cols-2">
+          <section className="px-card p-6">
+            <h2 className="mb-4 text-xl font-bold">Tekil sertifika düzenle</h2>
+            <IssueCertificateForm eventId={event.id} members={uniqMembers} />
+          </section>
+          <section className="px-card p-6">
+            <h2 className="mb-4 text-xl font-bold">Toplu sertifika düzenle</h2>
+            <BulkIssueCertificatesForm eventId={event.id} />
+          </section>
+        </div>
       )}
 
       <section className="px-card p-6 space-y-4 text-sm">
@@ -48,30 +58,45 @@ export default async function EventCertificatesPage({ params }: { params: Promis
           <p className="text-muted">Henüz düzenlenmiş sertifika bulunmuyor.</p>
         ) : (
           <ul className="space-y-3">
-            {certs.map((c) => (
-              <li key={c.id} className="border-2 border-[var(--border)] p-4 space-y-2">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="text-base font-bold">
-                      {c.snapshot.fullName} — {c.snapshot.kindLabel}
+            {certs.map((c) => {
+              const verifyUrl = `${appUrl}/sertifika/${c.verifyCode}`;
+              return (
+                <li key={c.id} className="border-2 border-[var(--border)] p-4 space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="text-base font-bold">
+                        {c.snapshot.fullName} — {c.snapshot.kindLabel}
+                      </div>
+                      <div className="font-mono text-xs text-muted">
+                        Seri no: {c.serial} · Düzenlenme: {c.snapshot.issuedDateTR} · Durum:{" "}
+                        <strong className={c.status === "valid" ? "" : "text-red-700"}>
+                          {c.status === "valid" ? "Geçerli ✓" : `İptal edildi (${c.revokeReason})`}
+                        </strong>
+                      </div>
                     </div>
-                    <div className="font-mono text-xs text-muted">
-                      Seri no: {c.serial} · Düzenlenme: {c.snapshot.issuedDateTR} · Durum:{" "}
-                      <strong className={c.status === "valid" ? "" : "text-red-700"}>
-                        {c.status === "valid" ? "Geçerli ✓" : `İptal edildi (${c.revokeReason})`}
-                      </strong>
+                    <div className="flex flex-wrap gap-2">
+                      <Link href={`/sertifika/${c.verifyCode}`} className="px-btn bg-surface px-3 py-1 text-xs">QR Doğrula ↗</Link>
+                      <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-band px-3 py-1 text-xs text-on-band">PDF İndir</a>
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Link href={`/sertifika/${c.verifyCode}`} className="px-btn bg-surface px-3 py-1 text-xs">QR Doğrula ↗</Link>
-                    <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-band px-3 py-1 text-xs text-on-band">PDF İndir</a>
-                  </div>
-                </div>
-                {isManager && c.status === "valid" && (
-                  <RevokeCertificateForm eventId={event.id} certificateId={c.id} />
-                )}
-              </li>
-            ))}
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-mono text-muted underline underline-offset-4">
+                      QR doğrulama kodunu göster
+                    </summary>
+                    <div className="mt-2 flex flex-wrap items-center gap-4 border border-[var(--border)] bg-surface-2 p-3">
+                      <QrCode value={verifyUrl} size={120} label={`Sertifika ${c.serial} QR doğrulama kodu`} />
+                      <div className="space-y-1 font-mono text-[11px] break-all">
+                        <div className="font-bold">Doğrulama adresi:</div>
+                        <div>{verifyUrl}</div>
+                      </div>
+                    </div>
+                  </details>
+                  {isManager && c.status === "valid" && (
+                    <RevokeCertificateForm eventId={event.id} certificateId={c.id} />
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

@@ -58,21 +58,31 @@ export default async function PanelPage() {
         {/* 1) SİSTEM YÖNETİCİSİ ÇALIŞMA ALANI */}
         {actor.isSystemAdmin && (
           <>
-            <section className="grid gap-4 sm:grid-cols-3">
+            <section className="grid gap-4 sm:grid-cols-3 lg:grid-cols-5">
               <Link href="/panel/yonetim/kullanicilar" className="px-card px-card-hover p-5">
                 <div className="font-mono text-xs text-muted">SİSTEM</div>
-                <div className="mt-1 font-pixel text-xl font-bold">Kullanıcıları yönet</div>
-                <p className="mt-1 text-xs text-muted">Hesap oluştur, etkinleştir/pasifleştir, rol incele.</p>
+                <div className="mt-1 font-pixel text-lg font-bold">Kullanıcılar</div>
+                <p className="mt-1 text-xs text-muted">Hesap aç, ara, etkinleştir, rolleri gör.</p>
               </Link>
               <Link href="/panel/yonetim/etkinlikler" className="px-card px-card-hover p-5">
                 <div className="font-mono text-xs text-muted">SİSTEM</div>
-                <div className="mt-1 font-pixel text-xl font-bold">Etkinlikleri yönet</div>
-                <p className="mt-1 text-xs text-muted">Yeni taslak aç, yıl/durum takibi ({adminEvents.length} etkinlik).</p>
+                <div className="mt-1 font-pixel text-lg font-bold">Etkinlikler</div>
+                <p className="mt-1 text-xs text-muted">Yeni taslak aç ({adminEvents.length} etkinlik).</p>
               </Link>
               <Link href="/panel/yonetim/fakulteler" className="px-card px-card-hover p-5">
                 <div className="font-mono text-xs text-muted">KATALOG</div>
-                <div className="mt-1 font-pixel text-xl font-bold">Fakülte & bölümler</div>
-                <p className="mt-1 text-xs text-muted">Başvuru formundaki fakülte ve bölüm listesini düzenle.</p>
+                <div className="mt-1 font-pixel text-lg font-bold">Fakülte & bölüm</div>
+                <p className="mt-1 text-xs text-muted">Başvuru formundaki fakülte/bölüm listesi.</p>
+              </Link>
+              <Link href="/panel/yonetim/denetim" className="px-card px-card-hover p-5">
+                <div className="font-mono text-xs text-muted">GÜVENLİK</div>
+                <div className="mt-1 font-pixel text-lg font-bold">Denetim günlüğü</div>
+                <p className="mt-1 text-xs text-muted">Tüm kritik işlemlerin değişmez kaydı.</p>
+              </Link>
+              <Link href="/panel/yonetim/eposta" className="px-card px-card-hover p-5">
+                <div className="font-mono text-xs text-muted">OPERASYON</div>
+                <div className="mt-1 font-pixel text-lg font-bold">E-posta kuyruğu</div>
+                <p className="mt-1 text-xs text-muted">Outbox takibi, şimdi gönder, yeniden dene.</p>
               </Link>
             </section>
 

@@ -7,8 +7,10 @@ import { requireUser } from "../identity/context";
 import {
   addDevlogEntry,
   answerSupportRequest,
+  closeSupportRequest,
   createSupportRequest,
   createTeamTask,
+  deleteTeamTask,
   extendSubmissionDeadline,
   setJamTheme,
   setSubmissionDeadline,
@@ -69,10 +71,29 @@ export async function extendDeadlineAction(_prev: FormState, f: FormData): Promi
 export async function addTaskAction(_prev: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
   const eventId = str(f, "eventId");
+  const assigneeRaw = str(f, "assigneeId").trim();
   try {
-    await createTeamTask(actor, eventId, str(f, "teamId"), { title: str(f, "title"), description: str(f, "description") });
+    await createTeamTask(actor, eventId, str(f, "teamId"), {
+      title: str(f, "title"),
+      description: str(f, "description"),
+      assigneeId: assigneeRaw || null,
+    });
     await rev(eventId);
     return { ok: "Görev eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function deleteTaskAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await deleteTeamTask(actor, eventId, str(f, "teamId"), str(f, "taskId"));
+    await rev(eventId);
+    return { ok: "Görev silindi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);
@@ -143,6 +164,20 @@ export async function answerSupportAction(_prev: FormState, f: FormData): Promis
     await answerSupportRequest(actor, eventId, str(f, "requestId"), str(f, "answer"));
     await rev(eventId);
     return { ok: "Destek talebi yanıtlandı." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function closeSupportAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await closeSupportRequest(actor, eventId, str(f, "requestId"));
+    await rev(eventId);
+    return { ok: "Destek talebi kapatıldı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

@@ -14,6 +14,20 @@ export const findSession = async (eventId: string, sessionId: string, x: Executo
 export const insertSession = async (v: typeof trainingSessions.$inferInsert, x: Executor = db()) =>
   (await x.insert(trainingSessions).values(v).returning())[0]!;
 
+export const updateSession = async (
+  eventId: string,
+  sessionId: string,
+  v: Partial<Pick<typeof trainingSessions.$inferInsert, "title" | "description" | "location" | "startsAt" | "endsAt" | "plannedMinutes">>,
+  x: Executor = db(),
+) =>
+  (
+    await x
+      .update(trainingSessions)
+      .set(v)
+      .where(and(eq(trainingSessions.eventId, eventId), eq(trainingSessions.id, sessionId)))
+      .returning()
+  )[0];
+
 export const deleteSession = async (eventId: string, sessionId: string, x: Executor = db()) =>
   (await x.delete(trainingSessions).where(and(eq(trainingSessions.eventId, eventId), eq(trainingSessions.id, sessionId))).returning())[0];
 
@@ -43,6 +57,9 @@ export const listMaterials = (sessionId: string, x: Executor = db()) =>
 
 export const insertMaterial = async (v: typeof trainingMaterials.$inferInsert, x: Executor = db()) =>
   (await x.insert(trainingMaterials).values(v).returning())[0]!;
+
+export const deleteMaterial = async (sessionId: string, materialId: string, x: Executor = db()) =>
+  (await x.delete(trainingMaterials).where(and(eq(trainingMaterials.sessionId, sessionId), eq(trainingMaterials.id, materialId))).returning())[0];
 
 export const listQuestions = (sessionId: string, x: Executor = db()) =>
   x

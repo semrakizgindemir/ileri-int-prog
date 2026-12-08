@@ -7,6 +7,8 @@ import {
   AddInventoryForm,
   AddSponsorForm,
   RecordExpenseForm,
+  UpdateInventoryForm,
+  UpdateSponsorStatusForm,
   VoidExpenseForm,
 } from "@/modules/budget/ui/BudgetForms";
 import { getEventBySlug } from "@/modules/events/service";
@@ -58,12 +60,15 @@ export default async function EventBudgetPage({ params }: { params: Promise<{ sl
         {report.sponsors.length > 0 && (
           <ul className="space-y-2 border-t border-[var(--border)] pt-3">
             {report.sponsors.map((s) => (
-              <li key={s.id} className="flex flex-wrap justify-between gap-2 border-b border-[var(--border)] pb-2">
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
                 <div>
-                  <strong>{s.sponsorName}</strong> ({s.kind === "cash" ? "Nakdi" : "Ayni"} · {s.status})
+                  <strong>{s.sponsorName}</strong> ({s.kind === "cash" ? "Nakdi" : "Ayni"})
                   {s.description && <span className="ml-2 text-muted">— {s.description}</span>}
                 </div>
-                <span className="font-mono font-bold">{tl(s.amountKurus)}</span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <UpdateSponsorStatusForm eventId={event.id} sponsorId={s.id} status={s.status} />
+                  <span className="font-mono font-bold">{tl(s.amountKurus)}</span>
+                </div>
               </li>
             ))}
           </ul>
@@ -117,11 +122,17 @@ export default async function EventBudgetPage({ params }: { params: Promise<{ sl
         </div>
         <AddInventoryForm eventId={event.id} />
         {report.inventory.length > 0 && (
-          <ul className="space-y-1.5 border-t border-[var(--border)] pt-3">
+          <ul className="space-y-2 border-t border-[var(--border)] pt-3">
             {report.inventory.map((i) => (
-              <li key={i.id} className="flex justify-between border-b border-[var(--border)] py-1">
-                <span><strong>{i.name}</strong> ({i.quantity} adet · Sorumlu: {i.owner})</span>
-                <span className="font-mono">{tl(i.quantity * i.unitCostKurus)}</span>
+              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
+                <div>
+                  <strong>{i.name}</strong>{" "}
+                  <span className="font-mono text-xs text-muted">({tl(i.unitCostKurus)} / adet)</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <UpdateInventoryForm eventId={event.id} itemId={i.id} quantity={i.quantity} owner={i.owner} />
+                  <span className="font-mono font-bold">{tl(i.quantity * i.unitCostKurus)}</span>
+                </div>
               </li>
             ))}
           </ul>

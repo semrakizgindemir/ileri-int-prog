@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { applications } from "../applications/schema";
 import { eventMemberships, users } from "../identity/schema";
@@ -68,3 +68,6 @@ export const insertMember = async (v: typeof teamMembers.$inferInsert, x: Execut
 
 export const insertChange = (v: typeof teamChanges.$inferInsert, x: Executor = db()) =>
   x.insert(teamChanges).values(v);
+
+export const listChanges = (eventId: string, limit = 50, x: Executor = db()) =>
+  x.select().from(teamChanges).where(eq(teamChanges.eventId, eventId)).orderBy(desc(teamChanges.at)).limit(limit);

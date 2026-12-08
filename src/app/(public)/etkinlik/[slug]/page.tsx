@@ -6,7 +6,11 @@ import { formatDateTR } from "@/lib/datetime";
 import { getPublicShowcase, getPublicStages } from "@/modules/events/content-service";
 import { SHOWCASE_LABELS, STAGE_LABELS } from "@/modules/events/labels";
 import { getApplicationWindow, getTheme, getViewableEvent } from "@/modules/events/service";
+import { can } from "@/modules/identity/authorization";
 import { getCurrentUser } from "@/modules/identity/context";
+import { getEventResults } from "@/modules/judging/service";
+import { listPublicLiveWall } from "@/modules/media/service";
+import { listPublishedGamesForEvent } from "@/modules/submissions/service";
 
 export const dynamic = "force-dynamic";
 const FONT = { pixel: "font-pixel", block: "font-block", mono: "font-mono" } as const;
@@ -23,7 +27,16 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
   const actor = (await getCurrentUser())?.actor ?? null;
   const e = await getViewableEvent(actor, slug); // taslak: yalnızca yöneticiler; diğerleri 404
   if (!e) notFound();
-  const [theme, stages, showcase, win] = await Promise.all([getTheme(e.id), getPublicStages(e.id), getPublicShowcase(e.id), getApplicationWindow(e.id)]);
+  const [theme, stages, showcase, win, publishedGames, liveWall, publicResults] = await Promise.all([
+    getTheme(e.id),
+    getPublicStages(e.id),
+    getPublicShowcase(e.id),
+    getApplicationWindow(e.id),
+    listPublishedGamesForEvent(e.id),
+    listPublicLiveWall(e.id, 12),
+    getEventResults(null, e.id).catch(() => null),
+  ]);
+  const hasPanelAccess = can(actor, "event.panel.access", { eventId: e.id });
   const compact = theme.homeLayout === "compact";
   return (
     // Etkinliğin kendi paleti yalnızca bu alt ağaca uygulanır; başka etkinlik/sayfa etkilenmez.
@@ -56,11 +69,17 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         {e.status === "published" && e.startsAt && e.startsAt > new Date() && (
           <div className={`mt-8 flex ${compact ? "" : "justify-center"}`}><Countdown target={e.startsAt.toISOString()} /></div>
         )}
-        {win.open && (
-          <div className={`mt-8 flex ${compact ? "" : "justify-center"}`}>
+        <div className={`mt-8 flex flex-wrap items-center gap-3 ${compact ? "" : "justify-center"}`}>
+          {win.open && (
             <Link href={`/etkinlik/${e.slug}/basvuru`} className="px-btn bg-band px-9 py-3 text-2xl text-on-band">BAŞVUR <span className="blink">▶</span></Link>
-          </div>
-        )}
+          )}
+          {hasPanelAccess && (
+            <Link href={`/panel/etkinlik/${e.slug}`} className="px-btn bg-surface px-5 py-3 text-sm">Etkinlik paneline git →</Link>
+          )}
+          {publicResults && (
+            <Link href={`/etkinlik/${e.slug}/sonuclar`} className="px-btn bg-surface px-5 py-3 text-sm">Sonuçları gör ★</Link>
+          )}
+        </div>
         {e.status === "archived" && <p className="mt-8 inline-block border-[3px] border-[var(--border)] bg-surface px-4 py-2 font-mono text-sm font-bold">ARŞİV — etkinlik tamamlandı</p>}
 
         {stages.length > 0 && (
@@ -119,6 +138,40 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
                 );
               })}
             </ul>
+          </section>
+        )}
+
+        {publishedGames.length > 0 && (
+          <section className="mt-12 text-left" aria-labelledby="v-oyunlar">
+            <h2 id="v-oyunlar" className="mb-4 font-pixel text-2xl font-bold">Yayınlanan oyunlar ({publishedGames.length})</h2>
+            <ul className="grid gap-4 sm:grid-cols-2">
+              {publishedGames.map(({ game, teamName }) => (
+                <li key={game.id}>
+                  <Link href={`/oyun/${game.slug}`} className="px-card px-card-hover block p-4">
+                    <div className="font-bold">{game.title}</div>
+                    <div className="mt-1 font-mono text-xs text-muted">
+                      {teamName}{game.genre ? ` · ${game.genre}` : ""}{game.engine ? ` · ${game.engine}` : ""}
+                    </div>
+                    <div className="mt-2 text-xs font-bold underline">Tarayıcıda oyna ▶</div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {liveWall.length > 0 && (
+          <section className="mt-12 text-left" aria-labelledby="v-medya">
+            <h2 id="v-medya" className="mb-4 font-pixel text-2xl font-bold">Canlı medya duvarı</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {liveWall.map((m) => (
+                <figure key={m.id} className="px-card overflow-hidden p-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={m.imageUrl} alt={m.caption ?? m.albumTitle} referrerPolicy="no-referrer" className="h-40 w-full object-cover" />
+                  {m.caption && <figcaption className="mt-2 px-1 text-xs text-muted">{m.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
           </section>
         )}
 

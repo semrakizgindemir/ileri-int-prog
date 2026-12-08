@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventShell } from "@/components/panel/EventShell";
-import { getAttendanceReport, getMyAttendanceSummary } from "@/modules/attendance/service";
-import { ManualAttendanceForm, QrCheckInForm, QrIssueForm } from "@/modules/attendance/ui/AttendanceForms";
+import { formatDateTR } from "@/lib/datetime";
+import { env } from "@/lib/env";
+import { getAttendanceMatrixAndHistory, getAttendanceReport, getMyAttendanceSummary } from "@/modules/attendance/service";
+import { ManualAttendanceForm, NotifyLowAttendanceButton, QrCheckInForm, QrIssueForm } from "@/modules/attendance/ui/AttendanceForms";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
@@ -12,8 +14,18 @@ import { listTrainingSessions } from "@/modules/training/service";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Yoklama — BAUNTEK Game Jam" };
 
-export default async function EventAttendancePage({ params }: { params: Promise<{ slug: string }> }) {
+const ST_SHORT: Record<string, string> = { present: "✓", late: "Geç", excused: "Maz.", absent: "✕" };
+const ST_LABEL: Record<string, string> = { present: "Katıldı", late: "Geç", excused: "Mazeretli", absent: "Katılmadı" };
+
+export default async function EventAttendancePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ qr?: string }>;
+}) {
   const { slug } = await params;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   // Rol izolasyonu: jüri 404 alır; yalnızca organizatör, eğitmen/yardımcı ve katılımcı erişir.
@@ -21,12 +33,15 @@ export default async function EventAttendancePage({ params }: { params: Promise<
   const canManage = can(actor, "attendance.manage", { eventId: event.id });
   const canCheckIn = can(actor, "attendance.checkin", { eventId: event.id });
 
-  const [sessions, report, mine, unreadCount] = await Promise.all([
+  const [sessions, report, matrix, mine, unreadCount] = await Promise.all([
     canManage ? listTrainingSessions(actor, event.id) : Promise.resolve([]),
     canManage ? getAttendanceReport(actor, event.id) : Promise.resolve(null),
+    canManage ? getAttendanceMatrixAndHistory(actor, event.id) : Promise.resolve(null),
     canCheckIn ? getMyAttendanceSummary(actor, event.id) : Promise.resolve(null),
     countUnreadNotifications(actor),
   ]);
+
+  const atRiskCount = report ? report.rows.filter((r) => r.belowThreshold).length : 0;
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="yoklama" unreadCount={unreadCount}>
@@ -51,15 +66,15 @@ export default async function EventAttendancePage({ params }: { params: Promise<
       {canCheckIn && (
         <section className="px-card p-6">
           <h2 className="mb-3 text-xl font-bold">QR kodu ile yoklama ver</h2>
-          <QrCheckInForm eventId={event.id} />
+          <QrCheckInForm eventId={event.id} initialToken={sp.qr} />
         </section>
       )}
 
-      {canManage && report && (
+      {canManage && report && matrix && (
         <>
           <section className="px-card p-6">
-            <h2 className="mb-3 text-xl font-bold">Süreli QR üret</h2>
-            <QrIssueForm eventId={event.id} sessions={sessions} />
+            <h2 className="mb-3 text-xl font-bold">Süreli QR üret (Projeksiyon & Tarama)</h2>
+            <QrIssueForm eventId={event.id} eventSlug={event.slug} appUrl={env().APP_URL} sessions={sessions} />
           </section>
 
           <section className="px-card p-6">
@@ -67,31 +82,71 @@ export default async function EventAttendancePage({ params }: { params: Promise<
             <ManualAttendanceForm eventId={event.id} sessions={sessions} participants={report.rows} />
           </section>
 
-          <section className="px-card p-6">
-            <h2 className="mb-3 text-xl font-bold">Devam oranı (eşik: %{report.minRate}, oturum: {report.totalSessions})</h2>
+          <section className="px-card p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">Katılımcı × Oturum matrisi (eşik: %{report.minRate}, oturum: {report.totalSessions})</h2>
+              <NotifyLowAttendanceButton eventId={event.id} atRiskCount={atRiskCount} />
+            </div>
             {report.rows.length === 0 ? (
               <p className="text-sm text-muted">Katılımcı yok.</p>
             ) : (
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b-2 border-[var(--border)]">
-                    <th className="py-2 pr-3">Katılımcı</th>
-                    <th className="py-2 pr-3">Katılım</th>
-                    <th className="py-2">Oran</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.rows.map((r) => (
-                    <tr key={r.userId} className="border-b border-[var(--border)]">
-                      <td className="py-2 pr-3 font-bold">{r.fullName}</td>
-                      <td className="py-2 pr-3 font-mono">{r.attended}/{r.totalSessions}</td>
-                      <td className={`py-2 font-mono font-bold ${r.belowThreshold ? "text-red-700" : ""}`}>
-                        %{r.rate}{r.belowThreshold ? " (Eşik altı)" : ""}
-                      </td>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b-2 border-[var(--border)]">
+                      <th className="py-2 pr-3">Katılımcı</th>
+                      {sessions.map((s, idx) => (
+                        <th key={s.id} className="py-2 px-2 text-center font-mono text-xs" title={s.title}>O{idx + 1}</th>
+                      ))}
+                      <th className="py-2 pr-3 text-right">Katılım</th>
+                      <th className="py-2 text-right">Oran</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {report.rows.map((r) => (
+                      <tr key={r.userId} className="border-b border-[var(--border)]">
+                        <td className="py-2 pr-3 font-bold">{r.fullName}</td>
+                        {sessions.map((s) => {
+                          const st = matrix.statusMap[`${r.userId}:${s.id}`];
+                          return (
+                            <td key={s.id} className="py-2 px-2 text-center font-mono text-xs" title={st ? ST_LABEL[st] : "Kayıt yok"}>
+                              {st ? ST_SHORT[st] ?? st : "—"}
+                            </td>
+                          );
+                        })}
+                        <td className="py-2 pr-3 text-right font-mono">{r.attended}/{r.totalSessions}</td>
+                        <td className={`py-2 text-right font-mono font-bold ${r.belowThreshold ? "text-red-700" : ""}`}>
+                          %{r.rate}{r.belowThreshold ? " (Risk)" : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="px-card p-6 space-y-3 text-sm">
+            <h2 className="text-xl font-bold">Yoklama değişiklik geçmişi ({matrix.history.length})</h2>
+            {matrix.history.length === 0 ? (
+              <p className="text-muted">Henüz yoklama geçmişi kaydı yok.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {matrix.history.map((h) => (
+                  <li key={h.id} className="flex flex-wrap justify-between gap-2 border-b border-[var(--border)] py-1.5">
+                    <span>
+                      <strong>{h.participantName}</strong> ({h.sessionTitle}):{" "}
+                      {h.previousStatus ? `${ST_LABEL[h.previousStatus] ?? h.previousStatus} → ` : ""}
+                      <strong>{ST_LABEL[h.newStatus] ?? h.newStatus}</strong>
+                      {h.reason ? ` — ${h.reason}` : ""}
+                      <span className="ml-1 text-xs text-muted">({h.changedByName})</span>
+                    </span>
+                    <span className="font-mono text-xs text-muted">
+                      {formatDateTR(h.changedAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
         </>

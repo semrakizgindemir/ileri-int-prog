@@ -4,7 +4,15 @@ import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
-import { addBudgetLine, addInventoryItem, addSponsorContribution, recordExpense, voidExpense } from "./service";
+import {
+  addBudgetLine,
+  addInventoryItem,
+  addSponsorContribution,
+  recordExpense,
+  updateInventoryItem,
+  updateSponsorStatus,
+  voidExpense,
+} from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -99,6 +107,37 @@ export async function addInventoryAction(_prev: FormState, f: FormData): Promise
     });
     await rev(eventId);
     return { ok: "Envanter kalemi eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function updateSponsorStatusAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await updateSponsorStatus(actor, eventId, str(f, "sponsorId"), str(f, "status"));
+    await rev(eventId);
+    return { ok: "Sponsor durumu güncellendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function updateInventoryAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await updateInventoryItem(actor, eventId, str(f, "itemId"), {
+      quantity: str(f, "quantity"),
+      owner: str(f, "owner"),
+    });
+    await rev(eventId);
+    return { ok: "Envanter kalemi güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

@@ -7,8 +7,10 @@ import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { getEffectiveDeadline } from "@/modules/jam/service";
+import { listFeedbackForTeamGame } from "@/modules/judging/service";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
-import { getTeamSubmission, listGamesForEvent } from "@/modules/submissions/service";
+import { buildGamePreviewUrl, getTeamSubmission, listGamesForEvent } from "@/modules/submissions/service";
+import GamePreviewToggle from "@/modules/submissions/ui/GamePreviewToggle";
 import { FinalizeVersionButton, GameInfoForm, ReviewPublishForm, UploadHtml5ZipForm } from "@/modules/submissions/ui/SubmissionForms";
 import { getMyActiveTeam } from "@/modules/teams/service";
 
@@ -37,6 +39,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
     countUnreadNotifications(actor),
   ]);
   const mine = myTeam ? await getTeamSubmission(actor, event.id, myTeam.team.id) : null;
+  const juryFeedback = mine?.game ? await listFeedbackForTeamGame(actor, event.id, mine.game.id) : [];
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="oyun" unreadCount={unreadCount}>
@@ -49,7 +52,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
         )}
       </div>
 
-      {/* KATILIMCI: TAKIM OYUNU BİLGİ + HTML5 ZIP YÜKLEME + SÜRÜM KESİNLEŞTİRME */}
+      {/* KATILIMCI: TAKIM OYUNU BİLGİ + HTML5 ZIP YÜKLEME + SÜRÜM ÖNİZLEME & KESİNLEŞTİRME */}
       {myTeam && mine && (
         <>
           <section className="px-card p-6 space-y-4">
@@ -80,23 +83,47 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
               <UploadHtml5ZipForm eventSlug={event.slug} />
 
               {mine.versions.length > 0 && (
-                <ul className="space-y-2 border-t border-[var(--border)] pt-3 text-sm">
+                <ul className="space-y-3 border-t border-[var(--border)] pt-3 text-sm">
                   {mine.versions.map((v) => (
-                    <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
-                      <div>
-                        <strong>v{v.versionNo}</strong> ({v.fileCount} dosya · {Math.max(1, Math.round(v.totalBytes / 1024))} KB)
-                        {v.notes && <span className="ml-2 text-muted">— {v.notes}</span>}
+                    <li key={v.id} className="space-y-2 border-b border-[var(--border)] pb-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong>v{v.versionNo}</strong> ({v.fileCount} dosya · {Math.max(1, Math.round(v.totalBytes / 1024))} KB)
+                          {v.notes && <span className="ml-2 text-muted">— {v.notes}</span>}
+                        </div>
+                        <FinalizeVersionButton
+                          eventId={event.id}
+                          teamId={myTeam.team.id}
+                          versionId={v.id}
+                          isFinal={mine.game!.finalVersionId === v.id}
+                        />
                       </div>
-                      <FinalizeVersionButton
-                        eventId={event.id}
-                        teamId={myTeam.team.id}
-                        versionId={v.id}
-                        isFinal={mine.game!.finalVersionId === v.id}
-                      />
+                      {v.buildStatus === "ready" && (
+                        <GamePreviewToggle
+                          title={`${mine.game!.title} v${v.versionNo}`}
+                          previewUrl={buildGamePreviewUrl(v.id, v.entryPath)}
+                          label={`v${v.versionNo} sürümünü test et ▶`}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
+            </section>
+          )}
+
+          {/* SONUÇLAR AÇIKLANDIĞINDA TAKIMA JÜRİ GERİ BİLDİRİMLERİ */}
+          {juryFeedback.length > 0 && (
+            <section className="px-card p-6 space-y-3 text-sm">
+              <h2 className="text-xl font-bold">Jüri geri bildirimleri ({juryFeedback.length})</h2>
+              <ul className="space-y-2">
+                {juryFeedback.map((fb, idx) => (
+                  <li key={idx} className="border border-[var(--border)] bg-surface-2 p-3">
+                    <div className="font-mono text-xs text-muted">Jüri #{idx + 1}</div>
+                    <p className="mt-1 whitespace-pre-line">{fb.feedback}</p>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
         </>
@@ -106,7 +133,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
         <p className="px-card p-6 text-sm text-muted">Oyun teslimi yapabilmek için aktif bir takım üyesi olmalısın.</p>
       )}
 
-      {/* ORGANİZATÖR: YAYIN ONAYI / REDDİ */}
+      {/* ORGANİZATÖR: YAYIN ÖNCESİ TEST + YAYIN ONAYI / REDDİ */}
       {isManager && (
         <section className="px-card p-6 text-sm space-y-4">
           <h2 className="text-xl font-bold">Tüm oyunlar ({allGames.length})</h2>
@@ -115,7 +142,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
           ) : (
             <ul className="space-y-4">
               {allGames.map(({ game, teamName }) => (
-                <li key={game.id} className="border-2 border-[var(--border)] p-4 space-y-2">
+                <li key={game.id} className="border-2 border-[var(--border)] p-4 space-y-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
                       <strong className="text-base">{game.title}</strong>{" "}
@@ -135,7 +162,14 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
                     {!game.finalVersionId && <span className="text-muted">Kesinleştirilmiş HTML5 sürümü henüz yok.</span>}
                   </div>
                   {game.finalVersionId && (
-                    <ReviewPublishForm eventId={event.id} gameId={game.id} status={game.status} />
+                    <>
+                      <GamePreviewToggle
+                        title={game.title}
+                        previewUrl={buildGamePreviewUrl(game.finalVersionId, "index.html")}
+                        label="Yayın öncesi oyunu test et ▶"
+                      />
+                      <ReviewPublishForm eventId={event.id} gameId={game.id} status={game.status} />
+                    </>
                   )}
                 </li>
               ))}

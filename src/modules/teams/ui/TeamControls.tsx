@@ -10,15 +10,21 @@ const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
 const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
 const btnDanger = "px-btn bg-surface px-3 py-1.5 text-xs text-red-700 disabled:opacity-60";
 
+type DraftMember = { userId: string; category: string };
+
 export default function TeamControls({
   eventId,
   runs,
+  memberNames = {},
 }: {
   eventId: string;
-  runs: Array<{ id: string; seed: number; status: string; result: Array<{ name: string; members: unknown[] }> }>;
+  runs: Array<{ id: string; seed: number; status: string; result: Array<{ name: string; members: DraftMember[] }> }>;
+  memberNames?: Record<string, string>;
 }) {
-  const [pState, onPrev, pPending] = useKeepForm(previewTeamsAction);
-  const [aState, onApply, aPending] = useKeepForm(applyTeamsAction);
+  const [pState, onPrev, pPending] = useKeepForm(previewTeamsAction, { resetOnOk: true });
+  const [aState, onApply, aPending] = useKeepForm(applyTeamsAction, {
+    confirmMessage: "Bu taslak dağıtım uygulanacak; mevcut aktif takım üyelikleri geçmişte korunarak güncellenecek. Devam edilsin mi?",
+  });
   const drafts = runs.filter((r) => r.status === "draft");
 
   return (
@@ -31,14 +37,40 @@ export default function TeamControls({
       <FormMessage {...pState} />
 
       {drafts.length > 0 && (
-        <div className="space-y-2 border-t border-[var(--border)] pt-3">
+        <div className="space-y-3 border-t border-[var(--border)] pt-3">
           {drafts.map((r) => (
-            <form key={r.id} onSubmit={onApply} className="flex items-center justify-between gap-3 text-sm">
-              <input type="hidden" name="eventId" value={eventId} />
-              <input type="hidden" name="runId" value={r.id} />
-              <span className="font-mono">Taslak (tohum: {r.seed}) — {r.result.length} takım</span>
-              <button type="submit" disabled={aPending} className={btn}>Kesinleştir ve uygula</button>
-            </form>
+            <div key={r.id} className="border-2 border-[var(--border)] bg-surface-2 p-3 space-y-2 text-sm">
+              <form onSubmit={onApply} className="flex flex-wrap items-center justify-between gap-3">
+                <input type="hidden" name="eventId" value={eventId} />
+                <input type="hidden" name="runId" value={r.id} />
+                <span className="font-mono">
+                  Taslak (tohum: <strong>{r.seed}</strong>) — {r.result.length} takım
+                </span>
+                <button type="submit" disabled={aPending} className={btn}>Kesinleştir ve uygula</button>
+              </form>
+              <details className="text-xs">
+                <summary className="cursor-pointer font-medium underline underline-offset-4">
+                  Taslak takım ve üye dağılımını önizle ({r.result.reduce((s, t) => s + t.members.length, 0)} kişi)
+                </summary>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {r.result.map((team) => (
+                    <div key={team.name} className="border border-[var(--border)] bg-surface p-2 space-y-1">
+                      <div className="font-bold">{team.name} ({team.members.length})</div>
+                      <ul className="space-y-0.5">
+                        {team.members.map((m) => (
+                          <li key={m.userId}>
+                            {memberNames[m.userId] ?? m.userId.slice(0, 8)} —{" "}
+                            <span className="font-mono text-muted">
+                              {m.category === "designer" ? "Tasarımcı" : "Programcı"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            </div>
           ))}
           <FormMessage {...aState} />
         </div>
@@ -67,8 +99,11 @@ export function TeamMemberAdminForms({
   eventId: string;
   teams: Array<{ id: string; name: string; members: Array<{ userId: string; fullName: string; roleInTeam: string }> }>;
 }) {
-  const [mState, onMove, mPending] = useKeepForm(moveMemberAction);
-  const [rState, onRemove, rPending] = useKeepForm(removeMemberAction);
+  const [mState, onMove, mPending] = useKeepForm(moveMemberAction, { resetOnOk: true });
+  const [rState, onRemove, rPending] = useKeepForm(removeMemberAction, {
+    resetOnOk: true,
+    confirmMessage: "Bu üyeyi takımdan çıkarmak istediğine emin misin? Takım içi erişimi anında düşer.",
+  });
 
   const allMembers = teams.flatMap((t) =>
     t.members.map((m) => ({ value: m.userId, label: `${m.fullName} — ${t.name} (${m.roleInTeam})` })),

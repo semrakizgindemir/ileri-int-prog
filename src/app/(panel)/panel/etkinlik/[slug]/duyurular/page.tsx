@@ -7,6 +7,7 @@ import type { Role } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { countUnreadNotifications, listEventAnnouncements } from "@/modules/notifications/announcements";
 import { CreateAnnouncementForm } from "@/modules/notifications/ui/NotificationForms";
+import { DispatchDueAnnouncementsButton } from "@/modules/notifications/ui/OutboxControls";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Duyurular — BAUNTEK Game Jam" };
@@ -20,7 +21,10 @@ export default async function EventAnnouncementsPage({ params }: { params: Promi
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="duyurular" unreadCount={unreadCount}>
-      <h1 className="font-pixel text-3xl font-bold">Duyurular ({list.length})</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-pixel text-3xl font-bold">Duyurular ({list.length})</h1>
+        <DispatchDueAnnouncementsButton eventId={event.id} />
+      </div>
 
       <section className="px-card p-6">
         <h2 className="mb-4 text-xl font-bold">Yeni duyuru oluştur</h2>

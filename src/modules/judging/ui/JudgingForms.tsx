@@ -6,6 +6,7 @@ import Field from "@/components/ui/Field";
 import { Select, TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
+import GamePreviewToggle from "@/modules/submissions/ui/GamePreviewToggle";
 import {
   approveJuryEvalAction,
   assignAwardWinnerAction,
@@ -15,6 +16,7 @@ import {
   createAwardAction,
   lockCriteriaAction,
   publishResultsAction,
+  removeJurorAssignmentAction,
   saveJuryDraftAction,
   setCriteriaAction,
 } from "../actions";
@@ -43,7 +45,9 @@ export function CriteriaBuilderForm({
 }) {
   const [rows, setRows] = useState<CritRow[]>(initial.length > 0 ? initial : DEFAULT_CRITERIA);
   const [saveState, onSave, savePending] = useKeepForm(setCriteriaAction);
-  const [lockState, onLock, lockPending] = useKeepForm(lockCriteriaAction);
+  const [lockState, onLock, lockPending] = useKeepForm(lockCriteriaAction, {
+    confirmMessage: "Kriter seti kilitlendikten sonra değiştirilemez. Devam edilsin mi?",
+  });
   const totalWeight = rows.reduce((s, r) => s + (Number.isFinite(r.weight) ? r.weight : 0), 0);
 
   if (locked) {
@@ -156,6 +160,22 @@ export function AssignJurorForm({
   );
 }
 
+export function RemoveJurorAssignmentButton({ eventId, assignmentId }: { eventId: string; assignmentId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(removeJurorAssignmentAction, {
+    confirmMessage: "Bu jüri atamasını kaldırmak istediğine emin misin?",
+  });
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="assignmentId" value={assignmentId} />
+      <button type="submit" disabled={pending} className={btnSec}>
+        {pending ? "Kaldırılıyor…" : "Kaldır"}
+      </button>
+      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
+    </form>
+  );
+}
+
 export function AwardsManagerForms({
   eventId,
   awards,
@@ -165,8 +185,8 @@ export function AwardsManagerForms({
   awards: Array<{ id: string; name: string }>;
   games: Array<{ id: string; title: string; teamName: string }>;
 }) {
-  const [cState, onCreate, cPending] = useKeepForm(createAwardAction);
-  const [wState, onWin, wPending] = useKeepForm(assignAwardWinnerAction);
+  const [cState, onCreate, cPending] = useKeepForm(createAwardAction, { resetOnOk: true });
+  const [wState, onWin, wPending] = useKeepForm(assignAwardWinnerAction, { resetOnOk: true });
 
   return (
     <div className="grid gap-6 sm:grid-cols-2">
@@ -223,7 +243,9 @@ export function VotingAndResultsForm({
   defaultVotingClosesAt?: string;
 }) {
   const [cfgState, onCfg, cfgPending] = useKeepForm(configureVotingAction);
-  const [pubState, onPub, pubPending] = useKeepForm(publishResultsAction);
+  const [pubState, onPub, pubPending] = useKeepForm(publishResultsAction, {
+    confirmMessage: "Sonuçlar tüm kullanıcılara ve herkese açık sayfaya yayınlanacak. Devam edilsin mi?",
+  });
 
   return (
     <div className="space-y-4">
@@ -255,15 +277,19 @@ export function JurorEvaluationCard({
   teamName,
   criteria,
   evaluation,
+  previewUrl,
 }: {
   eventId: string;
   game: { id: string; slug: string; title: string; status: string; description: string; githubUrl: string | null };
   teamName: string;
   criteria: Array<{ id: string; label: string; weight: number; minScore: number; maxScore: number }>;
   evaluation: { id: string; status: string; feedback: string; scores: Record<string, number> } | null;
+  previewUrl?: string | null;
 }) {
   const [dState, onDraft, dPending] = useKeepForm(saveJuryDraftAction);
-  const [aState, onApprove, aPending] = useKeepForm(approveJuryEvalAction);
+  const [aState, onApprove, aPending] = useKeepForm(approveJuryEvalAction, {
+    confirmMessage: "Değerlendirmeyi onayladıktan sonra puanlar kilitlenir ve değiştirilemez. Devam edilsin mi?",
+  });
   const isApproved = evaluation?.status === "approved";
 
   return (
@@ -287,6 +313,10 @@ export function JurorEvaluationCard({
       </div>
 
       <p className="text-muted">{game.description}</p>
+
+      {previewUrl && (
+        <GamePreviewToggle title={game.title} previewUrl={previewUrl} label="Oyunu test et / oyna ▶" />
+      )}
 
       {criteria.length === 0 ? (
         <p className="text-muted">Organizatör henüz değerlendirme kriterlerini tanımlamamış.</p>

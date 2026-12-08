@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
@@ -7,6 +7,7 @@ import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
 import { formBalancedTeams } from "./algorithm";
 import * as repo from "./repo";
 import { teamFormationRuns, teams } from "./schema";
@@ -52,6 +53,31 @@ export async function listEventTeams(actor: Actor, eventId: string) {
 export async function listFormationRuns(actor: Actor, eventId: string) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
   return repo.listRuns(eventId);
+}
+
+/** Takım değişiklik geçmişi (oluşturma, taşıma, çıkarma — gerekçe ve işlemi yapanla birlikte). */
+export async function listTeamChanges(actor: Actor, eventId: string) {
+  if (!can(actor, "team.manage", { eventId })) throw notFound();
+  const [changes, teamRows] = await Promise.all([repo.listChanges(eventId), repo.listEventTeams(eventId)]);
+  const userIds = [
+    ...new Set(
+      changes.flatMap((c) => [c.userId, c.byUser].filter((id): id is string => typeof id === "string" && id.length > 0)),
+    ),
+  ];
+  const userRows = userIds.length > 0 ? await db().select({ id: users.id, fullName: users.fullName }).from(users).where(inArray(users.id, userIds)) : [];
+  const userName = new Map(userRows.map((u) => [u.id, u.fullName]));
+  const teamName = new Map(teamRows.map((t) => [t.id, t.name]));
+
+  return changes.map((c) => ({
+    id: c.id,
+    type: c.type,
+    userName: c.userId ? (userName.get(c.userId) ?? "—") : null,
+    fromTeamName: c.fromTeamId ? (teamName.get(c.fromTeamId) ?? "—") : null,
+    toTeamName: c.toTeamId ? (teamName.get(c.toTeamId) ?? "—") : null,
+    reason: c.reason,
+    byUserName: c.byUser ? (userName.get(c.byUser) ?? "Sistem") : "Sistem",
+    at: c.at,
+  }));
 }
 
 /**
