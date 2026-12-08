@@ -14,9 +14,9 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | 07 | Eğitmen ve yardımcı eğitmen ücretleri | payroll | 4 | ✅ tarife, plan/gerçekleşen süre, onay + kilit, denetimli düzeltme kaydı, ödeme, maliyet raporu, kişisel erişim sınırı |
 | 08 | Yoklama ve devam zorunluluğu | attendance | 4 | ✅ manuel + imzalı süreli QR, mükerrer engeli (DB UNIQUE), geç/mazeretli, devam oranı + uyarı, değişiklik geçmişi |
 | 09 | Yaratıcı girdiler | creative | 4 | ✅ yapılandırılabilir kavram/renk sayısı + cümle, son tarihe kadar düzenleme, takım kurulana dek gizlilik, eksik takibi |
-| 10 | Takım oluşturma | teams | 5 | ⬜ |
-| 11 | Game Jam süreci | jam | 5 | ⬜ |
-| 12 | Oyun teslim ve yayınlama | submissions, files | 5 | ⬜ |
+| 10 | Takım oluşturma | teams | 5 | ✅ dengeli + tohumlu algoritma (500 özellik testi), ön izleme, gerekçeli taşıma/çıkarma, geçmiş, ayrılan üye anlık yetki düşümü |
+| 11 | Game Jam süreci | jam | 5 | ✅ zamanlı tema açılışı (erken okuma engeli), teslim son tarihi + süre uzatma, görev panosu, devlog, GitHub deposu, destek talepleri |
+| 12 | Oyun teslim ve yayınlama | submissions, files | 5 | ✅ sürümlü HTML5 zip teslimi (zip bombası/yol geçişi korumalı), süre kilidi, sürüm kesinleştirme, yayın onayı, `/oyun/[slug]` + ayrı `GAME_ORIGIN` sandbox iframe |
 | 13 | Jüri değerlendirmesi | judging | 6 | ⬜ |
 | 14 | Duyuru ve bildirim | notifications | 7 | ⬜ |
 | 15 | Medya ve sosyal paylaşım | media | 7 | ⬜ |

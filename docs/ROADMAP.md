@@ -69,13 +69,13 @@ Kararlar:
 - [x] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
 - [x] **Testler:** kabul 08–09, 16–18 ✅
 
-## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan)
-- [ ] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)
-- [ ] Yarışma teması zamanlı açılır (erken erişim sunucuda engellenir), geri sayım, süre uzatma
-- [ ] Takım görevleri, devlog, GitHub bağlantısı, destek talepleri
-- [ ] Oyun kaydı + sürümlü teslim, son tarih sonrası değişiklik engeli, jüriye giden sürüm kesinleştirme
-- [ ] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
-- [ ] **Testler:** kabul 10–13, 23
+## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan) ✅
+- [x] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele tohumlu, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)
+- [x] Yarışma teması zamanlı açılır (erken erişim sunucuda engellenir), geri sayım, süre uzatma
+- [x] Takım görevleri, devlog, GitHub bağlantısı, destek talepleri
+- [x] Oyun kaydı + sürümlü teslim, son tarih sonrası değişiklik engeli, jüriye giden sürüm kesinleştirme
+- [x] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
+- [x] **Testler:** kabul 10–13, 23 ✅
 
 ## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan)
 - [ ] Jüri atama, kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim, eksik değerlendirme takibi

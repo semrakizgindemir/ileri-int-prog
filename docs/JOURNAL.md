@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 5 (`teams`, `jam`, `submissions`) + Faz 3–4 plan uyumu — Faz 5 bitti
+- Yapıldı (Plan uyumu): sınıf-adil seçim algoritması (`α=0.5`, 500 senaryo özellik testi), yıldızsız GitHub skoru, uzatmalı öğrenci kuralı, aynı sınıf öncelikli yedek yükseltme, 3 PostgreSQL DB tetikleyicisi (`0010_plan_guards.sql`: onaylı hakediş + düzeltme append-only + kabul kontenjan tetikleyicisi), ortak `cron-auth`, `state-machine`, `csv`.
+- Yapıldı (Faz 5, `0011_faz5_jam.sql`): tohumlu dengeli takım algoritması (500 özellik testi), ayrılan üye anlık yetki düşümü, takım içi yaratıcı girdi görünürlüğü; zamanlı tema açılış kapısı, süre uzatma, görev/devlog/destek; güvenli ZIP doğrulayıcı (zip bombası + yol geçişi + uzantı beyaz listesi), sürümlü HTML5 teslim + kesinleştirme, `src/proxy.ts` ayrı `GAME_ORIGIN` izolasyonu + `/g/[versionId]/[...path]` sandbox CSP (`allow-same-origin` yok) + `/oyun/[slug]`.
+- Testler: 156 birim/entegrasyon testi geçiyor; kabul 10, 11, 12, 13, 23 ✅ (**19/24** kabul testi geçti!).
+- Sırada: Faz 6 (`judging`: jüri kriter/ağırlık kilidi, onaylı puan tetikleyicisi, tie-break, ödüller, eş zamanlı halk oyu — kabul 14, 15, 24).
+
 ## 2026-12-08 — Faz 4 (`training`, `attendance`, `payroll`, `creative`) — Faz 4 bitti
 - Yapıldı: `0009_faz4_camp.sql` (11 yeni tablo). Eğitim takvimi + çoklu eğitmen + materyal + S&C + değerlendirme; HMAC-SHA256 imzalı kısa ömürlü QR yoklama + manuel yoklama geçmişi + devam oranı; eğitmen tarife/hakediş + onay kilidi + append-only `payroll_adjustments` + denetim + kişi bazlı gizlilik; yapılandırılabilir yaratıcı girdiler (takım kurulana dek gizli).
 - Testler: 142 birim/entegrasyon testi geçiyor; kabul 08, 09, 16, 17, 18 ✅ (toplam 14/24 kabul testi geçti).

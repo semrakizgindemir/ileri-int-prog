@@ -15,10 +15,10 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 07 | Yetkisiz etkinliğe erişim engellenir | identity | ✅ | `tests/integration/identity.test.ts`, `tests/e2e/auth.spec.ts` (404, var olmayandan ayırt edilemez) |
 | 08 | Süresi dolmuş QR ile yoklama reddedilir | attendance | ✅ | `tests/integration/camp.test.ts` (kabul 08; imzalı kısa ömürlü QR + süre aşımı & tahrifat reddi) |
 | 09 | Mükerrer yoklama reddedilir | attendance | ✅ | `tests/integration/camp.test.ts` (kabul 09; eş zamanlı QR taraması + DB UNIQUE) |
-| 10 | Yetersiz tasarımcıyla tutarsız takım üretilmez | teams | ⬜ | |
-| 11 | Yarışma teması erken okunamaz | jam | ⬜ | |
-| 12 | Ayrılan üyenin yetkileri güncellenir | teams, identity | ⬜ | |
-| 13 | Süre sonrası teslim engellenir | submissions | ⬜ | |
+| 10 | Yetersiz tasarımcıyla tutarsız takım üretilmez | teams | ✅ | `src/modules/teams/algorithm.test.ts` (500 senaryo), `tests/integration/faz5-jam.test.ts` (kabul 10) |
+| 11 | Yarışma teması erken okunamaz | jam | ✅ | `tests/integration/faz5-jam.test.ts` (kabul 11; `reveal_at` öncesi null, organizatör önizlemesi denetlenir) |
+| 12 | Ayrılan üyenin yetkileri güncellenir | teams, identity | ✅ | `tests/integration/faz5-jam.test.ts` (kabul 12; aynı oturumla görev/devlog/teslim anında 404) |
+| 13 | Süre sonrası teslim engellenir | submissions | ✅ | `tests/integration/faz5-jam.test.ts` (kabul 13; `effectiveDeadline` sonrası conflict, uzatma açar) |
 | 14 | Başka jürinin puanı değiştirilemez | judging | ⬜ | |
 | 15 | Hatalı ağırlıklar reddedilir | judging | ⬜ | |
 | 16 | Onaylı hakediş korunur | payroll | ✅ | `tests/integration/camp.test.ts` (kabul 16; onaylı kayıt doğrudan güncellenemez) |
@@ -28,7 +28,7 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ✅ | `tests/integration/selection.test.ts` (kabul 21; hata kaydı + yeniden deneme + ana akış düşmez) |
 | 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |
-| 23 | HTML5 oyun izole ortamda çalışır | submissions | ⬜ | |
+| 23 | HTML5 oyun izole ortamda çalışır | submissions | ✅ | `src/modules/submissions/html5-zip.test.ts`, `tests/integration/faz5-jam.test.ts` (kabul 23; `GAME_ORIGIN` proxy + sandbox CSP `allow-same-origin` yok) |
 | 24 | Eş zamanlı oylar tutarlı kalır | judging | ⬜ | |
 
 ## Test raporu

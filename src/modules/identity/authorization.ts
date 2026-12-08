@@ -17,7 +17,11 @@ export type Action =
   | "payroll.manage"     // tarife, hakediş onayı, düzeltme, ödeme
   | "payroll.view_own"   // yalnızca kendi hakedişini görme
   | "creative.submit"    // kendi yaratıcı girdisini gönderme/düzenleme
-  | "creative.manage";   // eksik yaratıcı girdi takibi
+  | "creative.manage"    // eksik yaratıcı girdi takibi
+  | "team.manage"        // takım oluşturma, üye taşıma/çıkarma
+  | "jam.manage"         // yarışma teması, süre uzatma
+  | "jam.support"        // destek taleplerini yanıtlama
+  | "submission.manage"; // oyun yayın onayı/reddi
 
 export type Actor = {
   userId: string;
@@ -32,9 +36,10 @@ const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
   organizer: new Set<Action>([
     "event.panel.access", "event.manage", "member.manage", "application.review",
     "training.manage", "training.teach", "attendance.manage", "payroll.manage", "payroll.view_own", "creative.manage",
+    "team.manage", "jam.manage", "jam.support", "submission.manage",
   ]),
-  instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own"]),
-  assistant_instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own"]),
+  instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own", "jam.support"]),
+  assistant_instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own", "jam.support"]),
   jury: new Set<Action>(["event.panel.access"]),
   participant: new Set<Action>(["event.panel.access", "attendance.checkin", "creative.submit"]),
   applicant: new Set<Action>([]),
