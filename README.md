@@ -5,6 +5,9 @@ Kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten, yıllar içi
 
 - Yol haritası: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - Tasarım yönü: [`docs/DESIGN.md`](docs/DESIGN.md)
+- Mimari ve klasör yapısı: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Gereksinim izlenebilirliği: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) · kabul testleri: [`docs/TESTS.md`](docs/TESTS.md)
+- Claude Code için çalışma kuralları: [`CLAUDE.md`](CLAUDE.md) ve `.claude/skills/`
 
 ## Hızlı başlangıç
 

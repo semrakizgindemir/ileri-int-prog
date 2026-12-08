@@ -1,0 +1,71 @@
+# Mimari ve klasör yapısı
+
+```
+.claude/skills/        Proje skill'leri (Claude Code için çalışma kuralları)
+CLAUDE.md              Projeye giriş: komutlar, kurallar, skill listesi
+db/
+  migrations/          Drizzle SQL migrasyonları (commit'lenir, elle düzenlenmez)
+  seed/                SADECE sentetik örnek veri (3 örnek etkinlik, demo rol hesapları)
+docs/                  ROADMAP, REQUIREMENTS, TESTS, DESIGN, ARCHITECTURE, DEFENSE (+ ileride ER, SECURITY, API)
+scripts/               Yedekleme/geri yükleme, bakım betikleri
+tests/
+  integration/         Gerçek Postgres'e karşı servis/repo testleri
+  e2e/                 Playwright uçtan uca
+  perf/                Ölçümlü performans testleri
+  fixtures/            Sentetik test verisi
+src/
+  app/                 Next.js rotaları (yalnızca yönlendirme + sayfa bileşimi)
+    (public)/          Vitrin: ana sayfa, etkinlik sayfaları, arşiv, oyun sayfaları
+    (auth)/            Giriş, şifre sıfırlama, ilk giriş şifre değişimi        [Faz 1]
+    (panel)/           Rol bazlı paneller: katılımcı, eğitmen, jüri, organizatör, yönetici [Faz 1+]
+    api/               Harici/uzun işlem uçları (cron, webhook, dosya indirme)
+  components/
+    dino/              Piksel dinozor, kaktüs, sprite yardımcıları
+    landing/           Vitrin bölümleri
+    ui/                Tüm sayfalarda ortak bileşenler (buton, form alanı, tablo…)
+  lib/                 Altyapı: db, env, errors, clock (iş kuralı YOK)
+  modules/             İş alanları (aşağıda), her biri kendi katmanlarıyla
+```
+
+Rotalar yalnızca ihtiyaç olduğunda oluşturulur (boş klasör bırakılmaz); `(auth)` ve `(panel)` ilgili fazda eklenir.
+
+## Katman kuralı
+`app/ → modules/*/actions → service → repo → db`
+
+- `components/` `repo`/`db` import etmez.
+- Modüller birbirinin **service**'ini çağırır; başkasının tablosuna/`repo`'suna dokunmaz.
+- `lib/` altyapıdır, iş kuralı içermez. Zamana bağlı kurallar `Clock` ile (test edilebilirlik).
+- Hata: servis `AppError` fırlatır, giriş noktası `toPublicError` ile güvenli mesaja çevirir.
+- Şema: `src/modules/<alan>/schema.ts` (drizzle-kit bu glob'u okur); migrasyonlar `db/migrations`.
+
+Neden modüler? PDF 21 arayüz/iş mantığı/veri erişimi ayrımı ve yeniden kullanılabilir, yapılandırılabilir sistem istiyor; ayrıca savunmada "şu kuralı değiştir" sorusuna tek dosyada yanıt verebilmek için.
+
+## Modüller
+| Modül | Sorumluluk | PDF | Faz |
+|---|---|---|---|
+| `identity` | Kimlik, roller ve yetki | 01, 22, 23 | 1 |
+| `events` | Etkinlik, tema ve yapılandırma | 02, 20, 18 (veri) | 2 |
+| `applications` | Başvuru formu ve doğrulama | 03 | 3 |
+| `selection` | Aday değerlendirme ve seçim | 04 | 3 |
+| `admissions` | Kabul ve katılım onayı | 05 | 3 |
+| `training` | Eğitim kampı yönetimi | 06 | 4 |
+| `attendance` | Yoklama ve devam zorunluluğu | 08 | 4 |
+| `payroll` | Eğitmen ücretleri ve hakediş | 07 | 4 |
+| `creative` | Yaratıcı girdiler | 09 | 4 |
+| `teams` | Takım oluşturma | 10 | 5 |
+| `jam` | Game Jam süreci | 11 | 5 |
+| `submissions` | Oyun teslim ve yayınlama | 12, 24 | 5 |
+| `judging` | Jüri değerlendirmesi ve oylama | 13 | 6 |
+| `notifications` | Duyuru ve bildirim | 14 | 7 |
+| `media` | Medya ve sosyal paylaşım | 15 | 7 |
+| `certificates` | Sertifika ve belgeler | 16 | 7 |
+| `budget` | Sponsor, kaynak ve bütçe | 17 | 7 |
+| `archive` | Etkinlik arşivi | 18 | 8 |
+| `reports` | Yönetim paneli ve raporlar | 19 | 8 |
+| `files` | Dosya depolama ve güvenliği | 24 | 3 |
+| `audit` | Denetim kaydı | 23 | 1 |
+
+Her modül klasöründe `README.md` (sorumluluk, kurallar, ilgili kabul testleri) vardır.
+
+## Dağıtım hedefi
+Vercel (sunucusuz) + Neon Postgres + özel nesne depolama (Blob/R2) + e-posta sağlayıcısı + Cron. Sunucu diskine yazılmaz; HTML5 oyunları ikinci origin'den sunulur. Aynı kod `docker-compose` ile VPS'e de taşınabilir. *(Barındırma kararı kesinleşince güncellenecek.)*

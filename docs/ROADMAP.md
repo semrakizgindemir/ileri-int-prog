@@ -33,7 +33,8 @@ Kararlar:
 - [ ] Yerel Postgres ayağa kaldırma, `db/` bağlantı katmanı, ilk migrasyon
 - [ ] Merkezi hata yönetimi, `env` doğrulaması (Zod), loglama (PII yok)
 - [ ] CI (lint + typecheck + test) — GitHub Actions
-- [ ] Klasör düzeni: `src/modules/<alan>/{schema,service,repo,api}` (arayüz / iş mantığı / veri erişimi ayrımı)
+- [x] Klasör düzeni: `src/modules/<alan>/{schema,repo,service,actions}` — bkz. `ARCHITECTURE.md`
+- [x] Proje skill'leri (`.claude/skills/`) ve `CLAUDE.md`
 
 ## Faz 1 — Kimlik, roller, yetki (PDF 01, 22, 23 · ~9 puan)
 - [ ] Şema: `users`, `roles`, `event_memberships(user, event, role)` — **aynı kişide çok rol, etkinlik bazlı yetki**
@@ -42,7 +43,7 @@ Kararlar:
 - [ ] Sunucu tarafı `can(user, action, resource)` yetkilendirme (IDOR/BOLA kontrolü her endpoint'te)
 - [ ] CSRF, güvenlik başlıkları, nonce'lu CSP, denetim kaydı (`audit_log`)
 - [ ] Profil düzenleme, hesap etkinleştirme/pasifleştirme, şifre sıfırlama
-- [ ] **Testler:** kabul 05–09 (geçici şifre tekrar kullanılamaz, başkasının verisine erişim engellenir)
+- [ ] **Testler:** kabul 05, 07 (geçici şifre tekrar kullanılamaz, yetkisiz etkinliğe erişim engellenir)
 
 ## Faz 2 — Etkinlik, tema, yapılandırma (PDF 02, 20 · ~6 puan)
 - [ ] `events` (taslak/yayın/arşiv, yıl, kurallar, tarihler), aşamalar, kontenjanlar (programcı/tasarımcı)
@@ -59,14 +60,14 @@ Kararlar:
 - [ ] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
 - [ ] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, dışa aktarma, GitHub API
 - [ ] Kabul: otomatik hesap + e-posta, onay/ret, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + kilit), e-posta kuyruğu + yeniden deneme
-- [ ] **Testler:** kabul 01–04
+- [ ] **Testler:** kabul 01–04, 06, 19, 21
 
 ## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan)
 - [ ] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme
 - [ ] Yoklama: manuel + süreli QR (imzalı, kısa ömürlü), mükerrer engeli, geç/mazeretli, devam oranı, uyarılar
 - [ ] Ücret: kişi/eğitim bazlı tarife, planlanan–gerçekleşen süre, organizatör onayı, otomatik hakediş, ödeme durumları, **onaylı hakedişlerin korunması + düzeltme kaydı**, eğitmen yalnız kendi hakedişini görür
 - [ ] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
-- [ ] **Testler:** kabul 07–09, 14–18
+- [ ] **Testler:** kabul 08–09, 16–18
 
 ## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan)
 - [ ] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)
@@ -74,7 +75,7 @@ Kararlar:
 - [ ] Takım görevleri, devlog, GitHub bağlantısı, destek talepleri
 - [ ] Oyun kaydı + sürümlü teslim, son tarih sonrası değişiklik engeli, jüriye giden sürüm kesinleştirme
 - [ ] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
-- [ ] **Testler:** kabul 10–13, 22–23
+- [ ] **Testler:** kabul 10–13, 23
 
 ## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan)
 - [ ] Jüri atama, kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim, eksik değerlendirme takibi

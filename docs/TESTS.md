@@ -1,0 +1,35 @@
+# Kritik kabul testleri (PDF 26)
+
+PDF testleri aralık hâlinde verir (01–04, 05–09, 10–13, 14–18, 19–24); her aralıktaki cümleleri sırayla ayrı teste böldük. Her test, adında numarası olan otomatik bir testtir: `it("kabul 02: …")` (bkz. `.claude/skills/write-tests`).
+
+Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
+
+| # | Beklenen davranış | Modül | Durum | Test dosyası |
+|---|---|---|---|---|
+| 01 | Mükerrer başvuru engellenir | applications | ⬜ | |
+| 02 | Son kontenjan için iki eş zamanlı kabul kotayı aşmaz | admissions | ⬜ | |
+| 03 | Önceki ret tanınır ve önceliklendirilir | selection | ⬜ | |
+| 04 | E-posta hatasında kabul kaydı korunur ve tekrar gönderilir | admissions, notifications | ⬜ | |
+| 05 | Geçici kimlik bilgisi yeniden kullanılamaz | identity | ⬜ | |
+| 06 | Başkasının transkriptine erişim engellenir | files, identity | ⬜ | |
+| 07 | Yetkisiz etkinliğe erişim engellenir | identity | ⬜ | |
+| 08 | Süresi dolmuş QR ile yoklama reddedilir | attendance | ⬜ | |
+| 09 | Mükerrer yoklama reddedilir | attendance | ⬜ | |
+| 10 | Yetersiz tasarımcıyla tutarsız takım üretilmez | teams | ⬜ | |
+| 11 | Yarışma teması erken okunamaz | jam | ⬜ | |
+| 12 | Ayrılan üyenin yetkileri güncellenir | teams, identity | ⬜ | |
+| 13 | Süre sonrası teslim engellenir | submissions | ⬜ | |
+| 14 | Başka jürinin puanı değiştirilemez | judging | ⬜ | |
+| 15 | Hatalı ağırlıklar reddedilir | judging | ⬜ | |
+| 16 | Onaylı hakediş korunur | payroll | ⬜ | |
+| 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ⬜ | |
+| 18 | Başka kişinin ücreti okunamaz | payroll | ⬜ | |
+| 19 | Zararlı/izinsiz dosya reddedilir | files | ⬜ | |
+| 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | ⬜ | |
+| 21 | GitHub kesintisinde sistem çalışır | selection, jam | ⬜ | |
+| 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |
+| 23 | HTML5 oyun izole ortamda çalışır | submissions | ⬜ | |
+| 24 | Eş zamanlı oylar tutarlı kalır | judging | ⬜ | |
+
+## Test raporu
+CI her çalıştırmada rapor üretir (Faz 9'da `docs/TEST-REPORT.md` olarak özetlenir).

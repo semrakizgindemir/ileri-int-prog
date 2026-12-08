@@ -1,0 +1,43 @@
+# Gereksinim izlenebilirliği
+
+Kaynak: `Game_Jam_Donem_Projesi.pdf`. Durum: ⬜ başlanmadı · 🟡 kısmi · ✅ bitti (`gamejam-spec` "bitti tanımı" geçildi).
+Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnızca arayüz hazırsa 🟡.
+
+| # | Gereksinim | Modül | Faz | Durum |
+|---|---|---|---|---|
+| 01 | Kullanıcı ve yetki yönetimi | identity | 1 | ⬜ |
+| 02 | Etkinlik ve görsel tema | events | 2 | ⬜ |
+| 03 | Başvuru formu ve doğrulama | applications, files | 3 | ⬜ |
+| 04 | Aday değerlendirme ve seçim | selection | 3 | ⬜ |
+| 05 | Kabul ve katılım onayı | admissions, notifications (outbox) | 3 | ⬜ |
+| 06 | Eğitim kampı yönetimi | training | 4 | ⬜ |
+| 07 | Eğitmen ve yardımcı eğitmen ücretleri | payroll | 4 | ⬜ |
+| 08 | Yoklama ve devam zorunluluğu | attendance | 4 | ⬜ |
+| 09 | Yaratıcı girdiler | creative | 4 | ⬜ |
+| 10 | Takım oluşturma | teams | 5 | ⬜ |
+| 11 | Game Jam süreci | jam | 5 | ⬜ |
+| 12 | Oyun teslim ve yayınlama | submissions, files | 5 | ⬜ |
+| 13 | Jüri değerlendirmesi | judging | 6 | ⬜ |
+| 14 | Duyuru ve bildirim | notifications | 7 | ⬜ |
+| 15 | Medya ve sosyal paylaşım | media | 7 | ⬜ |
+| 16 | Sertifika ve belgeler | certificates | 7 | ⬜ |
+| 17 | Sponsor, kaynak ve bütçe | budget | 7 | ⬜ |
+| 18 | Etkinlik arşivi | archive | 8 | ⬜ |
+| 19 | Yönetim paneli ve istatistikler | reports | 8 | ⬜ |
+| 20 | Yapılandırma ilkesi | events (settings), çapraz | 2+ | ⬜ |
+| 21 | Yazılım mimarisi ve veritabanı | tüm modüller, lib | 0+ | 🟡 iskelet |
+| 22 | Kimlik doğrulama ve yetkilendirme | identity | 1 | ⬜ |
+| 23 | Web ve API güvenliği | identity, audit, lib, çapraz | 1+, 9 | ⬜ |
+| 24 | Dosya ve kişisel veri güvenliği | files, submissions | 3, 5, 9 | ⬜ |
+| 25 | UI/UX, performans ve test | components, tests, çapraz | 0–9 | 🟡 landing |
+| 26 | Kritik kabul testleri | tests/ | 1–9 | ⬜ |
+| 27 | Git, dokümantasyon ve canlıya alma | docs, çapraz | 0, 9 | 🟡 repo+README |
+
+## Puanlama (100)
+Fonksiyonel 30 · Mimari ve veritabanı 15 · Sistem güvenliği 20 · UI/UX 10 · Test ve performans 10 · Git/dokümantasyon/canlı 5 · Bireysel savunma ve canlı kod değişikliği 10.
+Teslim: canlı URL, GitHub URL, teknik belgeler, test ve güvenlik raporları. En az üç örnek etkinlik (başvuru açık / eğitim-yarışma / tamamlanmış-arşivlenmiş).
+
+## Varsayımlar ve kararlar
+- OBS entegrasyonu yok: öğrenci durumu = BAÜN e-posta doğrulaması + transkript incelemesi.
+- Kimlik doğrulama: kendi ince oturum katmanımız (öneri; kullanıcı onayı bekliyor).
+- Tüm yapılandırılabilir değerler yönetim panelinden (PDF 20).
