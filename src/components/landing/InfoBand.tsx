@@ -10,7 +10,7 @@ export default function InfoBand({ event }: { event: LandingEvent | null }) {
         {event.deadlineLabel && (
           <div>
             <div className="font-pixel text-lg tracking-widest opacity-80">SON BAŞVURU</div>
-            <div className="font-mono text-5xl font-bold">{event.deadlineLabel.toLocaleUpperCase("tr-TR")}</div>
+            <div className="font-mono text-3xl font-bold sm:text-5xl">{event.deadlineLabel.toLocaleUpperCase("tr-TR")}</div>
           </div>
         )}
         <div>

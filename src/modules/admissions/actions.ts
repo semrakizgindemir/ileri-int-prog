@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { processOutbox } from "../notifications/service";
@@ -29,7 +30,7 @@ export async function issueOffersForAcceptedAction(_prev: FormState, f: FormData
     return { ok: `${res.issued} davet oluşturuldu${res.skipped ? `, ${res.skipped} atlandı` : ""}.` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "admissions" });
     return { error: message };
   }
 }
@@ -44,7 +45,7 @@ export async function expireAndPromoteAction(_prev: FormState, f: FormData): Pro
     return { ok: `${res.expired} süresi dolan kapatıldı, ${res.promoted} yedek aday davet edildi.` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "admissions" });
     return { error: message };
   }
 }
@@ -59,7 +60,7 @@ export async function respondToOfferAction(_prev: FormState, f: FormData): Promi
     return { ok: decision === "confirm" ? "Katılımın onaylandı! Etkinlik paneline erişebilirsin." : "Daveti reddettin." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "admissions" });
     return { error: message };
   }
 }

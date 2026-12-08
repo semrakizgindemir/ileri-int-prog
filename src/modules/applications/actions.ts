@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { requireUser } from "../identity/context";
 import { getEventsByIds } from "../events/service";
 import { processOutbox } from "../notifications/service";
@@ -28,7 +29,7 @@ export async function saveApplicationAction(_prev: FormState, f: FormData): Prom
     return { ok: created ? "Başvurun alındı. Onay e-postası gönderiliyor." : "Başvurun güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
 }
@@ -44,7 +45,7 @@ export async function withdrawApplicationAction(_prev: FormState, f: FormData): 
     return { ok: "Başvurun geri çekildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
 }
@@ -57,7 +58,7 @@ export async function createFacultyAction(_prev: FormState, f: FormData): Promis
     return { ok: "Fakülte eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
 }
@@ -70,7 +71,7 @@ export async function deleteFacultyAction(_prev: FormState, f: FormData): Promis
     return { ok: "Fakülte silindi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
 }
@@ -83,7 +84,7 @@ export async function createDepartmentAction(_prev: FormState, f: FormData): Pro
     return { ok: "Bölüm eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
 }
@@ -96,7 +97,7 @@ export async function deleteDepartmentAction(_prev: FormState, f: FormData): Pro
     return { ok: "Bölüm silindi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
 }

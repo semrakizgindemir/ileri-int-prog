@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import * as repo from "./repo";
 import { answerSchema, feedbackSchema, instructorAssignSchema, materialSchema, questionSchema, sessionSchema } from "./validation";
@@ -65,6 +66,7 @@ export async function getTrainingSessionDetail(actor: Actor, eventId: string, se
 
 export async function createTrainingSession(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "training.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = sessionSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const computedMins = Math.max(1, Math.round((p.data.endsAt.getTime() - p.data.startsAt.getTime()) / 60_000));
@@ -78,6 +80,7 @@ export async function createTrainingSession(actor: Actor, eventId: string, input
 
 export async function updateTrainingSession(actor: Actor, eventId: string, sessionId: string, input: unknown) {
   if (!can(actor, "training.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId)) throw notFound();
   const p = sessionSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -94,6 +97,7 @@ export async function updateTrainingSession(actor: Actor, eventId: string, sessi
 
 export async function deleteTrainingSession(actor: Actor, eventId: string, sessionId: string) {
   if (!can(actor, "training.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId)) throw notFound();
   const row = await db().transaction(async (tx) => {
     const r = await repo.deleteSession(eventId, sessionId, tx);

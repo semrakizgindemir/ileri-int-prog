@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import type { ALBUM_VISIBILITY, MEDIA_STATUSES, REPORT_REASONS } from "./schema";
@@ -27,7 +28,7 @@ export async function createAlbumAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Albüm oluşturuldu." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
 }
@@ -45,7 +46,7 @@ export async function addMediaAction(_prev: FormState, f: FormData): Promise<For
     return { ok: "Fotoğraf paylaşıldı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
 }
@@ -59,7 +60,7 @@ export async function likeMediaAction(_prev: FormState, f: FormData): Promise<Fo
     return { ok: "Beğenildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
 }
@@ -73,7 +74,7 @@ export async function commentMediaAction(_prev: FormState, f: FormData): Promise
     return { ok: "Yorum eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
 }
@@ -87,7 +88,7 @@ export async function reportMediaAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Bildirim moderasyon kuyruğuna iletildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
 }
@@ -101,7 +102,7 @@ export async function moderateMediaAction(_prev: FormState, f: FormData): Promis
     return { ok: "Moderasyon durumu güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
 }

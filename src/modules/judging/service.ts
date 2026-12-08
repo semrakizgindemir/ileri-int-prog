@@ -5,6 +5,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { isActiveTeamMember } from "../teams/service";
 import { computeJuryRanking } from "./ranking";
@@ -37,6 +38,7 @@ const criteriaListSchema = z
  */
 export async function setJuryCriteria(actor: Actor, eventId: string, items: unknown) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = criteriaListSchema.safeParse(items);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
 
@@ -85,6 +87,7 @@ export async function lockJuryCriteriaSet(actor: Actor, eventId: string, clock: 
 /** Jüriyi kesinleştirilmiş bir oyuna atar (çıkar çatışması kontrolü: kendi takımına atanamaz). */
 export async function assignJurorToGame(actor: Actor, eventId: string, input: { jurorId: string; gameId: string }) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.jurorId) || !isUuid(input.gameId)) throw notFound();
   if (!(await repo.hasJuryRole(eventId, input.jurorId))) throw validationError("Seçilen kullanıcının bu etkinlikte jüri rolü yok.");
   const game = await repo.findGame(eventId, input.gameId);
@@ -133,6 +136,7 @@ export async function saveJuryDraftScores(
   clock: Clock = systemClock,
 ) {
   if (!can(actor, "judging.score", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(gameId)) throw notFound();
 
   // Kabul 14: İstemci başka jürinin evaluationId'sini gönderirse 404!
@@ -181,6 +185,7 @@ export async function saveJuryDraftScores(
 /** Kabul 14: Jüri değerlendirmesini onaylar ve kilitler (sonrasında hem servis hem DB tetikleyici değişiklikleri engeller). */
 export async function approveJuryEvaluation(actor: Actor, eventId: string, gameId: string, clock: Clock = systemClock) {
   if (!can(actor, "judging.score", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(gameId)) throw notFound();
 
   return db().transaction(async (tx) => {
@@ -283,6 +288,7 @@ export async function assignAwardWinner(actor: Actor, eventId: string, input: { 
  */
 export async function castPublicVote(actor: Actor, eventId: string, gameId: string, clock: Clock = systemClock) {
   if (!isUuid(gameId)) throw notFound();
+  await assertNotArchived(eventId);
   if (!actor.isSystemAdmin && !(await repo.hasAnyEventRole(eventId, actor.userId))) {
     throw forbidden("Oy kullanmak için bu etkinlikte aktif bir rolün olmalı.");
   }

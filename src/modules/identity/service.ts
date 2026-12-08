@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, lt, or } from "drizzle-orm";
 import { db, isForeignKeyViolation, isUniqueViolation } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, unauthenticated, validationError } from "@/lib/errors";
@@ -7,7 +7,7 @@ import { events } from "../events/schema";
 import { can, type Actor, type Role } from "./authorization";
 import { hit, reset } from "./rate-limit";
 import * as repo from "./repo";
-import { eventMemberships, users } from "./schema";
+import { eventMemberships, oneTimeTokens, rateLimits, sessions, users } from "./schema";
 import { createSession, revokeAllSessions, revokeSessionByToken } from "./session";
 import { looksLikeToken, newToken, sha256 } from "./tokens";
 import { burnVerificationTime, hashPassword, verifyPassword } from "./password";
@@ -299,3 +299,34 @@ export async function assignMemberByEmail(actor: Actor, input: { email: string; 
 }
 
 export const countMembers = (role: Role, eventIds: string[]) => repo.countDistinctMembers(role, eventIds);
+
+/**
+ * Bakım cron'u (Faz 9.1): süresi dolmuş/eski iptal edilmiş oturumları, tek kullanımlık jetonları
+ * ve 24 saatten eski hız sınırı sayaçlarını güvenli şekilde temizler.
+ */
+export async function cleanupExpiredAuthRecords(clock: Clock = systemClock) {
+  const now = clock.now();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  const [delSessions, delTokens, delLimits] = await Promise.all([
+    db()
+      .delete(sessions)
+      .where(or(lt(sessions.expiresAt, now), lt(sessions.revokedAt, sevenDaysAgo)))
+      .returning({ id: sessions.id }),
+    db()
+      .delete(oneTimeTokens)
+      .where(or(lt(oneTimeTokens.expiresAt, now), lt(oneTimeTokens.usedAt, sevenDaysAgo)))
+      .returning({ id: oneTimeTokens.id }),
+    db()
+      .delete(rateLimits)
+      .where(lt(rateLimits.windowStart, oneDayAgo))
+      .returning({ key: rateLimits.key }),
+  ]);
+
+  return {
+    sessionsDeleted: delSessions.length,
+    tokensDeleted: delTokens.length,
+    rateLimitsDeleted: delLimits.length,
+  };
+}

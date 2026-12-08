@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import type { CERTIFICATE_KINDS } from "./schema";
@@ -29,7 +30,7 @@ export async function issueCertificateAction(_prev: FormState, f: FormData): Pro
     return { ok: `Sertifika düzenlendi (${cert.serial}).` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "certificates" });
     return { error: message };
   }
 }
@@ -43,7 +44,7 @@ export async function revokeCertificateAction(_prev: FormState, f: FormData): Pr
     return { ok: "Sertifika iptal edildi; doğrulama sayfasında anında geçersiz görünür." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "certificates" });
     return { error: message };
   }
 }
@@ -65,7 +66,7 @@ export async function issueBulkCertificatesAction(_prev: FormState, f: FormData)
     };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "certificates" });
     return { error: message };
   }
 }

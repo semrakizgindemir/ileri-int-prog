@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { archiveEvent } from "./service";
@@ -24,7 +25,7 @@ export async function archiveEventAction(_prev: FormState, f: FormData): Promise
     return { ok: "Etkinlik kalıcı arşive alındı ve mevcut tema sürümü sabitlendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "archive" });
     return { error: message };
   }
 }

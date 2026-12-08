@@ -37,6 +37,7 @@ export const SETTINGS = {
   "application.require_experience": { group: "Başvuru alanları", label: "Önceki deneyim", schema: int(0, 1), default: 0, options: REQUIRE_OPTS },
   "application.require_technologies": { group: "Başvuru alanları", label: "Teknoloji ve araçlar", schema: int(0, 1), default: 0, options: REQUIRE_OPTS },
   "application.require_motivation": { group: "Başvuru alanları", label: "Katılım motivasyonu", schema: int(0, 1), default: 0, options: REQUIRE_OPTS },
+  "application.retention_days": { group: "Başvuru", label: "Transkript saklama süresi (gün, arşiv/bitiş sonrası)", schema: int(7, 365), default: 90 },
   "attendance.min_rate": { group: "Yoklama", label: "Asgari devam oranı (%)", schema: int(0, 100), default: 70 },
   "attendance.qr_ttl_seconds": { group: "Yoklama", label: "QR yoklama geçerlilik süresi (sn)", schema: int(15, 900), default: 120 },
   "attendance.late_minutes": { group: "Yoklama", label: "Geç kalma eşiği (dk)", schema: int(0, 120), default: 10 },

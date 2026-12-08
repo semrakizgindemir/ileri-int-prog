@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { assertNotArchived, getSetting } from "../events/service";
 import { getStorage, newStorageKey, type FileStorage } from "../files/storage";
 import { can, type Actor } from "../identity/authorization";
 import { getEffectiveDeadline } from "../jam/service";
@@ -59,6 +59,7 @@ async function assertActiveTeam(actor: Actor, eventId: string, teamId: string) {
 /** Oyun kaydı oluştur veya güncelle (kabul 12 & 13: aktif takım üyesi + teslim süresi içinde). */
 export async function upsertGame(actor: Actor, eventId: string, teamId: string, input: unknown, clock: Clock = systemClock) {
   await assertActiveTeam(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   await assertWithinDeadline(eventId, clock);
   const p = gameSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -89,6 +90,7 @@ export async function uploadHtml5Version(
   storage: FileStorage = getStorage(),
 ) {
   await assertActiveTeam(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   await assertWithinDeadline(eventId, clock);
 
   const game = await repo.findGameByTeam(eventId, teamId);
@@ -146,6 +148,7 @@ export async function uploadHtml5Version(
 /** Jüriye gidecek sürümü kesinleştirir (kabul 13: süre sonrası engellenir; yalnızca `ready` sürüm). */
 export async function finalizeGameVersion(actor: Actor, eventId: string, teamId: string, versionId: string, clock: Clock = systemClock) {
   await assertActiveTeam(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   await assertWithinDeadline(eventId, clock);
   if (!isUuid(versionId)) throw notFound();
 
@@ -167,6 +170,7 @@ export async function finalizeGameVersion(actor: Actor, eventId: string, teamId:
 /** Organizatör yayın onayı / reddi (PDF 12). */
 export async function reviewGamePublication(actor: Actor, eventId: string, gameId: string, decision: "published" | "rejected", note?: string) {
   if (!can(actor, "submission.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(gameId)) throw notFound();
   const game = await repo.findGameById(eventId, gameId);
   if (!game) throw notFound();

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { saveMyCreativeInput } from "./service";
@@ -21,7 +22,7 @@ export async function saveCreativeInputAction(_prev: FormState, f: FormData): Pr
     return { ok: "Yaratıcı girdin kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "creative" });
     return { error: message };
   }
 }

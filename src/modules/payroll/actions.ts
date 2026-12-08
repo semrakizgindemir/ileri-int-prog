@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { addPayrollAdjustment, approvePayrollEntry, markPayrollPaid, setUserHourlyRate, upsertPayrollEntry } from "./service";
@@ -23,7 +24,7 @@ export async function setRateAction(_prev: FormState, f: FormData): Promise<Form
     return { ok: "Saatlik ücret kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "payroll" });
     return { error: message };
   }
 }
@@ -42,7 +43,7 @@ export async function upsertPayrollAction(_prev: FormState, f: FormData): Promis
     return { ok: "Hakediş kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "payroll" });
     return { error: message };
   }
 }
@@ -56,7 +57,7 @@ export async function approvePayrollAction(_prev: FormState, f: FormData): Promi
     return { ok: "Hakediş onaylandı ve kilitlendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "payroll" });
     return { error: message };
   }
 }
@@ -70,7 +71,7 @@ export async function markPaidAction(_prev: FormState, f: FormData): Promise<For
     return { ok: "Ödendi olarak işaretlendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "payroll" });
     return { error: message };
   }
 }
@@ -84,7 +85,7 @@ export async function addAdjustmentAction(_prev: FormState, f: FormData): Promis
     return { ok: "Düzeltme kaydı eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "payroll" });
     return { error: message };
   }
 }

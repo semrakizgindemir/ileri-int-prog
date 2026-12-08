@@ -5,7 +5,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db, isUniqueViolation } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getEventsByIds, getSetting } from "../events/service";
+import { assertNotArchived, getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { users } from "../identity/schema";
 import { inAppNotifications } from "../notifications/schema";
@@ -26,6 +26,7 @@ const manualSchema = z.object({
 /** Oturum için kısa ömürlü, imzalı QR yoklama kodu üretir (TTL ayardan). */
 export async function issueSessionQr(actor: Actor, eventId: string, sessionId: string, clock: Clock = systemClock) {
   if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId)) throw notFound();
   const session = await repo.findSessionInEvent(eventId, sessionId);
   if (!session) throw notFound();
@@ -42,6 +43,7 @@ export async function issueSessionQr(actor: Actor, eventId: string, sessionId: s
  */
 export async function checkInWithQr(actor: Actor, eventId: string, token: string, clock: Clock = systemClock) {
   if (!can(actor, "attendance.checkin", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const v = verifyQrToken(token, clock);
   if (!v.ok) throw validationError(v.reason === "expired" ? "QR yoklama kodunun süresi doldu." : "Geçersiz QR yoklama kodu.");
   if (v.eventId !== eventId) throw validationError("Bu QR kod başka bir etkinliğe ait.");
@@ -66,6 +68,7 @@ export async function checkInWithQr(actor: Actor, eventId: string, token: string
 /** Organizatör / eğitmen manuel yoklama kaydı veya durum değişikliği (geçmiş kayıt altına alınır). */
 export async function recordManualAttendance(actor: Actor, eventId: string, sessionId: string, input: unknown, clock: Clock = systemClock) {
   if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId) || !(await repo.findSessionInEvent(eventId, sessionId))) throw notFound();
   const p = manualSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);

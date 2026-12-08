@@ -5,7 +5,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { assertNotArchived, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { users } from "../identity/schema";
 import { formBalancedTeams } from "./algorithm";
@@ -86,6 +86,7 @@ export async function listTeamChanges(actor: Actor, eventId: string) {
  */
 export async function previewTeamFormation(actor: Actor, eventId: string, opts: { seed?: number } = {}) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const [size, minDesigners, minProgrammers, participants] = await Promise.all([
     getSetting(eventId, "teams.size"),
     getSetting(eventId, "teams.min_designers"),
@@ -116,6 +117,7 @@ export async function previewTeamFormation(actor: Actor, eventId: string, opts: 
 /** Taslak takım dağıtımını uygular (kilitli; eski aktif üyelikler geçmişte korunarak kapatılır). */
 export async function applyTeamFormation(actor: Actor, eventId: string, runId: string, clock: Clock = systemClock) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(runId)) throw notFound();
   const now = clock.now();
 
@@ -150,6 +152,7 @@ export async function applyTeamFormation(actor: Actor, eventId: string, runId: s
 /** Gerekçeli manuel üye taşıma (geçmiş korunur). */
 export async function moveTeamMember(actor: Actor, eventId: string, input: { userId: string; toTeamId: string; reason: string }, clock: Clock = systemClock) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.userId) || !isUuid(input.toTeamId)) throw notFound();
   const rp = reasonSchema.safeParse(input.reason);
   if (!rp.success) throw validationError(rp.error.issues[0]!.message);
@@ -177,6 +180,7 @@ export async function moveTeamMember(actor: Actor, eventId: string, input: { use
  */
 export async function removeTeamMember(actor: Actor, eventId: string, input: { userId: string; reason: string }, clock: Clock = systemClock) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.userId)) throw notFound();
   const rp = reasonSchema.safeParse(input.reason);
   if (!rp.success) throw validationError(rp.error.issues[0]!.message);
@@ -194,6 +198,7 @@ export async function removeTeamMember(actor: Actor, eventId: string, input: { u
 
 export async function renameTeam(actor: Actor, eventId: string, teamId: string, name: string) {
   if (!can(actor, "team.manage", { eventId }) && !(await isActiveTeamMember(actor.userId, teamId))) throw notFound();
+  await assertNotArchived(eventId);
   const trimmed = name.trim();
   if (trimmed.length < 2 || trimmed.length > 60) throw validationError("Takım adı 2–60 karakter olmalı.");
   const [row] = await db().update(teams).set({ name: trimmed }).where(and(eq(teams.id, teamId), eq(teams.eventId, eventId))).returning();

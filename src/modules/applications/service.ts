@@ -1,12 +1,14 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db, isForeignKeyViolation, isUniqueViolation, uniqueConstraint } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, validationError } from "@/lib/errors";
 import { APPLICATION_TRANSITIONS } from "@/lib/state-machine";
 import { applications } from "./schema";
 import { recordAudit } from "../audit/service";
-import { getApplicationWindow, getEventsByIds, getSetting } from "../events/service";
+import { assertNotArchived, getApplicationWindow, getEventsByIds, getSetting } from "../events/service";
+import { events } from "../events/schema";
+import { files } from "../files/schema";
 import { assertOwnedFile, deleteFile, listActiveFilesOlderThan, purgeSystemFile, storeUpload } from "../files/service";
 import type { FileStorage } from "../files/storage";
 import { can, type Actor } from "../identity/authorization";
@@ -182,6 +184,7 @@ export async function updateApplication(actor: Actor, eventId: string, input: un
 
 /** Başvuruyu geri çekme (PDF 03, 01-dilim-3.2b §E). Durum makinesiyle korunur. */
 export async function withdrawApplication(actor: Actor, eventId: string, clock: Clock = systemClock) {
+  await assertNotArchived(eventId);
   return db().transaction(async (tx) => {
     const mine = await repo.findMine(eventId, actor.userId, tx);
     if (!mine) throw notFound("Başvuru bulunamadı.");
@@ -279,4 +282,37 @@ export async function cleanupOrphanTranscripts(opts: { olderThanMs?: number; clo
     if (await purgeSystemFile(f.id, "orphan_transcript", opts.storage)) deleted++;
   }
   return { checked: candidates.length, deleted };
+}
+
+/**
+ * Veri saklama politikası temizliği (PDF 24, Faz 9.3):
+ * Arşivlenmiş veya bitiş tarihi üzerinden `application.retention_days` (varsayılan 90) gün geçmiş etkinliklerdeki
+ * transkript dosyalarını depodan kalıcı olarak siler ve `files.deleted_at` ile işaretler (denetim izi korunur).
+ */
+export async function purgeExpiredTranscripts(opts: { clock?: Clock; storage?: FileStorage } = {}) {
+  const clock = opts.clock ?? systemClock;
+  const now = clock.now();
+  const candidateEvents = await db()
+    .select({ id: events.id, status: events.status, archivedAt: events.archivedAt, endsAt: events.endsAt })
+    .from(events)
+    .where(or(eq(events.status, "archived"), lt(events.endsAt, now)));
+
+  let purgedFiles = 0;
+  for (const ev of candidateEvents) {
+    const refDate = ev.archivedAt ?? ev.endsAt;
+    if (!refDate) continue;
+    const retentionDays = await getSetting(ev.id, "application.retention_days");
+    if (now.getTime() - refDate.getTime() < retentionDays * 24 * 60 * 60 * 1000) continue;
+
+    const transcriptFiles = await db()
+      .select({ fileId: files.id })
+      .from(applications)
+      .innerJoin(files, eq(applications.transcriptFileId, files.id))
+      .where(and(eq(applications.eventId, ev.id), eq(files.purpose, "transcript"), isNull(files.deletedAt)));
+
+    for (const tf of transcriptFiles) {
+      if (await purgeSystemFile(tf.fileId, "retention_policy", opts.storage)) purgedFiles++;
+    }
+  }
+  return { checkedEvents: candidateEvents.length, purgedFiles };
 }

@@ -9,11 +9,11 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 - [x] Faz 3 03/04/05 maddeleri `docs/REQUIREMENTS.md`'ye işlendi.
 
 ## Ertelenen teknik borçlar
-- [ ] Nonce'lu CSP (Faz 9; statik sayfalarla çakışıyor)
-- [ ] PII içermeyen loglama soyutlaması
-- [ ] `rate_limits` ve süresi dolmuş oturum/jeton temizliği (cron)
+- [x] Nonce'lu CSP (Faz 9.1 — `src/proxy.ts` + `src/app/layout.tsx`, birim + E2E testli)
+- [x] PII içermeyen loglama soyutlaması (`src/lib/log.ts` + ESLint `no-console` + `log.test.ts`)
+- [x] `rate_limits` ve süresi dolmuş oturum/jeton temizliği (`cleanupExpiredAuthRecords` + `/api/cron/cleanup`)
 - [x] CI'a e2e işi (tarayıcı kurulumu + migrate + seed)
-- [ ] Landing sahte verisi (`landing-data.ts`) → DB (Faz 2)
+- [x] Landing sahte verisi (`landing-data.ts`) → DB (Faz 2'de bağlandı)
 
 ## Açık kararlar
 - [ ] Barındırma: Vercel + Neon + Blob/R2 + Resend + Cron **mu**, VPS mi
@@ -22,6 +22,6 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 ## Dosya altyapısı borçları (Faz 3 / dilim 1 ile doğdu)
 - [ ] **Blob/R2 uygulaması:** `FileStorage` arayüzünün canlı uygulaması (Vercel'de disk yazılamaz). Karar: arayüz arkasında, `getStorage()` tek değişim noktası.
 - [x] **Yetim dosya temizliği:** hiçbir başvuruya bağlanmamış yüklemeler (`cleanupOrphanTranscripts` + `/api/cron/cleanup`).
-- [ ] **Saklama politikası:** transkript seçim bittikten sonra yapılandırılabilir sürede silinir (PDF 24 "veri saklama/silme").
+- [x] **Saklama politikası:** transkript seçim/arşiv sonrası yapılandırılabilir sürede (`application.retention_days`, varsayılan 90 gün) `purgeExpiredTranscripts` ile silinir (PDF 24).
 - [ ] **PDF taraması sınırlılığı:** yalnızca ham nesne adları taranıyor; sıkıştırılmış nesne akışlarındaki betik görülmez. Hafifletme: indirme `attachment`+`nosniff`+sandbox CSP, satır içi gösterim yok. İleride: ClamAV/harici tarama.
 - [x] İndirme ucunun HTTP seviyesinde testi (kabul 06) ve yükleme ucunun testi (kabul 19) — dilim 3.2.

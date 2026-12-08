@@ -3,7 +3,7 @@ import { toCsv } from "@/lib/csv";
 import { db, isUniqueViolation } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { getSettingsSnapshot } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { placeFairCandidates, toClassBucket, type FairCandidate } from "./algorithm";
 import { fetchGithubProfile, type FetchLike } from "./github";
@@ -174,55 +174,32 @@ export type ApplicationReviewSummary = {
 };
 
 async function loadScoringSettings(eventId: string) {
-  const [
-    minScore,
-    grade23Bonus,
-    prevRejectedBonus,
-    githubWeight,
-    quotaProgrammer,
-    quotaDesigner,
-    classBalanceAlpha,
-    waitlistPercent,
-    extendedRule,
-    extendedPenalty,
-  ] = await Promise.all([
-    getSetting(eventId, "selection.min_score"),
-    getSetting(eventId, "selection.priority_grade_2_3_bonus"),
-    getSetting(eventId, "selection.priority_prev_rejected_bonus"),
-    getSetting(eventId, "selection.github_weight"),
-    getSetting(eventId, "quota.programmer"),
-    getSetting(eventId, "quota.designer"),
-    getSetting(eventId, "selection.class_balance_alpha"),
-    getSetting(eventId, "selection.waitlist_percent"),
-    getSetting(eventId, "selection.extended_rule"),
-    getSetting(eventId, "selection.extended_penalty"),
-  ]);
+  const read = await getSettingsSnapshot(eventId);
   return {
-    minScore,
-    grade23Bonus,
-    prevRejectedBonus,
-    githubWeight,
-    quotaProgrammer,
-    quotaDesigner,
-    classBalanceAlpha: classBalanceAlpha / 100,
-    waitlistPercent,
-    extendedRule,
-    extendedPenalty,
+    minScore: read("selection.min_score"),
+    grade23Bonus: read("selection.priority_grade_2_3_bonus"),
+    prevRejectedBonus: read("selection.priority_prev_rejected_bonus"),
+    githubWeight: read("selection.github_weight"),
+    quotaProgrammer: read("quota.programmer"),
+    quotaDesigner: read("quota.designer"),
+    classBalanceAlpha: read("selection.class_balance_alpha") / 100,
+    waitlistPercent: read("selection.waitlist_percent"),
+    extendedRule: read("selection.extended_rule"),
+    extendedPenalty: read("selection.extended_penalty"),
   };
 }
 
 export async function listApplicationsForReview(actor: Actor, eventId: string, filters: ReviewFilters = {}): Promise<ApplicationReviewSummary[]> {
   assertReviewer(actor, eventId);
-  const rows = await repo.listEventApplications(eventId);
-  if (rows.length === 0) return [];
-  const appIds = rows.map((r) => r.app.id);
-  const [evals, snaps, decisions, prevRej, cfg] = await Promise.all([
-    repo.listEvaluationsForApps(appIds),
-    repo.listGithubSnapshots(appIds),
+  const [rows, evals, snaps, decisions, prevRej, cfg] = await Promise.all([
+    repo.listEventApplications(eventId),
+    repo.listEvaluationsForEvent(eventId),
+    repo.listGithubSnapshotsForEvent(eventId),
     repo.listDecisions(eventId),
-    repo.findPreviouslyRejected(eventId, rows.map((r) => r.app.userId), rows.map((r) => r.app.studentNo)),
+    repo.findPreviouslyRejectedForEvent(eventId),
     loadScoringSettings(eventId),
   ]);
+  if (rows.length === 0) return [];
 
   const evalMap = new Map<string, typeof evals>();
   for (const e of evals) {
@@ -378,9 +355,21 @@ export async function autoAssignSelection(actor: Actor, eventId: string) {
   }
 
   await db().transaction(async (tx) => {
-    for (const u of updates) {
-      await repo.upsertDecision({ applicationId: u.appId, eventId, decision: u.decision, rankOrder: u.rankOrder, isManual: false, reason: null, decidedBy: actor.userId }, tx);
-      await repo.updateApplicationStatus(eventId, u.appId, u.decision, tx);
+    await repo.batchUpsertDecisions(
+      updates.map((u) => ({
+        applicationId: u.appId,
+        eventId,
+        decision: u.decision,
+        rankOrder: u.rankOrder,
+        isManual: false,
+        reason: null,
+        decidedBy: actor.userId,
+      })),
+      tx,
+    );
+    for (const status of ["accepted", "waitlisted", "rejected"] as const) {
+      const ids = updates.filter((u) => u.decision === status).map((u) => u.appId);
+      if (ids.length > 0) await repo.batchUpdateApplicationStatus(eventId, status, ids, tx);
     }
     await recordAudit({ actorUserId: actor.userId, action: "selection.auto_assign", resourceType: "event", resourceId: eventId, eventId, metadata: { count: updates.length } }, tx);
   });

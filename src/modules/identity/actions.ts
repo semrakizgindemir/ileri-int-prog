@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { enqueueEmail, processOutbox } from "../notifications/service";
 import { clearSessionCookie, getCurrentUser, getSessionToken, requestContext, requireUser, setSessionCookie } from "./context";
 import { safeNext } from "./redirect";
@@ -18,7 +19,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     await setSessionCookie(session.token, session.expiresAt);
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("login failed", e); // ayrıntı yalnızca sunucu logunda
+    if (status === 500) logError("login failed", e, { module: "identity" }); // ayrıntı yalnızca sunucu logunda
     return { error: message };
   }
   redirect(safeNext(formData.get("next")));
@@ -33,7 +34,7 @@ export async function logoutAction() {
 
 function fail(e: unknown): FormState {
   const { status, message } = toPublicError(e);
-  if (status === 500) console.error("action failed", e); // ayrıntı yalnızca sunucu logunda
+  if (status === 500) logError("action failed", e, { module: "identity" }); // ayrıntı yalnızca sunucu logunda
   return { error: message };
 }
 

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { users } from "../identity/schema";
 import { ALBUM_VISIBILITY, MEDIA_STATUSES, mediaAlbums, mediaComments, mediaItems, mediaLikes, mediaReports, REPORT_REASONS } from "./schema";
@@ -13,6 +14,7 @@ const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, "Görsel adresi http
 
 export async function createAlbum(actor: Actor, eventId: string, input: { title: string; visibility?: (typeof ALBUM_VISIBILITY)[number] }) {
   if (!can(actor, "media.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const vis = input.visibility ?? "members";
   if (vis === "public" && !can(actor, "media.moderate", { eventId })) throw forbidden("Herkese açık albümü yalnızca organizatör oluşturabilir.");
   if (input.title.trim().length < 2) throw validationError("Albüm adı en az 2 karakter olmalı.");
@@ -22,6 +24,7 @@ export async function createAlbum(actor: Actor, eventId: string, input: { title:
 
 export async function addMediaItem(actor: Actor, eventId: string, input: { albumId: string; imageUrl: string; caption?: string }) {
   if (!can(actor, "media.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.albumId)) throw notFound();
   const [album] = await db().select().from(mediaAlbums).where(and(eq(mediaAlbums.id, input.albumId), eq(mediaAlbums.eventId, eventId))).limit(1);
   if (!album) throw notFound();

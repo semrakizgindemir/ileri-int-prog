@@ -50,8 +50,20 @@ export async function getEventForManager(actor: Actor, slug: string) {
   return e;
 }
 
+/**
+ * Arşivlenmiş etkinlikte veri değiştirilmesini engeller (PDF 18, Faz 8.1).
+ * Yazma servislerinin başında çağrılır; arşivli etkinlik salt-okunurdur.
+ */
+export async function assertNotArchived(eventId: string): Promise<void> {
+  const ev = await repo.findById(eventId);
+  if (ev?.status === "archived") {
+    throw conflict("Arşivlenmiş etkinlikte değişiklik yapılamaz.");
+  }
+}
+
 export async function updateEvent(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "event.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = eventInfoSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
   const row = await db().transaction(async (tx) => {
@@ -87,8 +99,18 @@ export async function getSetting<K extends SettingKey>(eventId: string, key: K):
   return (parsed?.success ? parsed.data : SETTINGS[key].default) as SettingValue<K>;
 }
 
+/** Tüm etkinlik ayarlarını TEK sorguda okur (N+1 önleme — özellikle seçim/rapor sıcak yollarında). */
+export async function getSettingsSnapshot(eventId: string) {
+  const stored = new Map((await repo.listSettings(eventId)).map((r) => [r.key, r.value]));
+  return function read<K extends SettingKey>(key: K): SettingValue<K> {
+    const parsed = stored.has(key) ? SETTINGS[key].schema.safeParse(stored.get(key)) : null;
+    return (parsed?.success ? parsed.data : SETTINGS[key].default) as SettingValue<K>;
+  };
+}
+
 export async function updateSettings(actor: Actor, eventId: string, values: Record<string, unknown>) {
   if (!can(actor, "event.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const clean: Array<[SettingKey, number | string]> = [];
   for (const [key, raw] of Object.entries(values)) {
     if (!isSettingKey(key)) throw validationError("Bilinmeyen ayar.");

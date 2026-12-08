@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { applyTeamFormation, moveTeamMember, previewTeamFormation, removeTeamMember, renameTeam } from "./service";
@@ -24,7 +25,7 @@ export async function previewTeamsAction(_prev: FormState, f: FormData): Promise
     return { ok: `${run.result.length} takımlı taslak oluşturuldu (tohum: ${run.seed}).` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "teams" });
     return { error: message };
   }
 }
@@ -38,7 +39,7 @@ export async function applyTeamsAction(_prev: FormState, f: FormData): Promise<F
     return { ok: `${list.length} takım kesinleştirildi.` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "teams" });
     return { error: message };
   }
 }
@@ -52,7 +53,7 @@ export async function moveMemberAction(_prev: FormState, f: FormData): Promise<F
     return { ok: "Üye taşındı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "teams" });
     return { error: message };
   }
 }
@@ -66,7 +67,7 @@ export async function removeMemberAction(_prev: FormState, f: FormData): Promise
     return { ok: "Üye takımdan çıkarıldı; yetkileri anında güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "teams" });
     return { error: message };
   }
 }
@@ -80,7 +81,7 @@ export async function renameTeamAction(_prev: FormState, f: FormData): Promise<F
     return { ok: "Takım adı güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "teams" });
     return { error: message };
   }
 }

@@ -4,7 +4,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getEventsByIds } from "../events/service";
+import { assertNotArchived, getEventsByIds } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { isActiveTeamMember, listEventTeams } from "../teams/service";
 import * as repo from "./repo";
@@ -65,6 +65,7 @@ export async function getVisibleTheme(actor: Actor | null, eventId: string, cloc
 
 export async function setJamTheme(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "jam.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = themeSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return db().transaction(async (tx) => {
@@ -91,6 +92,7 @@ export async function getEffectiveDeadline(eventId: string): Promise<{ submissio
 
 export async function setSubmissionDeadline(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "jam.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = deadlineSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return db().transaction(async (tx) => {
@@ -102,6 +104,7 @@ export async function setSubmissionDeadline(actor: Actor, eventId: string, input
 
 export async function extendSubmissionDeadline(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "jam.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = extendSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const current = await getEffectiveDeadline(eventId);
@@ -128,6 +131,7 @@ async function assertActiveTeamAccess(actor: Actor, eventId: string, teamId: str
 
 export async function createTeamTask(actor: Actor, eventId: string, teamId: string, input: unknown) {
   await assertActiveTeamAccess(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   const p = taskSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   if (p.data.assigneeId && !(await isActiveTeamMember(p.data.assigneeId, teamId))) {
@@ -154,6 +158,7 @@ export async function deleteTeamTask(actor: Actor, eventId: string, teamId: stri
 
 export async function addDevlogEntry(actor: Actor, eventId: string, teamId: string, body: string) {
   await assertActiveTeamAccess(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   const trimmed = body.trim();
   if (trimmed.length < 2 || trimmed.length > 2000) throw validationError("Devlog metni 2–2000 karakter olmalı.");
   return repo.insertDevlog({ teamId, authorId: actor.userId, body: trimmed });
@@ -168,6 +173,7 @@ export async function setTeamGithubRepo(actor: Actor, eventId: string, teamId: s
 
 export async function createSupportRequest(actor: Actor, eventId: string, teamId: string, input: unknown) {
   await assertActiveTeamAccess(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   const p = supportSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return repo.insertSupport({ eventId, teamId, authorId: actor.userId, ...p.data });

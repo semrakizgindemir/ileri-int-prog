@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import {
@@ -38,7 +39,7 @@ export async function addSponsorAction(_prev: FormState, f: FormData): Promise<F
     return { ok: "Sponsor katkısı eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }
@@ -57,7 +58,7 @@ export async function addBudgetLineAction(_prev: FormState, f: FormData): Promis
     return { ok: "Bütçe kalemi eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }
@@ -76,7 +77,7 @@ export async function recordExpenseAction(_prev: FormState, f: FormData): Promis
     return { ok: "Gider kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }
@@ -90,7 +91,7 @@ export async function voidExpenseAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Gider gerekçeyle iptal edildi (kayıt korunur)." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }
@@ -109,7 +110,7 @@ export async function addInventoryAction(_prev: FormState, f: FormData): Promise
     return { ok: "Envanter kalemi eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }
@@ -123,7 +124,7 @@ export async function updateSponsorStatusAction(_prev: FormState, f: FormData): 
     return { ok: "Sponsor durumu güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }
@@ -140,7 +141,7 @@ export async function updateInventoryAction(_prev: FormState, f: FormData): Prom
     return { ok: "Envanter kalemi güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
 }

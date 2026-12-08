@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { checkInWithQr, issueSessionQr, notifyLowAttendanceParticipants, recordManualAttendance } from "./service";
@@ -28,7 +29,7 @@ export async function issueQrAction(_prev: QrIssueState, f: FormData): Promise<Q
     };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "attendance" });
     return { error: message };
   }
 }
@@ -42,7 +43,7 @@ export async function checkInQrAction(_prev: FormState, f: FormData): Promise<Fo
     return { ok: "Yoklaman alındı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "attendance" });
     return { error: message };
   }
 }
@@ -61,7 +62,7 @@ export async function recordManualAttendanceAction(_prev: FormState, f: FormData
     return { ok: "Yoklama kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "attendance" });
     return { error: message };
   }
 }
@@ -75,7 +76,7 @@ export async function notifyLowAttendanceAction(_prev: FormState, f: FormData): 
     return { ok: `${res.notified} katılımcıya devam riski uyarısı gönderildi (toplam riskli: ${res.totalAtRisk}).` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "attendance" });
     return { error: message };
   }
 }

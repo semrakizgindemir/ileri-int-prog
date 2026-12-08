@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { assertSameOrigin } from "@/lib/csrf";
 import { notFound, toPublicError, validationError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getTranscriptLimitBytes, uploadTranscript } from "@/modules/applications/service";
 import { getEventBySlug } from "@/modules/events/service";
 import { readLimited } from "@/modules/files/inspect";
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     return json(await uploadTranscript(current.actor, event.id, data, name), 201);
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("upload failed", e);
+    if (status === 500) logError("upload failed", e, { module: "upload" });
     return json({ error: message }, status);
   }
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { eventMemberships } from "../identity/schema";
 import { listAllPayroll } from "../payroll/service";
@@ -41,6 +42,7 @@ const inventorySchema = z.object({
 
 export async function addSponsorContribution(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = sponsorSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db()
@@ -81,6 +83,7 @@ export async function updateSponsorStatus(
 
 export async function addBudgetLine(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = lineSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db().insert(budgetLines).values({ eventId, ...p.data }).returning();
@@ -89,6 +92,7 @@ export async function addBudgetLine(actor: Actor, eventId: string, input: unknow
 
 export async function recordExpense(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = expenseSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return db().transaction(async (tx) => {

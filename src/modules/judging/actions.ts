@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import type { AWARD_KINDS } from "./schema";
@@ -41,7 +42,7 @@ export async function setCriteriaAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Jüri kriterleri kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -55,7 +56,7 @@ export async function lockCriteriaAction(_prev: FormState, f: FormData): Promise
     return { ok: "Kriter seti kilitlendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -69,7 +70,7 @@ export async function assignJurorAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Jüri ataması kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -83,7 +84,7 @@ export async function removeJurorAssignmentAction(_prev: FormState, f: FormData)
     return { ok: "Jüri ataması kaldırıldı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -102,7 +103,7 @@ export async function createAwardAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Ödül kategorisi eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -122,7 +123,7 @@ export async function assignAwardWinnerAction(_prev: FormState, f: FormData): Pr
     return { ok: "Ödül kazananı kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -140,7 +141,7 @@ export async function configureVotingAction(_prev: FormState, f: FormData): Prom
     return { ok: "Sonuç ve halk oylaması takvimi kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -158,7 +159,7 @@ export async function saveJuryDraftAction(_prev: FormState, f: FormData): Promis
     return { ok: "Taslak puan kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -172,7 +173,7 @@ export async function approveJuryEvalAction(_prev: FormState, f: FormData): Prom
     return { ok: "Değerlendirme onaylandı ve kilitlendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -186,7 +187,7 @@ export async function publishResultsAction(_prev: FormState, f: FormData): Promi
     return { ok: "Sonuçlar yayınlandı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
@@ -201,7 +202,7 @@ export async function castVoteAction(_prev: FormState, f: FormData): Promise<For
     return { ok: "Favori oyun oyun kaydedildi!" };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "judging" });
     return { error: message };
   }
 }
