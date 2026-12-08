@@ -129,8 +129,8 @@ describe("kabul 05: geçici kimlik bilgisi yeniden kullanılamaz", () => {
   it("sıfırlama eski oturumları düşürür; hesap yokken aynı yanıt döner", async () => {
     const u = await makeUser("ayse@example.edu.tr");
     const s = await login({ email: u.email, password: PASSWORD }, ctx);
-    const r = await requestPasswordReset(u.email, ctx);
-    await completeWithToken("password_reset", r!.token, "Sifirlanan-Parola-1");
+    expect(await requestPasswordReset(u.email, ctx)).toEqual({ user: { id: u.id, email: u.email } });
+    await completeWithToken("password_reset", await issueToken(u.id, "password_reset"), "Sifirlanan-Parola-1");
     expect(await validateSession(s.token)).toBeNull();
     expect(await requestPasswordReset("yok@example.edu.tr", ctx)).toBeNull();
   });

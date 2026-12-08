@@ -70,3 +70,33 @@ test("açık yönlendirme (open redirect) engellenir", async ({ page }) => {
   await page.getByRole("button", { name: "Giriş yap" }).click();
   await expect(page).toHaveURL(/localhost:3000\/panel$/);
 });
+
+test("parola sıfırlama isteği hesap varlığını sızdırmaz (aynı yanıt)", async ({ page }) => {
+  const msgs: string[] = [];
+  for (const email of ["katilimci@demo.example", "yok@demo.example"]) {
+    await page.goto("/sifre-sifirla");
+    await page.getByLabel("E-posta").fill(email);
+    await page.getByRole("button", { name: "Bağlantı gönder" }).click();
+    msgs.push((await page.getByRole("status").textContent()) ?? "");
+  }
+  expect(msgs[0]).toBe(msgs[1]);
+  expect(msgs[0]).toContain("varsa");
+});
+
+test("geçersiz sıfırlama jetonu genel hata verir", async ({ page }) => {
+  await page.goto("/sifre-sifirla/gecersiz-jeton");
+  await page.getByLabel("Yeni parola (en az 10 karakter)").fill("Yeni-Parola-12345");
+  await page.getByLabel("Yeni parola (tekrar)").fill("Yeni-Parola-12345");
+  await page.getByRole("button", { name: "Parolayı kaydet" }).click();
+  await expect(page.locator("form [role=alert]")).toBeVisible();
+  await expect(page).toHaveURL(/sifre-sifirla\/gecersiz-jeton/);
+});
+
+test("Hesabım sayfası girişsiz erişilemez; girişli kullanıcı profilini görür", async ({ page }) => {
+  await page.goto("/panel/hesap");
+  await expect(page).toHaveURL(/\/giris/);
+  await loginOk(page, "katilimci@demo.example");
+  await page.goto("/panel/hesap");
+  await expect(page.getByRole("heading", { name: "Hesabım" })).toBeVisible();
+  await expect(page.getByText("katilimci@demo.example")).toBeVisible();
+});

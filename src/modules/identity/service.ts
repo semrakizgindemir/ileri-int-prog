@@ -89,7 +89,7 @@ export async function issueToken(userId: string, purpose: "activation" | "passwo
 
 /**
  * Hesap var mı yok mu belli etmez: çağıran her durumda aynı yanıtı gösterir.
- * Dönen değer null değilse çağıran e-postayı kuyruğa yazar.
+ * Dönen değer null değilse çağıran e-postayı kuyruğa yazar (jetonu KUYRUĞA YAZMAZ).
  */
 export async function requestPasswordReset(emailInput: string, ctx: RequestContext, clock: Clock = systemClock) {
   const email = emailSchema.safeParse(emailInput);
@@ -100,9 +100,8 @@ export async function requestPasswordReset(emailInput: string, ctx: RequestConte
   if (!byEmail.allowed) return null; // sessizce yut: e-posta bombardımanı ve hesap sızıntısı yok
   const user = await repo.findUserByEmail(email.data);
   if (!user || !user.isActive) return null;
-  const token = await issueToken(user.id, "password_reset", clock);
   await recordAudit({ actorUserId: user.id, action: "auth.password_reset_requested", resourceType: "user", resourceId: user.id });
-  return { token, user: { id: user.id, email: user.email, fullName: user.fullName } };
+  return { user: { id: user.id, email: user.email } }; // jeton gönderim anında üretilir (notifications/templates)
 }
 
 export async function completeWithToken(purpose: "activation" | "password_reset", token: unknown, newPassword: string, clock: Clock = systemClock) {
@@ -182,4 +181,11 @@ export async function removeMember(actor: Actor, membershipId: string) {
     await repo.deleteMembership(m.id, tx);
     await recordAudit({ actorUserId: actor.userId, action: "member.remove", resourceType: "event_membership", resourceId: m.id, eventId: m.eventId, metadata: { role: m.role, userId: m.userId } }, tx);
   });
+}
+
+/** E-posta şablonları için asgari alıcı bilgisi; pasif/olmayan kullanıcıya e-posta gönderilmez. */
+export async function getUserForMail(userId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(userId)) return null;
+  const u = await repo.findUserById(userId);
+  return u && u.isActive ? { id: u.id, email: u.email, fullName: u.fullName } : null;
 }

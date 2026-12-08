@@ -8,8 +8,8 @@ import LoginForm from "@/modules/identity/ui/LoginForm";
 
 export const metadata: Metadata = { title: "Giriş — BAUNTEK Game Jam" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; ok?: string }> }) {
+  const { next, ok } = await searchParams;
   if (await getCurrentUser()) redirect(safeNext(next));
   return (
     <main className="grid min-h-screen place-items-center px-4 py-10">
@@ -21,8 +21,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="px-card p-7">
           <h1 className="font-pixel text-3xl font-bold">Giriş</h1>
           <p className="mb-6 mt-1 text-muted">Hesabınla devam et.</p>
+          {ok === "parola" && <p role="status" className="mb-5 border-[3px] border-accent bg-surface-2 px-3 py-2 text-sm font-medium">Parolan kaydedildi. Şimdi giriş yapabilirsin.</p>}
           <LoginForm next={next} />
-          <a href="/sifre-sifirla" className="mt-5 inline-block text-sm font-medium underline underline-offset-4 hover:text-accent">Parolamı unuttum</a>
+          <Link href="/sifre-sifirla" className="mt-5 inline-block text-sm font-medium underline underline-offset-4 hover:text-accent">Parolamı unuttum</Link>
         </div>
       </div>
     </main>

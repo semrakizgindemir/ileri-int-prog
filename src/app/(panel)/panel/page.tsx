@@ -21,7 +21,7 @@ export default async function PanelPage() {
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-[var(--border)] pb-4">
         <Link href="/" className="font-pixel text-lg font-bold">BAÜN<span className="text-accent">/JAM</span></Link>
         <div className="flex items-center gap-4">
-          <span className="text-sm font-medium">{user.fullName}</span>
+          <Link href="/panel/hesap" className="text-sm font-medium underline underline-offset-4 hover:text-accent">{user.fullName}</Link>
           <form action={logoutAction}><button className="px-btn bg-surface px-4 py-2 text-sm">Çıkış</button></form>
         </div>
       </header>

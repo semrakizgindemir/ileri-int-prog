@@ -9,6 +9,8 @@ const schema = z.object({
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive(),
   SMTP_FROM: z.string().min(1),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
   ALLOWED_EMAIL_DOMAIN: z.string().min(1),
   UPLOAD_DIR: z.string().min(1),
 });
