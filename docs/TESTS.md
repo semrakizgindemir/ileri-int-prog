@@ -19,8 +19,8 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 11 | Yarışma teması erken okunamaz | jam | ✅ | `tests/integration/faz5-jam.test.ts` (kabul 11; `reveal_at` öncesi null, organizatör önizlemesi denetlenir) |
 | 12 | Ayrılan üyenin yetkileri güncellenir | teams, identity | ✅ | `tests/integration/faz5-jam.test.ts` (kabul 12; aynı oturumla görev/devlog/teslim anında 404) |
 | 13 | Süre sonrası teslim engellenir | submissions | ✅ | `tests/integration/faz5-jam.test.ts` (kabul 13; `effectiveDeadline` sonrası conflict, uzatma açar) |
-| 14 | Başka jürinin puanı değiştirilemez | judging | ⬜ | |
-| 15 | Hatalı ağırlıklar reddedilir | judging | ⬜ | |
+| 14 | Başka jürinin puanı değiştirilemez | judging | ✅ | `tests/integration/judging.test.ts` (kabul 14; servis 404 + onaylı puan DB tetikleyici kilidi) |
+| 15 | Hatalı ağırlıklar reddedilir | judging | ✅ | `tests/integration/judging.test.ts` (kabul 15; toplam=100 doğrulaması + kilitli set DB tetikleyicisi) |
 | 16 | Onaylı hakediş korunur | payroll | ✅ | `tests/integration/camp.test.ts` (kabul 16; onaylı kayıt doğrudan güncellenemez) |
 | 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ✅ | `tests/integration/camp.test.ts` (kabul 17; `payroll_adjustments` + `audit_log`) |
 | 18 | Başka kişinin ücreti okunamaz | payroll | ✅ | `tests/integration/camp.test.ts` (kabul 18; eğitmen yalnız kendi hakedişini okur, başkasınınki 404) |
@@ -29,7 +29,7 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ✅ | `tests/integration/selection.test.ts` (kabul 21; hata kaydı + yeniden deneme + ana akış düşmez) |
 | 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |
 | 23 | HTML5 oyun izole ortamda çalışır | submissions | ✅ | `src/modules/submissions/html5-zip.test.ts`, `tests/integration/faz5-jam.test.ts` (kabul 23; `GAME_ORIGIN` proxy + sandbox CSP `allow-same-origin` yok) |
-| 24 | Eş zamanlı oylar tutarlı kalır | judging | ⬜ | |
+| 24 | Eş zamanlı oylar tutarlı kalır | judging | ✅ | `tests/integration/judging.test.ts` (kabul 24; 10 paralel mükerrer → 1, 20 paralel seçmen → 20; sayaçsız COUNT) |
 
 ## Test raporu
 CI her çalıştırmada rapor üretir (Faz 9'da `docs/TEST-REPORT.md` olarak özetlenir).

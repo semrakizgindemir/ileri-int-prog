@@ -85,6 +85,20 @@
       "when": 1796743048557,
       "tag": "0011_faz5_jam",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796743421132,
+      "tag": "0012_faz6_judging",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796743421928,
+      "tag": "0013_judging_guards",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 6 (`judging`) — Faz 6 bitti
+- Yapıldı (`0012_faz6_judging.sql`, `0013_judging_guards.sql`): dinamik jüri kriterleri (toplam=100 + kilit DB tetikleyicisi), çıkar çatışması engelli jüri atama, taslak→onay puanlama + onaylı puan DB tetikleyicisi, deterministik tie-break sıralama, çoklu ödül, planlı sonuç açıklama kapısı, sayaçsız `UNIQUE + COUNT` eş zamanlı halk favorisi oylaması.
+- Testler: 159 birim/entegrasyon testi geçiyor; kabul 14, 15, 24 ✅ (**22/24** kabul testi geçti!).
+- Sırada: Faz 7 (duyurular/bildirimler, QR doğrulamalı sertifika + iptal [kabul 22], medya + moderasyon, bütçe) → Faz 8 (arşiv [kabul 20], raporlar) → Faz 9 (sertleştirme).
+
 ## 2026-12-08 — Faz 5 (`teams`, `jam`, `submissions`) + Faz 3–4 plan uyumu — Faz 5 bitti
 - Yapıldı (Plan uyumu): sınıf-adil seçim algoritması (`α=0.5`, 500 senaryo özellik testi), yıldızsız GitHub skoru, uzatmalı öğrenci kuralı, aynı sınıf öncelikli yedek yükseltme, 3 PostgreSQL DB tetikleyicisi (`0010_plan_guards.sql`: onaylı hakediş + düzeltme append-only + kabul kontenjan tetikleyicisi), ortak `cron-auth`, `state-machine`, `csv`.
 - Yapıldı (Faz 5, `0011_faz5_jam.sql`): tohumlu dengeli takım algoritması (500 özellik testi), ayrılan üye anlık yetki düşümü, takım içi yaratıcı girdi görünürlüğü; zamanlı tema açılış kapısı, süre uzatma, görev/devlog/destek; güvenli ZIP doğrulayıcı (zip bombası + yol geçişi + uzantı beyaz listesi), sürümlü HTML5 teslim + kesinleştirme, `src/proxy.ts` ayrı `GAME_ORIGIN` izolasyonu + `/g/[versionId]/[...path]` sandbox CSP (`allow-same-origin` yok) + `/oyun/[slug]`.

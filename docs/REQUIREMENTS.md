@@ -17,7 +17,7 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | 10 | Takım oluşturma | teams | 5 | ✅ dengeli + tohumlu algoritma (500 özellik testi), ön izleme, gerekçeli taşıma/çıkarma, geçmiş, ayrılan üye anlık yetki düşümü |
 | 11 | Game Jam süreci | jam | 5 | ✅ zamanlı tema açılışı (erken okuma engeli), teslim son tarihi + süre uzatma, görev panosu, devlog, GitHub deposu, destek talepleri |
 | 12 | Oyun teslim ve yayınlama | submissions, files | 5 | ✅ sürümlü HTML5 zip teslimi (zip bombası/yol geçişi korumalı), süre kilidi, sürüm kesinleştirme, yayın onayı, `/oyun/[slug]` + ayrı `GAME_ORIGIN` sandbox iframe |
-| 13 | Jüri değerlendirmesi | judging | 6 | ⬜ |
+| 13 | Jüri değerlendirmesi | judging | 6 | ✅ ağırlık toplamı=100 + kilit, çıkar çatışması engeli, onaylı puan DB kilidi, eşitlik bozma, çoklu ödül, planlı açıklama, eş zamanlı halk oylaması |
 | 14 | Duyuru ve bildirim | notifications | 7 | ⬜ |
 | 15 | Medya ve sosyal paylaşım | media | 7 | ⬜ |
 | 16 | Sertifika ve belgeler | certificates | 7 | ⬜ |

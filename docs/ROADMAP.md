@@ -77,11 +77,11 @@ Kararlar:
 - [x] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
 - [x] **Testler:** kabul 10–13, 23 ✅
 
-## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan)
-- [ ] Jüri atama, kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim, eksik değerlendirme takibi
-- [ ] Onaylı puan kilidi (başkası değiştiremez), tie-break kuralları, çoklu ödül, planlı sonuç açıklama
-- [ ] Halk favorisi: mükerrer/kötüye kullanım engeli, **eş zamanlı oylarda tutarlılık**
-- [ ] **Testler:** kabul 14–15, 24
+## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan) ✅
+- [x] Jüri atama (çıkar çatışması engeli), kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim
+- [x] Onaylı puan kilidi (başkası değiştiremez + DB tetikleyici), tie-break kuralları, çoklu ödül, planlı sonuç açıklama
+- [x] Halk favorisi: mükerrer/kötüye kullanım engeli, **eş zamanlı oylarda tutarlılık** (sayaçsız `UNIQUE + COUNT`)
+- [x] **Testler:** kabul 14–15, 24 ✅
 
 ## Faz 7 — Sosyal alan, bildirim, sertifika, bütçe (PDF 14–17 · ~5 puan)
 - [ ] Duyurular (rol/etkinlik bazlı, planlı), uygulama içi + e-posta bildirim, şablonlar, hatırlatmalar
