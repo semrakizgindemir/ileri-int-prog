@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/*
+  Etkinlik temasını belirleyen tokenlar (gereksinim 02/20).
+  Her etkinlik bu değişkenleri veritabanından gelen değerlerle ezer;
+  geçmiş etkinlikler kendi temasını arşivde korur.
+*/
+:root {
+  --bg: #070b18;
+  --surface: #0e1530;
+  --surface-2: #151e42;
+  --fg: #e9ecff;
+  --muted: #8f99c7;
+  --line: rgba(143, 153, 199, 0.18);
+  --accent: #2de2c4;   /* neon turkuaz — PDF'teki teal ile uyumlu */
+  --accent-2: #ff4fa3; /* pembe */
+  --accent-3: #ffd23f; /* sarı: "skor" rengi */
+  --glow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent);
+  --font-display: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f6ff;
+  --surface: #ffffff;
+  --surface-2: #e8ecff;
+  --fg: #0b1230;
+  --muted: #55608f;
+  --line: rgba(11, 18, 48, 0.14);
+  --accent: #0a9d86;
+  --accent-2: #d6177a;
+  --accent-3: #b88700;
+  --glow: 0 8px 28px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.4s, color 0.4s;
+}
+
+::selection { background: var(--accent); color: var(--bg); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Piksel ızgara zemini */
+.pixel-grid {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 75%);
+}
+
+/* Glitch başlık */
+.glitch { position: relative; display: inline-block; }
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+.glitch::before { color: var(--accent-2); animation: glitch-a 3.2s infinite steps(1); mix-blend-mode: screen; }
+.glitch::after  { color: var(--accent);   animation: glitch-b 2.7s infinite steps(1); mix-blend-mode: screen; }
+@keyframes glitch-a {
+  0%, 92%, 100% { transform: none; clip-path: inset(0 0 100% 0); }
+  93% { transform: translate(-4px, 1px); clip-path: inset(10% 0 55% 0); }
+  96% { transform: translate(3px, -1px); clip-path: inset(60% 0 8% 0); }
+}
+@keyframes glitch-b {
+  0%, 88%, 100% { transform: none; clip-path: inset(0 0 100% 0); }
+  89% { transform: translate(4px, 0); clip-path: inset(35% 0 40% 0); }
+  94% { transform: translate(-3px, 1px); clip-path: inset(5% 0 80% 0); }
+}
+
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee-track { animation: marquee 40s linear infinite; width: max-content; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+@keyframes blink { 50% { opacity: 0; } }
+.blink { animation: blink 1.1s steps(1) infinite; }
+
+@keyframes float-y { 50% { transform: translateY(-14px); } }
+.float-y { animation: float-y 6s ease-in-out infinite; }
+
+/* Hareketi azaltmayı tercih eden kullanıcılar için (erişilebilirlik, gereksinim 25) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

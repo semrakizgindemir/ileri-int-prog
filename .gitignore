@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# yerel yüklemeler (transkript, oyun dosyaları) asla repoya girmez
+storage/
+*.pem
+*.tsbuildinfo

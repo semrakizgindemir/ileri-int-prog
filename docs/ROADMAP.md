@@ -1,0 +1,105 @@
+# Yol Haritası
+
+Kaynak: `Game_Jam_Donem_Projesi.pdf` (bölüm numaraları PDF'teki maddelerdir).
+Puanlama: Fonksiyonel 30 · Mimari 15 · Güvenlik 20 · UI/UX 10 · Test 10 · Git/Doküman/Canlı 5 · Savunma 10.
+
+> **Kritik kural (PDF s.7):** Yalnızca arayüzü hazır, çalışmayan veya sahte işlevli özellik "tamamlanmış" sayılmaz.
+> Güvenlik açığı olan modül tam puan almaz. Bu yüzden her faz **dikey dilim** (DB → iş mantığı → API → UI → test) olarak bitirilir.
+
+## Teknoloji kararı
+
+| Katman | Seçim | Gerekçe (savunma için) |
+|---|---|---|
+| Çatı | Next.js 16 (App Router) + React 19 | SSR, route handler, tek repo |
+| Dil | TypeScript strict | PDF 21: tip güvenliği |
+| Veritabanı | PostgreSQL 16 | FK, CHECK, UNIQUE, partial index, transaction, `SELECT … FOR UPDATE` |
+| ORM / migrasyon | Drizzle ORM + drizzle-kit | SQL'e yakın, kısıtlar şemada görünür, migrasyon dosyaları SQL |
+| Doğrulama | Zod (istemci + sunucu ortak şema) | PDF 23 |
+| Stil / animasyon | Tailwind 4, `motion`, canvas | Bkz. `DESIGN.md` |
+| Test | Vitest (birim/entegrasyon), Playwright (E2E) | PDF 25–26 |
+| Yerel altyapı | docker-compose: Postgres + Mailpit | E-posta akışları test edilebilir |
+
+Açık kararlar (Faz 0'da netleşecek): kimlik doğrulama kütüphanesi (Auth.js vs. kendi oturum katmanı), e-posta sağlayıcısı (canlıda), barındırma (VPS + Caddy/HTTPS önerilir; oyunlar için ayrı alan adı gerekir).
+
+---
+
+## Faz 0 — Temel (1. hafta) ✅ kısmen
+- [x] Repo iskeleti, TypeScript, lint, test altyapısı, docker-compose, `.env.example`, `.gitignore`
+- [x] Tasarım dili ve animasyonlu landing prototipi
+- [ ] Yerel Postgres ayağa kaldırma, `db/` bağlantı katmanı, ilk migrasyon
+- [ ] Merkezi hata yönetimi, `env` doğrulaması (Zod), loglama (PII yok)
+- [ ] CI (lint + typecheck + test) — GitHub Actions
+- [ ] Klasör düzeni: `src/modules/<alan>/{schema,service,repo,api}` (arayüz / iş mantığı / veri erişimi ayrımı)
+
+## Faz 1 — Kimlik, roller, yetki (PDF 01, 22, 23 · ~9 puan)
+- [ ] Şema: `users`, `roles`, `event_memberships(user, event, role)` — **aynı kişide çok rol, etkinlik bazlı yetki**
+- [ ] Giriş/çıkış, parola özeti (argon2/scrypt), oturum iptali, giriş hız sınırı
+- [ ] Tek kullanımlık geçici şifre / aktivasyon bağlantısı (süreli, tek kullanımlık, ilk girişte zorunlu değişim)
+- [ ] Sunucu tarafı `can(user, action, resource)` yetkilendirme (IDOR/BOLA kontrolü her endpoint'te)
+- [ ] CSRF, güvenlik başlıkları, nonce'lu CSP, denetim kaydı (`audit_log`)
+- [ ] Profil düzenleme, hesap etkinleştirme/pasifleştirme, şifre sıfırlama
+- [ ] **Testler:** kabul 05–09 (geçici şifre tekrar kullanılamaz, başkasının verisine erişim engellenir)
+
+## Faz 2 — Etkinlik, tema, yapılandırma (PDF 02, 20 · ~6 puan)
+- [ ] `events` (taslak/yayın/arşiv, yıl, kurallar, tarihler), aşamalar, kontenjanlar (programcı/tasarımcı)
+- [ ] Etkinlik başına tema tokenları (logo, kapak, renk, font, ana sayfa düzeni) → CSS değişkenleri
+- [ ] Yönetim paneli: tüm "sabit olmaması gereken" ayarlar (kontenjan, eşik, ücret, kriter…) tek `settings` mekanizması
+- [ ] Sponsor, eğitmen, SSS, geri sayım; yayın ön izleme
+- [ ] Landing'deki sahte veriyi (`landing-data.ts`) DB'ye bağla
+
+## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz)
+- [ ] Dinamik başvuru formu (zorunlu/isteğe bağlı alanlar yönetimden), Zod ortak doğrulama
+- [ ] Yalnız BAÜN öğrencisi: e-posta alan adı + **e-posta doğrulama**; OBS yok → "öğrenci durumu" için belgeyle/transkriptle doğrulama akışı (varsayım yapılmaz)
+- [ ] Transkript yükleme (≤10 MB, tür/içerik kontrolü, yetkili erişim, özel depolama)
+- [ ] Mükerrer başvuru: **DB UNIQUE(event, user)** + hızlı çift tıklama testi
+- [ ] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
+- [ ] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, dışa aktarma, GitHub API
+- [ ] Kabul: otomatik hesap + e-posta, onay/ret, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + kilit), e-posta kuyruğu + yeniden deneme
+- [ ] **Testler:** kabul 01–04
+
+## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan)
+- [ ] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme
+- [ ] Yoklama: manuel + süreli QR (imzalı, kısa ömürlü), mükerrer engeli, geç/mazeretli, devam oranı, uyarılar
+- [ ] Ücret: kişi/eğitim bazlı tarife, planlanan–gerçekleşen süre, organizatör onayı, otomatik hakediş, ödeme durumları, **onaylı hakedişlerin korunması + düzeltme kaydı**, eğitmen yalnız kendi hakedişini görür
+- [ ] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
+- [ ] **Testler:** kabul 07–09, 14–18
+
+## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan)
+- [ ] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)
+- [ ] Yarışma teması zamanlı açılır (erken erişim sunucuda engellenir), geri sayım, süre uzatma
+- [ ] Takım görevleri, devlog, GitHub bağlantısı, destek talepleri
+- [ ] Oyun kaydı + sürümlü teslim, son tarih sonrası değişiklik engeli, jüriye giden sürüm kesinleştirme
+- [ ] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
+- [ ] **Testler:** kabul 10–13, 22–23
+
+## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan)
+- [ ] Jüri atama, kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim, eksik değerlendirme takibi
+- [ ] Onaylı puan kilidi (başkası değiştiremez), tie-break kuralları, çoklu ödül, planlı sonuç açıklama
+- [ ] Halk favorisi: mükerrer/kötüye kullanım engeli, **eş zamanlı oylarda tutarlılık**
+- [ ] **Testler:** kabul 14–15, 24
+
+## Faz 7 — Sosyal alan, bildirim, sertifika, bütçe (PDF 14–17 · ~5 puan)
+- [ ] Duyurular (rol/etkinlik bazlı, planlı), uygulama içi + e-posta bildirim, şablonlar, hatırlatmalar
+- [ ] Medya: yükleme, albüm, beğeni/yorum/etiket, bildirme + moderasyon, canlı duvar
+- [ ] Sertifika: şablon, PDF üretimi, koşula göre otomatik, **benzersiz no + QR doğrulama**, iptal
+- [ ] Sponsor/bütçe/envanter/görev dağılımı/maliyet raporu
+
+## Faz 8 — Arşiv, yönetim paneli, raporlar (PDF 18, 19 · ~3 puan)
+- [ ] Kalıcı arşiv sayfaları (etkinliğin kendi teması korunur), arama/filtre, gizli veri yayınlanmaz
+- [ ] Dashboard: grafikler, tablolar, filtreler, Excel/CSV, PDF çıktı, yıllar arası karşılaştırma
+
+## Faz 9 — Sertleştirme, test, canlıya alma (PDF 25, 26, 27 · ~20 puan dolaylı)
+- [ ] 24 kabul senaryosunun tamamı otomatik testte (izlenebilirlik tablosu `docs/TESTS.md`)
+- [ ] Erişilebilirlik (klavye, kontrast, form hataları), mobil yoklama deneyimi, sayfalama, indeks/sorgu optimizasyonu, ölçümlü performans testi
+- [ ] Tehdit analizi (STRIDE) + OWASP ASVS kontrol listesi — `docs/SECURITY.md`
+- [ ] Yedekleme/geri yükleme betiği, örnek veri (**sentetik**), migrasyon
+- [ ] HTTPS ile canlı yayın, üretim DB, demo rol hesapları, **3 örnek etkinlik** (başvuru açık / eğitim-yarışma / tamamlanmış-arşiv)
+- [ ] README, ER diyagramı, yetki matrisi, API dokümanı, sürüm notları, bilinen sınırlılıklar
+
+## Savunma hazırlığı (10 puan) — süreç boyunca
+- Her faz sonunda 5 dk'lık "mimari / veri modeli / güvenlik" anlatımı notu (`docs/DEFENSE.md`)
+- Canlı kod değişikliği provası: yeni bir kural/alan ekleme (ör. yeni başvuru alanı, yeni kontenjan kuralı)
+- Yapay zekâ kullanımı serbest ama **her satırı açıklayabilmeliyiz**; üretilen kodu okuyup anlamadan birleştirmiyoruz
+
+## Önerilen sıra ve gerekçe
+Faz 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9. Güvenlik (20) ve fonksiyonel (30) puanı en ağır; **Faz 1 ve 3 kalitesi** notun belkemiği. Zaman daralırsa Faz 7 (medya) ve Faz 8 (PDF çıktı) kısılır, Faz 1–6 ve test asla kısılmaz.
