@@ -1,6 +1,6 @@
 # BAÜN Game Jam Yönetim Platformu
 
-Balıkesir Üniversitesi kamp + Game Jam yönetim sistemi; İleri İnternet Programlama dönem projesi (kaynak: `Game_Jam_Donem_Projesi.pdf`). Kullanıcıyla Türkçe konuş; kod/DB adları İngilizce, arayüz metni Türkçe.
+Balıkesir Üniversitesi kamp + Game Jam yönetim sistemi; İleri İnternet Programlama dönem projesi (kaynak: `docs/Game_Jam_Donem_Projesi.pdf`). Kullanıcıyla Türkçe konuş; kod/DB adları İngilizce, arayüz metni Türkçe.
 
 ## Önce oku
 `docs/ROADMAP.md` (faz sırası) · `docs/REQUIREMENTS.md` (PDF maddesi → modül) · `docs/TESTS.md` (24 kabul testi) · `docs/ARCHITECTURE.md` (klasörler, katman kuralı) · `docs/DESIGN.md`.
