@@ -18,3 +18,10 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 ## Açık kararlar
 - [ ] Barındırma: Vercel + Neon + Blob/R2 + Resend + Cron **mu**, VPS mi
 - [ ] Varsayılan palet: poster (şu an) / night / retro
+
+## Dosya altyapısı borçları (Faz 3 / dilim 1 ile doğdu)
+- [ ] **Blob/R2 uygulaması:** `FileStorage` arayüzünün canlı uygulaması (Vercel'de disk yazılamaz). Karar: arayüz arkasında, `getStorage()` tek değişim noktası.
+- [ ] **Yetim dosya temizliği:** hiçbir başvuruya bağlanmamış yüklemeler (cron). Başvuru dilimiyle birlikte.
+- [ ] **Saklama politikası:** transkript seçim bittikten sonra yapılandırılabilir sürede silinir (PDF 24 "veri saklama/silme").
+- [ ] **PDF taraması sınırlılığı:** yalnızca ham nesne adları taranıyor; sıkıştırılmış nesne akışlarındaki betik görülmez. Hafifletme: indirme `attachment`+`nosniff`+sandbox CSP, satır içi gösterim yok. İleride: ClamAV/harici tarama.
+- [ ] İndirme ucunun HTTP seviyesinde testi (kabul 06) ve yükleme ucunun testi (kabul 19) — dilim 3.2.

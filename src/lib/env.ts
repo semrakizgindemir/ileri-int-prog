@@ -13,11 +13,16 @@ const schema = z.object({
   SMTP_PASS: z.string().optional(),
   ALLOWED_EMAIL_DOMAIN: z.string().min(1),
   UPLOAD_DIR: z.string().min(1),
+  // Kullanıcı başına toplam dosya kotası (MB)
+  UPLOAD_USER_QUOTA_MB: z.coerce.number().int().positive().default(50),
 });
 
 export type Env = z.infer<typeof schema>;
 
 let cached: Env | undefined;
+/** Yalnızca testler: ortam değişkeni değişince yeniden okutur. */
+export const __resetEnvForTests = () => { cached = undefined; };
+
 /** İlk çağrıda doğrular (build sırasında değil, çalışma zamanında). */
 export function env(): Env {
   cached ??= schema.parse(process.env);

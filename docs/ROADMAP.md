@@ -55,7 +55,7 @@ Kararlar:
 ## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz)
 - [ ] Dinamik başvuru formu (zorunlu/isteğe bağlı alanlar yönetimden), Zod ortak doğrulama
 - [ ] Yalnız BAÜN öğrencisi: e-posta alan adı + **e-posta doğrulama**; OBS yok → "öğrenci durumu" için belgeyle/transkriptle doğrulama akışı (varsayım yapılmaz)
-- [ ] Transkript yükleme (≤10 MB, tür/içerik kontrolü, yetkili erişim, özel depolama)
+- [x] Dosya altyapısı (`files`: depolama arayüzü, magic-byte denetimi, kota, yetkili indirme, denetim); [ ] transkript yükleme ucu (dilim 3.2)
 - [ ] Mükerrer başvuru: **DB UNIQUE(event, user)** + hızlı çift tıklama testi
 - [ ] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
 - [ ] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, dışa aktarma, GitHub API

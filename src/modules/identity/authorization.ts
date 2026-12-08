@@ -7,7 +7,8 @@ export type Action =
   | "profile.update"     // profili güncelleme — kendi profili
   | "event.panel.access" // etkinliğin iç paneline girme — etkinlikte rolü olan
   | "event.manage"       // etkinlik ayarları
-  | "member.manage";     // etkinliğe kişi/rol atama
+  | "member.manage"      // etkinliğe kişi/rol atama
+  | "application.review"; // başvuruları, transkriptleri inceleme/değerlendirme
 
 export type Actor = {
   userId: string;
@@ -19,7 +20,7 @@ export type Resource = { eventId?: string; ownerUserId?: string };
 
 // Rol → etkinlik kapsamlı yetkiler. Yeni modüller kendi eylemlerini buraya ekler.
 const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
-  organizer: new Set<Action>(["event.panel.access", "event.manage", "member.manage"]),
+  organizer: new Set<Action>(["event.panel.access", "event.manage", "member.manage", "application.review"]),
   instructor: new Set<Action>(["event.panel.access"]),
   assistant_instructor: new Set<Action>(["event.panel.access"]),
   jury: new Set<Action>(["event.panel.access"]),

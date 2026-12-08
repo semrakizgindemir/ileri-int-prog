@@ -1,0 +1,71 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { notFound, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { can, type Action, type Actor } from "../identity/authorization";
+import { inspectFile, type DetectedType } from "./inspect";
+import * as repo from "./repo";
+import type { FILE_PURPOSES } from "./schema";
+import { getStorage, newStorageKey, type FileStorage } from "./storage";
+
+type Purpose = (typeof FILE_PURPOSES)[number];
+
+// Amaç → sahibi dışında kimin erişebileceği (etkinlik kapsamlı eylem). Yeni dosya amacı buraya satır ekler.
+const REVIEWER_ACTION: Record<Purpose, Action> = { transcript: "application.review" };
+
+export type StoreInput = { purpose: Purpose; eventId: string | null; data: Buffer; name: string; allowed: readonly DetectedType[]; maxBytes: number };
+
+/**
+ * Doğrula → depoya yaz → meta veriyi işlemle kaydet. Kayıt başarısız olursa depodaki içerik geri alınır (artık dosya kalmaz).
+ * Kota kontrolü kullanıcı başına danışma kilidi altındadır: eşzamanlı yüklemeler kotayı birlikte aşamaz.
+ */
+export async function storeUpload(actor: Actor, input: StoreInput, storage: FileStorage = getStorage()) {
+  const info = inspectFile(input.data, { name: input.name, allowed: input.allowed, maxBytes: input.maxBytes });
+  const key = newStorageKey();
+  await storage.put(key, input.data);
+  try {
+    return await db().transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`files:${actor.userId}`}, 0))`);
+      const quota = env().UPLOAD_USER_QUOTA_MB * 1024 * 1024;
+      if ((await repo.usedBytes(actor.userId, tx)) + info.size > quota) throw validationError("Dosya depolama kotanız doldu.");
+      const row = await repo.insert({
+        ownerUserId: actor.userId, eventId: input.eventId, purpose: input.purpose, originalName: info.safeName,
+        detectedType: info.type, mimeType: info.mime, sizeBytes: info.size, sha256: info.sha256, storageKey: key,
+      }, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "file.upload", resourceType: "file", resourceId: row.id, eventId: input.eventId ?? undefined, metadata: { purpose: input.purpose, size: info.size } }, tx);
+      return row;
+    });
+  } catch (e) {
+    await storage.delete(key).catch(() => undefined);
+    throw e;
+  }
+}
+
+/** Sahibi veya amaca uygun yetkili (etkinlik kapsamlı) erişebilir; diğer herkes için 404 — dosyanın varlığı sızmaz. */
+async function loadAuthorized(actor: Actor, fileId: string) {
+  const file = /^[0-9a-f-]{36}$/i.test(fileId) ? await repo.findActive(fileId) : undefined;
+  if (!file) throw notFound();
+  const owner = file.ownerUserId === actor.userId;
+  if (!owner && !(file.eventId && can(actor, REVIEWER_ACTION[file.purpose as Purpose], { eventId: file.eventId }))) throw notFound();
+  return { file, owner };
+}
+
+export async function openFile(actor: Actor, fileId: string, storage: FileStorage = getStorage()) {
+  const { file, owner } = await loadAuthorized(actor, fileId);
+  const data = await storage.get(file.storageKey).catch(() => { throw notFound(); });
+  if (createHash("sha256").update(data).digest("hex") !== file.sha256) throw notFound(); // depoda bozulma/oynama
+  if (!owner) await recordAudit({ actorUserId: actor.userId, action: "file.view", resourceType: "file", resourceId: file.id, eventId: file.eventId ?? undefined, metadata: { purpose: file.purpose } });
+  return { file, data };
+}
+
+export async function deleteFile(actor: Actor, fileId: string, storage: FileStorage = getStorage()) {
+  const { file } = await loadAuthorized(actor, fileId);
+  await db().transaction(async (tx) => {
+    await repo.markDeleted(file.id, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "file.delete", resourceType: "file", resourceId: file.id, eventId: file.eventId ?? undefined, metadata: { purpose: file.purpose } }, tx);
+  });
+  await storage.delete(file.storageKey); // içerik gerçekten silinir (kişisel veri saklama politikası)
+}

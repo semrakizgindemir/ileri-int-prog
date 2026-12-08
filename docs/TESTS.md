@@ -24,7 +24,7 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 16 | Onaylı hakediş korunur | payroll | ⬜ | |
 | 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ⬜ | |
 | 18 | Başka kişinin ücreti okunamaz | payroll | ⬜ | |
-| 19 | Zararlı/izinsiz dosya reddedilir | files | ⬜ | |
+| 19 | Zararlı/izinsiz dosya reddedilir | files | 🟡 | `src/modules/files/inspect.test.ts`, `files.test.ts` (içerik denetimi ✅); yükleme ucu dilim 3.2'de |
 | 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ⬜ | |
 | 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |

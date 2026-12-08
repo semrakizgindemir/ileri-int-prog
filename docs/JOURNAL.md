@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 3 / dilim 1 (dosya altyapısı)
+- Yapıldı: `files` modülü — depolama arayüzü (yerel disk), magic-byte + etkin içerik + ad denetimi, kota (danışma kilidi), yetkili indirme ucu, denetim, `application.review` yetkisi. 93 birim/entegrasyon test.
+- Karar: depolama arayüzü arkasında; Blob/R2 canlıya geçerken takılır. Yükleme ucu `applications` modülünde olacak (etkinlik/başvuru penceresi bilgisi orada).
+- Sırada: dilim 3.2 — başvuru (kayıt/e-posta doğrulama, form, mükerrer engeli, transkript ucu).
+
 ## 2026-12-08 — Faz 2 / dilim 2 (aşamalar, vitrin, tema geçmişi) — Faz 2 bitti
 - Yapıldı: `event_stages`, `event_showcase_items`, `event_theme_versions` (append-only), arka plan alanı, ayar sayfaları sekmeli, herkese açık sayfada takvim/sponsor/eğitmen/organizatör/SSS. 74 birim/entegrasyon + 17 e2e test.
 - PDF'in tam metni okundu (`docs/Game_Jam_Donem_Projesi.pdf`); PDF 02 eksikleri kapandı. Transkript/GitHub notları KRITIK-NOTLAR'da PDF ifadesiyle.
