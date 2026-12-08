@@ -1,7 +1,9 @@
-# Veri modeli (ER) — Faz 1
+# Veri modeli (ER) — Faz 1–2
 
 ```mermaid
 erDiagram
+  events ||--o| event_themes : "teması"
+  events ||--o{ event_settings : "ayarları"
   users ||--o{ event_memberships : "rolleri"
   events ||--o{ event_memberships : "üyeleri"
   users ||--o{ sessions : "oturumları"
@@ -13,8 +15,19 @@ erDiagram
     bool is_system_admin
     bool is_active }
   events { uuid id PK
-    text slug UK
-    enum status }
+    text slug UK "CHECK biçim"
+    enum status "yayında ise tarih zorunlu (CHECK)"
+    timestamptz application_deadline
+    timestamptz starts_at
+    timestamptz ends_at }
+  event_settings { uuid event_id PK
+    text key PK "katalogdaki anahtar"
+    jsonb value }
+  event_themes { uuid event_id PK
+    text palette "CHECK"
+    text font "CHECK"
+    text logo_url "CHECK https"
+    text cover_url "CHECK https" }
   event_memberships { uuid id PK
     uuid user_id FK
     uuid event_id FK

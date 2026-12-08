@@ -1,14 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
+import { useKeepForm } from "@/components/ui/useKeepForm";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
 import { changePasswordAction, updateProfileAction, type FormState } from "../actions";
 
 export function ProfileForm({ fullName, phone }: { fullName: string; phone: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(updateProfileAction, {});
+  const [state, onSubmit, pending] = useKeepForm(updateProfileAction);
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Field id="fullName" name="fullName" label="Ad soyad" defaultValue={fullName} autoComplete="name" required />
       <Field id="phone" name="phone" label="Telefon (isteğe bağlı)" defaultValue={phone} autoComplete="tel" inputMode="tel" />
       <FormMessage {...state} />

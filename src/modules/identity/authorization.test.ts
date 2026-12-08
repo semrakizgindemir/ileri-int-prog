@@ -40,4 +40,9 @@ describe("can()", () => {
     expect(can(actor({ memberships: [{ eventId: E1, role: "organizer" }] }), "user.manage")).toBe(false);
     expect(can(actor({ isSystemAdmin: true }), "user.manage")).toBe(true);
   });
+
+  it("etkinlik açma yalnızca sistem yöneticisinde; organizatör bile açamaz", () => {
+    expect(can(actor({ memberships: [{ eventId: E1, role: "organizer" }] }), "event.create")).toBe(false);
+    expect(can(actor({ isSystemAdmin: true }), "event.create")).toBe(true);
+  });
 });

@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  globalSetup: "./tests/e2e/global-setup.ts",
   use: {
     baseURL: "http://localhost:3000",
     // Yerelde hazır bir Chromium varsa yolunu PW_CHROMIUM_PATH ile verin; yoksa `npx playwright install` kullanılır.

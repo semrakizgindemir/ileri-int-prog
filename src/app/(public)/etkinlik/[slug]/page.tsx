@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import Countdown from "@/components/landing/Countdown";
+import { formatDateTR } from "@/lib/datetime";
+import { getTheme, getViewableEvent } from "@/modules/events/service";
+import { getCurrentUser } from "@/modules/identity/context";
+
+export const dynamic = "force-dynamic";
+const FONT = { pixel: "font-pixel", block: "font-block", mono: "font-mono" } as const;
+const longDate = { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" } as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const e = await getViewableEvent(null, slug); // taslağın adı başlıkta bile sızmaz
+  return { title: e ? `${e.name} — BAUNTEK Game Jam` : "Bulunamadı" };
+}
+
+export default async function EventPublicPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const actor = (await getCurrentUser())?.actor ?? null;
+  const e = await getViewableEvent(actor, slug); // taslak: yalnızca yöneticiler; diğerleri 404
+  if (!e) notFound();
+  const theme = await getTheme(e.id);
+  const compact = theme.homeLayout === "compact";
+  return (
+    // Etkinliğin kendi paleti yalnızca bu alt ağaca uygulanır; başka etkinlik/sayfa etkilenmez.
+    <div data-palette={theme.palette} className="min-h-screen bg-[var(--bg)] text-[var(--fg)]">
+      {e.status === "draft" && <p role="status" className="bg-band py-2 text-center font-mono text-sm font-bold text-on-band">TASLAK ÖNİZLEME — yalnızca yöneticiler görür</p>}
+      {theme.coverUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- dış https görseli; yönetici girer, yalnızca https kabul edilir
+        <img src={theme.coverUrl} alt="" referrerPolicy="no-referrer" className="h-48 w-full border-b-[3px] border-[var(--border)] object-cover md:h-72" />
+      )}
+      <main className={`mx-auto max-w-4xl px-6 py-12 ${compact ? "text-left" : "text-center"}`}>
+        <div className={`flex items-center gap-4 ${compact ? "" : "justify-center"}`}>
+          <Link href="/" className="text-sm font-medium underline underline-offset-4">← Ana sayfa</Link>
+        </div>
+        {theme.logoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- bkz. yukarı
+          <img src={theme.logoUrl} alt={`${e.name} logosu`} referrerPolicy="no-referrer" className={`mt-6 h-20 w-auto ${compact ? "" : "mx-auto"}`} />
+        )}
+        <h1 className={`mt-6 text-accent ${FONT[theme.font as keyof typeof FONT] ?? "font-pixel"} ${compact ? "text-4xl md:text-5xl" : "text-5xl md:text-7xl"} font-bold`}>
+          {theme.heroTitle ?? e.name}
+        </h1>
+        {e.kind && <p className="mt-3 font-pixel text-2xl text-accent-2">{e.kind}</p>}
+        {e.tagline && <p className={`mt-4 max-w-2xl text-lg text-muted ${compact ? "" : "mx-auto"}`}>{e.tagline}</p>}
+
+        <dl className={`mt-8 grid gap-4 text-left sm:grid-cols-3`}>
+          {e.applicationDeadline && <div className="px-card p-4"><dt className="font-mono text-xs text-muted">SON BAŞVURU</dt><dd className="mt-1 font-bold">{formatDateTR(e.applicationDeadline, longDate)}</dd></div>}
+          {e.startsAt && <div className="px-card p-4"><dt className="font-mono text-xs text-muted">BAŞLANGIÇ</dt><dd className="mt-1 font-bold">{formatDateTR(e.startsAt, longDate)}</dd></div>}
+          {e.endsAt && <div className="px-card p-4"><dt className="font-mono text-xs text-muted">BİTİŞ</dt><dd className="mt-1 font-bold">{formatDateTR(e.endsAt, longDate)}</dd></div>}
+        </dl>
+
+        {e.status === "published" && e.startsAt && e.startsAt > new Date() && (
+          <div className={`mt-8 flex ${compact ? "" : "justify-center"}`}><Countdown target={e.startsAt.toISOString()} /></div>
+        )}
+        {e.status === "archived" && <p className="mt-8 inline-block border-[3px] border-[var(--border)] bg-surface px-4 py-2 font-mono text-sm font-bold">ARŞİV — etkinlik tamamlandı</p>}
+
+        {e.description && <section className="mt-12 text-left"><h2 className="mb-3 font-pixel text-2xl font-bold">Hakkında</h2><p className="whitespace-pre-line text-lg">{e.description}</p></section>}
+        {e.rules && <section className="mt-10 text-left"><h2 className="mb-3 font-pixel text-2xl font-bold">Kurallar</h2><p className="whitespace-pre-line">{e.rules}</p></section>}
+      </main>
+    </div>
+  );
+}

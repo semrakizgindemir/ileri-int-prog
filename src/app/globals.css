@@ -6,7 +6,7 @@
   night  : afişin gece versiyonu
   retro  : Chrome dinozorunun gri-beyaz klasik görünümü
 */
-:root, :root[data-palette="poster"] {
+:root, [data-palette="poster"] {
   --bg: #f6f7f7; --surface: #ffffff; --surface-2: #e3eeea;
   --fg: #17305a; --muted: #4a5d7d;
   --border: #17305a; --shadow-c: #17305a; --line: rgba(23, 48, 90, 0.18);
@@ -15,7 +15,7 @@
   --sky-far: #d5dde3; --sky-mid: #1f3f68; --sky-near: #6fae9f; --ground: #3f5575;
   --dino-fill: #ffffff; --dino-line: #17305a; --dino-eye: #17305a; --cactus: #2f7f6a;
 }
-:root[data-palette="night"] {
+[data-palette="night"] {
   --bg: #0b1829; --surface: #12263f; --surface-2: #1a3354;
   --fg: #eaf2ff; --muted: #9fb3d1;
   --border: #355a8a; --shadow-c: #040b16; --line: rgba(159, 179, 209, 0.2);
@@ -24,7 +24,7 @@
   --sky-far: #112642; --sky-mid: #17355b; --sky-near: #23635f; --ground: #0a1628;
   --dino-fill: #ffffff; --dino-line: #040b16; --dino-eye: #0b1829; --cactus: #5fd0b0;
 }
-:root[data-palette="retro"] {
+[data-palette="retro"] {
   --bg: #f7f7f7; --surface: #ffffff; --surface-2: #ececec;
   --fg: #3d3d3d; --muted: #6b6b6b;
   --border: #535353; --shadow-c: #535353; --line: rgba(83, 83, 83, 0.2);

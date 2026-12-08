@@ -19,6 +19,9 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
       {can(actor, "member.manage", { eventId: event.id }) && (
         <Link href={`/panel/etkinlik/${event.slug}/uyeler`} className="px-btn mt-6 inline-flex px-4 py-2">Üyeler ve roller</Link>
       )}
+      {can(actor, "event.manage", { eventId: event.id }) && (
+        <Link href={`/panel/etkinlik/${event.slug}/ayarlar`} className="px-btn mt-6 ml-3 inline-flex px-4 py-2">Etkinlik ayarları</Link>
+      )}
       <p className="px-card mt-8 p-6 text-muted">Bu etkinliğin modülleri sonraki fazlarda burada görünecek.</p>
     </main>
   );

@@ -1,4 +1,132 @@
+import { db, isUniqueViolation } from "@/lib/db";
+import { systemClock, type Clock } from "@/lib/clock";
+import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { can, type Actor } from "../identity/authorization";
+import { countMembers } from "../identity/service";
 import * as repo from "./repo";
+import { isSettingKey, SETTINGS, type SettingKey } from "./settings-catalog";
+import { createEventSchema, eventInfoSchema, themeSchema } from "./validation";
 
 export const getEventBySlug = (slug: string) => repo.findBySlug(slug);
 export const getEventsByIds = (ids: string[]) => repo.findByIds(ids);
+
+const firstIssue = (e: { issues: Array<{ message: string }> }) => validationError(e.issues[0]!.message);
+
+// ---------------------------------------------------------------- etkinlik
+export async function listEventsForAdmin(actor: Actor) {
+  if (!can(actor, "event.create")) throw forbidden();
+  return repo.listAll();
+}
+
+export async function createEvent(actor: Actor, input: unknown) {
+  if (!can(actor, "event.create")) throw forbidden();
+  const p = createEventSchema.safeParse(input);
+  if (!p.success) throw firstIssue(p.error);
+  try {
+    return await db().transaction(async (tx) => {
+      const e = await repo.insert(p.data, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "event.create", resourceType: "event", resourceId: e.id, eventId: e.id, metadata: { slug: e.slug } }, tx);
+      return e;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu adresle bir etkinlik zaten var.");
+    throw e;
+  }
+}
+
+/** Yönetici (organizatör/yönetici) her durumda; herkes yalnızca yayındaki/arşivdeki etkinliği görür. Taslak = 404. */
+export async function getViewableEvent(actor: Actor | null, slug: string) {
+  const e = await repo.findBySlug(slug);
+  if (!e) return null;
+  if (e.status !== "draft") return e;
+  return can(actor, "event.manage", { eventId: e.id }) ? e : null;
+}
+
+export async function getEventForManager(actor: Actor, slug: string) {
+  const e = await repo.findBySlug(slug);
+  if (!e || !can(actor, "event.manage", { eventId: e.id })) throw notFound();
+  return e;
+}
+
+export async function updateEvent(actor: Actor, eventId: string, input: unknown) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  const p = eventInfoSchema.safeParse(input);
+  if (!p.success) throw firstIssue(p.error);
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.update(eventId, p.data, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "event.update", resourceType: "event", resourceId: eventId, eventId, metadata: { status: p.data.status } }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
+// ---------------------------------------------------------------- ayarlar (kontenjan, eşik, … — kodda sabit değer yok)
+export type SettingView = { key: SettingKey; group: string; label: string; value: number; isDefault: boolean };
+
+export async function getSettings(actor: Actor, eventId: string): Promise<SettingView[]> {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  const stored = new Map((await repo.listSettings(eventId)).map((r) => [r.key, r.value]));
+  return (Object.keys(SETTINGS) as SettingKey[]).map((key) => {
+    const def = SETTINGS[key];
+    const parsed = stored.has(key) ? def.schema.safeParse(stored.get(key)) : null;
+    return { key, group: def.group, label: def.label, value: parsed?.success ? parsed.data : def.default, isDefault: !parsed?.success };
+  });
+}
+
+/** Diğer modüllerin (başvuru, seçim, yoklama…) okuma noktası. Kayıt yoksa/bozuksa katalog varsayılanı. */
+export async function getSetting<K extends SettingKey>(eventId: string, key: K): Promise<number> {
+  const row = await repo.getSetting(eventId, key);
+  const parsed = row ? SETTINGS[key].schema.safeParse(row.value) : null;
+  return parsed?.success ? parsed.data : SETTINGS[key].default;
+}
+
+export async function updateSettings(actor: Actor, eventId: string, values: Record<string, unknown>) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  const clean: Array<[SettingKey, number]> = [];
+  for (const [key, raw] of Object.entries(values)) {
+    if (!isSettingKey(key)) throw validationError("Bilinmeyen ayar.");
+    const p = SETTINGS[key].schema.safeParse(raw);
+    if (!p.success) throw validationError(`${SETTINGS[key].label}: geçerli bir değer girin.`);
+    clean.push([key, p.data]);
+  }
+  await db().transaction(async (tx) => {
+    for (const [key, value] of clean) await repo.upsertSetting({ eventId, key, value, updatedBy: actor.userId }, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "event.settings_update", resourceType: "event", resourceId: eventId, eventId, metadata: Object.fromEntries(clean) }, tx);
+  });
+}
+
+// ---------------------------------------------------------------- tema
+export const DEFAULT_THEME = { palette: "poster", font: "pixel", homeLayout: "classic", heroTitle: null, logoUrl: null, coverUrl: null } as const;
+
+export async function getTheme(eventId: string) {
+  const t = await repo.getTheme(eventId);
+  return t ? { palette: t.palette, font: t.font, homeLayout: t.homeLayout, heroTitle: t.heroTitle, logoUrl: t.logoUrl, coverUrl: t.coverUrl } : { ...DEFAULT_THEME };
+}
+
+export async function updateTheme(actor: Actor, eventId: string, input: unknown) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  const p = themeSchema.safeParse(input);
+  if (!p.success) throw firstIssue(p.error);
+  await db().transaction(async (tx) => {
+    await repo.upsertTheme(eventId, p.data, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "event.theme_update", resourceType: "event", resourceId: eventId, eventId, metadata: { palette: p.data.palette, font: p.data.font } }, tx);
+  });
+}
+
+// ---------------------------------------------------------------- ana sayfa verisi (herkese açık; taslak asla dönmez)
+export async function getLandingData(clock: Clock = systemClock) {
+  const now = clock.now();
+  const pub = await repo.listPublic();
+  const published = pub.filter((e) => e.status === "published");
+  const upcoming = published.filter((e) => e.startsAt && e.startsAt >= now).sort((a, b) => a.startsAt!.getTime() - b.startsAt!.getTime());
+  const next = upcoming[0] ?? published[0] ?? null; // gelecek yoksa en son yayın
+  const ids = pub.map((e) => e.id);
+  const [participants, instructors] = await Promise.all([countMembers("participant", ids), countMembers("instructor", ids)]);
+  return {
+    next,
+    archive: pub.filter((e) => e.status === "archived"),
+    stats: { events: pub.length, participants, instructors },
+  };
+}

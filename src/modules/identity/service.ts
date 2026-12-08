@@ -217,3 +217,5 @@ export async function assignMemberByEmail(actor: Actor, input: { email: string; 
   if (!user) throw notFound("Bu e-posta ile kayıtlı kullanıcı yok. Önce yönetici hesabı açmalı.");
   return assignMember(actor, { userId: user.id, eventId: input.eventId, role: input.role });
 }
+
+export const countMembers = (role: Role, eventIds: string[]) => repo.countDistinctMembers(role, eventIds);

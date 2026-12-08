@@ -10,9 +10,21 @@ import type { Role } from "@/modules/identity/authorization";
 const PASSWORD = process.env.SEED_PASSWORD ?? (process.env.NODE_ENV === "production" ? "" : "Demo-Parola-2027!");
 if (!PASSWORD) throw new Error("Üretimde SEED_PASSWORD zorunlu (varsayılan parola yalnızca geliştirme içindir).");
 
+const TR = (s: string) => new Date(`${s}+03:00`); // sentetik tarihler İstanbul saatiyle
 const EVENTS = [
-  { slug: "game-jam-2027", name: "BAUNTEK Game Jam II", year: 2027, status: "published" as const },
-  { slug: "game-jam-2026", name: "BAUNTEK Game Jam I", year: 2026, status: "archived" as const },
+  {
+    slug: "game-jam-2027", name: "BAUNTEK", year: 2027, status: "published" as const,
+    kind: "Oyun Geliştirme Kampı + Game Jam II",
+    tagline: "Kendi oyununu geliştirmek isteyen tüm BAÜN öğrencileri başvurabilir.",
+    description: "Eğitim kampı ve ardından 48 saatlik Game Jam. (Sentetik örnek metin.)",
+    rules: "Takımlar 2–5 kişidir. Tema, yarışma başlangıcında açıklanır. (Sentetik örnek metin.)",
+    applicationDeadline: TR("2027-11-24T23:59:00"), startsAt: TR("2027-12-20T10:00:00"), endsAt: TR("2027-12-22T18:00:00"),
+  },
+  {
+    slug: "game-jam-2026", name: "BAUNTEK Game Jam I", year: 2026, status: "archived" as const,
+    kind: "Game Jam", tagline: "İlk BAUNTEK Game Jam.",
+    applicationDeadline: TR("2026-03-01T23:59:00"), startsAt: TR("2026-03-14T10:00:00"), endsAt: TR("2026-03-16T18:00:00"),
+  },
 ];
 
 const PEOPLE: { email: string; fullName: string; admin?: boolean; roles: [string, Role][] }[] = [
@@ -27,7 +39,7 @@ const PEOPLE: { email: string; fullName: string; admin?: boolean; roles: [string
 async function main() {
   const eventId = new Map<string, string>();
   for (const e of EVENTS) {
-    await db().insert(events).values(e).onConflictDoNothing();
+    await db().insert(events).values(e).onConflictDoUpdate({ target: events.slug, set: e }); // idempotent: tarihler güncel kalır
     eventId.set(e.slug, (await db().select().from(events).where(eq(events.slug, e.slug)))[0]!.id);
   }
 

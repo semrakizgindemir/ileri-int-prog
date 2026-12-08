@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 2 / dilim 1 (etkinlik, tema, ayarlar)
+- Yapıldı: `events` genişletildi (tarihler, kurallar, DB CHECK'leri), `event_settings` + katalog, `event_themes`, yönetim sayfaları (`/panel/yonetim/etkinlikler`, `/panel/etkinlik/[slug]/ayarlar`), herkese açık `/etkinlik/[slug]`, ana sayfa DB'den. 66 birim/entegrasyon + 15 e2e test.
+- Karar/ders: React 19 `<form action>` hata sonrası formu sıfırlıyor → `useKeepForm` ile `onSubmit` gönderimi. Palet seçicileri `:root[...]` değil `[data-palette]` olmalı (alt ağaç teması için). Yerel e2e koşularında hız sınırı sayaçları birikiyor → e2e `globalSetup` sıfırlıyor.
+- Sırada: dilim 2 — aşamalar, sponsor, eğitmen, SSS (vitrin içeriği); sonra Faz 3 (PDF'i yeniden ekle: transkript PDF okuma + GitHub skorlama, bkz. KRITIK-NOTLAR).
+
 ## 2026-12-08 — Faz 1 bitti
 - Yapıldı: kimlik/oturum, aktivasyon ve parola sıfırlama, e-posta kuyruğu (outbox + cron), hesap sayfası, kullanıcı yönetimi, etkinlik üyeleri/roller, denetim kaydı. 56 birim/entegrasyon + 11 e2e test; kabul 05 ve 07 ✅.
 - Kararlar: kendi ince oturum katmanı (Auth.js değil); öğrenci doğrulama = BAÜN e-postası + transkript; jeton ham haliyle DB'de tutulmaz; yetkisiz erişim 404.

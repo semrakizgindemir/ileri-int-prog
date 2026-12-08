@@ -6,7 +6,7 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | # | Gereksinim | Modül | Faz | Durum |
 |---|---|---|---|---|
 | 01 | Kullanıcı ve yetki yönetimi | identity | 1 | 🟡 hesap açma/pasifleştirme, çoklu rol, etkinlik bazlı yetki tamam; roller etkinlik ekranlarına bağlandıkça ✅ |
-| 02 | Etkinlik ve görsel tema | events | 2 | ⬜ |
+| 02 | Etkinlik ve görsel tema | events | 2 | 🟡 etkinlik CRUD, durum, tarihler, etkinlik başına tema, herkese açık sayfa tamam; aşamalar/sponsor/eğitmen/SSS sırada |
 | 03 | Başvuru formu ve doğrulama | applications, files | 3 | ⬜ |
 | 04 | Aday değerlendirme ve seçim | selection | 3 | ⬜ |
 | 05 | Kabul ve katılım onayı | admissions, notifications (outbox) | 3 | ⬜ |
@@ -24,7 +24,7 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | 17 | Sponsor, kaynak ve bütçe | budget | 7 | ⬜ |
 | 18 | Etkinlik arşivi | archive | 8 | ⬜ |
 | 19 | Yönetim paneli ve istatistikler | reports | 8 | ⬜ |
-| 20 | Yapılandırma ilkesi | events (settings), çapraz | 2+ | ⬜ |
+| 20 | Yapılandırma ilkesi | events (settings), çapraz | 2+ | 🟡 ayar kataloğu + yönetim ekranı + landing DB'den; ücret/kriter/ağırlık ayarları ilgili fazlarda eklenir |
 | 21 | Yazılım mimarisi ve veritabanı | tüm modüller, lib | 0+ | 🟡 iskelet |
 | 22 | Kimlik doğrulama ve yetkilendirme | identity | 1 | 🟡 giriş, oturum, tek kullanımlık jeton, hız sınırı, `can()` tamam; yeni modüllerde `can()` genişler |
 | 23 | Web ve API güvenliği | identity, audit, lib, çapraz | 1+, 9 | 🟡 başlıklar, CSRF (Origin+SameSite), denetim kaydı, IDOR→404 tamam; nonce'lu CSP, tehdit analizi Faz 9 |

@@ -36,7 +36,7 @@ test("katılımcı girer, kendi etkinliklerini görür, çerez HttpOnly, çıkı
   await login(page, "katilimci@demo.example");
   await expect(page).toHaveURL(/\/panel$/);
   await expect(page.getByRole("heading", { name: /Merhaba, Kaan/ })).toBeVisible();
-  await expect(page.getByText("BAUNTEK Game Jam II")).toBeVisible();
+  await expect(page.locator('a[href="/panel/etkinlik/game-jam-2027"]')).toBeVisible();
 
   const cookie = (await context.cookies()).find((c) => c.name === "session");
   expect(cookie?.httpOnly).toBe(true);
@@ -60,7 +60,7 @@ test("kabul 07: etkinlikte rolü olan kullanıcı paneline girer", async ({ page
   await loginOk(page, "katilimci@demo.example");
   const ok = await page.goto("/panel/etkinlik/game-jam-2027");
   expect(ok?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "BAUNTEK Game Jam II" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "BAUNTEK", exact: true })).toBeVisible();
 });
 
 test("açık yönlendirme (open redirect) engellenir", async ({ page }) => {
