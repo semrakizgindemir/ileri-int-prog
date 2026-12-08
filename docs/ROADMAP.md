@@ -20,7 +20,7 @@ Puanlama: Fonksiyonel 30 · Mimari 15 · Güvenlik 20 · UI/UX 10 · Test 10 · 
 | Yerel altyapı | docker-compose: Postgres + Mailpit | E-posta akışları test edilebilir |
 
 Kararlar:
-- **Kimlik doğrulama:** Auth.js'in parola girişi veritabanı oturumu/iptali sunmadığı için kendi ince oturum katmanımız (argon2, DB'de hash'li oturum jetonu, tek kullanımlık süreli jetonlar, hız sınırı). *Henüz onaylanmadı, konuşuluyor.*
+- **Kimlik doğrulama:** Auth.js'in parola girişi veritabanı oturumu/iptali sunmadığı için kendi ince oturum katmanımız (argon2, DB'de hash'li oturum jetonu, tek kullanımlık süreli jetonlar, hız sınırı). *Onaylandı.* Parçalar: argon2 parola özeti, DB'de yalnızca hash'i tutulan rastgele oturum jetonu, tek kullanımlık süreli sıfırlama/aktivasyon jetonları, giriş hız sınırı.
 - **Öğrenci doğrulama:** OBS yok; BAÜN e-posta doğrulaması + transkript incelemesi. *Onaylandı.*
 - **Barındırma:** VPS yoksa Vercel + Neon (Postgres) + Vercel Blob/R2 (dosya) + Resend (e-posta) + Vercel Cron. Sunucu diskine yazmayız; HTML5 oyunları ikinci bir origin'den sunulur. VPS alınırsa docker-compose ile taşınabilir kalır.
 - **Tasarım:** "Dino Run" (bkz. `DESIGN.md`).
@@ -30,9 +30,9 @@ Kararlar:
 ## Faz 0 — Temel (1. hafta) ✅ kısmen
 - [x] Repo iskeleti, TypeScript, lint, test altyapısı, docker-compose, `.env.example`, `.gitignore`
 - [x] Tasarım dili ("Dino Run") ve animasyonlu landing prototipi
-- [ ] Yerel Postgres ayağa kaldırma, `db/` bağlantı katmanı, ilk migrasyon
-- [ ] Merkezi hata yönetimi, `env` doğrulaması (Zod), loglama (PII yok)
-- [ ] CI (lint + typecheck + test) — GitHub Actions
+- [x] Yerel Postgres + `lib/db.ts` bağlantısı doğrulandı (ilk migrasyon Faz 1 şemasıyla gelir)
+- [x] Merkezi hata yönetimi (`lib/errors.ts`), `env` doğrulaması (`lib/env.ts`); [ ] loglama (PII yok) Faz 1'de
+- [x] CI (typecheck + lint + test + build) — `.github/workflows/ci.yml`
 - [x] Klasör düzeni: `src/modules/<alan>/{schema,repo,service,actions}` — bkz. `ARCHITECTURE.md`
 - [x] Proje skill'leri (`.claude/skills/`) ve `CLAUDE.md`
 

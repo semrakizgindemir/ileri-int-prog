@@ -39,5 +39,5 @@ Teslim: canlı URL, GitHub URL, teknik belgeler, test ve güvenlik raporları. E
 
 ## Varsayımlar ve kararlar
 - OBS entegrasyonu yok: öğrenci durumu = BAÜN e-posta doğrulaması + transkript incelemesi.
-- Kimlik doğrulama: kendi ince oturum katmanımız (öneri; kullanıcı onayı bekliyor).
+- Kimlik doğrulama: kendi ince oturum katmanımız (argon2, hash'li oturum jetonu, tek kullanımlık jetonlar, hız sınırı) — onaylandı.
 - Tüm yapılandırılabilir değerler yönetim panelinden (PDF 20).
