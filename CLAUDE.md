@@ -4,6 +4,7 @@ Balıkesir Üniversitesi kamp + Game Jam yönetim sistemi; İleri İnternet Prog
 
 ## Önce oku
 `docs/ROADMAP.md` (faz sırası) · `docs/REQUIREMENTS.md` (PDF maddesi → modül) · `docs/TESTS.md` (24 kabul testi) · `docs/ARCHITECTURE.md` (klasörler, katman kuralı) · `docs/DESIGN.md`.
+Kalan işlerin dilim dilim ayrıntılı planı: `docs/PLAN/README.md` (önce `00-GENEL.md`).
 **Her oturumun başında** `docs/KRITIK-NOTLAR.md` (atlanmayacaklar: transkript PDF okuma, GitHub skorlama, borçlar, açık kararlar) ve `docs/JOURNAL.md` (son durum) okunur. **Her oturumun/dilimin sonunda** JOURNAL.md'ye girdi eklenir, bitenler KRITIK-NOTLAR'da işaretlenir. Veri modeli: `docs/ER.md`; savunma: `docs/DEFENSE.md`.
 
 ## Teknoloji
