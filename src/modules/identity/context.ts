@@ -14,7 +14,8 @@ export async function setSessionCookie(token: string, expiresAt: Date) {
   (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: PROD, sameSite: "lax", path: "/", expires: expiresAt });
 }
 export async function clearSessionCookie() {
-  (await cookies()).delete(SESSION_COOKIE);
+  // delete() Secure eklemez; tarayıcı __Host- çerezi için Secure'suz Set-Cookie'yi yok sayar. Aynı niteliklerle süresi sıfırlanır.
+  (await cookies()).set(SESSION_COOKIE, "", { httpOnly: true, secure: PROD, sameSite: "lax", path: "/", maxAge: 0 });
 }
 export async function getSessionToken() {
   return (await cookies()).get(SESSION_COOKIE)?.value;
