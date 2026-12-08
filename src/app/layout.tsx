@@ -17,7 +17,7 @@ const init = `try{var d=document.documentElement,p=localStorage.getItem("palette
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" data-palette="poster" suppressHydrationWarning>
+    <html lang="tr" data-palette="poster" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: init }} />
       </head>

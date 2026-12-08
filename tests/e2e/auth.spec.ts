@@ -1,0 +1,72 @@
+import { expect, test } from "@playwright/test";
+
+// Ön koşul: `npm run db:migrate && npm run db:seed` (sentetik demo hesapları).
+const PASSWORD = "Demo-Parola-2027!";
+
+async function login(page: import("@playwright/test").Page, email: string, password = PASSWORD) {
+  await page.goto("/giris");
+  await page.getByLabel("E-posta").fill(email);
+  await page.getByLabel("Parola").fill(password);
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+}
+
+/** Başarılı girişin tamamlanmasını (çerez + yönlendirme) bekler. */
+async function loginOk(page: import("@playwright/test").Page, email: string) {
+  await login(page, email);
+  await page.waitForURL(/\/panel$/);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("intro", "1")); // açılış animasyonunu atla
+});
+
+test("oturumsuz kullanıcı panelden girişe yönlendirilir", async ({ page }) => {
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/giris/);
+});
+
+test("yanlış parola genel hata gösterir, hesap varlığı sızmaz", async ({ page }) => {
+  await login(page, "katilimci@demo.example", "yanlis-parola-1");
+  await expect(page.locator("form [role=alert]")).toHaveText("E-posta veya parola hatalı.");
+  await login(page, "yok@demo.example", "yanlis-parola-1");
+  await expect(page.locator("form [role=alert]")).toHaveText("E-posta veya parola hatalı.");
+});
+
+test("katılımcı girer, kendi etkinliklerini görür, çerez HttpOnly, çıkış oturumu kapatır", async ({ page, context }) => {
+  await login(page, "katilimci@demo.example");
+  await expect(page).toHaveURL(/\/panel$/);
+  await expect(page.getByRole("heading", { name: /Merhaba, Kaan/ })).toBeVisible();
+  await expect(page.getByText("BAUNTEK Game Jam II")).toBeVisible();
+
+  const cookie = (await context.cookies()).find((c) => c.name === "session");
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe("Lax");
+
+  await page.getByRole("button", { name: "Çıkış" }).click();
+  await expect(page).toHaveURL(/\/giris/);
+  await page.goto("/panel");
+  await expect(page).toHaveURL(/\/giris/); // eski oturum çerezi artık geçersiz
+});
+
+test("kabul 07: rolü olmayan kullanıcı etkinlik paneline giremez; var olmayan etkinlikten ayırt edilemez (404)", async ({ page }) => {
+  await loginOk(page, "yabanci@demo.example");
+  const forbidden = await page.goto("/panel/etkinlik/game-jam-2027");
+  const missing = await page.goto("/panel/etkinlik/yok-boyle-bir-etkinlik");
+  expect(forbidden?.status()).toBe(404);
+  expect(missing?.status()).toBe(404); // aynı yanıt: etkinliğin varlığı sızmaz
+});
+
+test("kabul 07: etkinlikte rolü olan kullanıcı paneline girer", async ({ page }) => {
+  await loginOk(page, "katilimci@demo.example");
+  const ok = await page.goto("/panel/etkinlik/game-jam-2027");
+  expect(ok?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "BAUNTEK Game Jam II" })).toBeVisible();
+});
+
+test("açık yönlendirme (open redirect) engellenir", async ({ page }) => {
+  await page.goto("/giris?next=//evil.example");
+  await page.getByLabel("E-posta").fill("katilimci@demo.example");
+  await page.getByLabel("Parola").fill(PASSWORD);
+  await page.getByRole("button", { name: "Giriş yap" }).click();
+  await expect(page).toHaveURL(/localhost:3000\/panel$/);
+});

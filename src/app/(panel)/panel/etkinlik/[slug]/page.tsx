@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+import { getEventBySlug } from "@/modules/events/service";
+import { requireCan } from "@/modules/identity/context";
+
+export default async function EventPanelPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const event = await getEventBySlug(slug);
+  if (!event) notFound();
+  // Etkinlikte rolü olmayan herkes için 404: etkinliğin varlığı bile sızdırılmaz (kabul 07).
+  await requireCan("event.panel.access", { eventId: event.id });
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-10">
+      <a href="/panel" className="text-sm font-medium underline underline-offset-4">← Panel</a>
+      <h1 className="mt-4 font-pixel text-4xl font-bold">{event.name}</h1>
+      <p className="mt-2 font-mono text-sm text-muted">{event.year} · {event.status}</p>
+      <p className="px-card mt-8 p-6 text-muted">Bu etkinliğin modülleri sonraki fazlarda burada görünecek.</p>
+    </main>
+  );
+}
