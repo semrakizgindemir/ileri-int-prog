@@ -9,7 +9,15 @@ export type Action =
   | "event.panel.access" // etkinliğin iç paneline girme — etkinlikte rolü olan
   | "event.manage"       // etkinlik ayarları
   | "member.manage"      // etkinliğe kişi/rol atama
-  | "application.review"; // başvuruları, transkriptleri inceleme/değerlendirme
+  | "application.review" // başvuruları, transkriptleri inceleme/değerlendirme
+  | "training.manage"    // eğitim takvimi ve eğitmen atama
+  | "training.teach"     // materyal paylaşımı ve soru-cevap yanıtlama
+  | "attendance.manage"  // manuel yoklama, QR üretme, devam raporu
+  | "attendance.checkin" // QR ile kendi yoklamasını verme
+  | "payroll.manage"     // tarife, hakediş onayı, düzeltme, ödeme
+  | "payroll.view_own"   // yalnızca kendi hakedişini görme
+  | "creative.submit"    // kendi yaratıcı girdisini gönderme/düzenleme
+  | "creative.manage";   // eksik yaratıcı girdi takibi
 
 export type Actor = {
   userId: string;
@@ -21,11 +29,14 @@ export type Resource = { eventId?: string; ownerUserId?: string };
 
 // Rol → etkinlik kapsamlı yetkiler. Yeni modüller kendi eylemlerini buraya ekler.
 const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
-  organizer: new Set<Action>(["event.panel.access", "event.manage", "member.manage", "application.review"]),
-  instructor: new Set<Action>(["event.panel.access"]),
-  assistant_instructor: new Set<Action>(["event.panel.access"]),
+  organizer: new Set<Action>([
+    "event.panel.access", "event.manage", "member.manage", "application.review",
+    "training.manage", "training.teach", "attendance.manage", "payroll.manage", "payroll.view_own", "creative.manage",
+  ]),
+  instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own"]),
+  assistant_instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own"]),
   jury: new Set<Action>(["event.panel.access"]),
-  participant: new Set<Action>(["event.panel.access"]),
+  participant: new Set<Action>(["event.panel.access", "attendance.checkin", "creative.submit"]),
   applicant: new Set<Action>([]),
 };
 

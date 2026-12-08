@@ -28,6 +28,16 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
           <Link href={`/panel/etkinlik/${event.slug}/kabul`} className="px-btn mt-6 ml-3 inline-flex px-4 py-2">Kabul ve davetler</Link>
         </>
       )}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href={`/panel/etkinlik/${event.slug}/egitim`} className="px-btn bg-surface px-4 py-2 text-sm">Eğitim kampı</Link>
+        <Link href={`/panel/etkinlik/${event.slug}/yoklama`} className="px-btn bg-surface px-4 py-2 text-sm">Yoklama</Link>
+        {can(actor, "payroll.view_own", { eventId: event.id }) && (
+          <Link href={`/panel/etkinlik/${event.slug}/ucretler`} className="px-btn bg-surface px-4 py-2 text-sm">Ücretler / hakediş</Link>
+        )}
+        {(can(actor, "creative.submit", { eventId: event.id }) || can(actor, "creative.manage", { eventId: event.id })) && (
+          <Link href={`/panel/etkinlik/${event.slug}/yaratici`} className="px-btn bg-surface px-4 py-2 text-sm">Yaratıcı girdiler</Link>
+        )}
+      </div>
       <p className="px-card mt-8 p-6 text-muted">Bu etkinliğin modülleri sonraki fazlarda burada görünecek.</p>
     </main>
   );

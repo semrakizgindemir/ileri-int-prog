@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 4 (`training`, `attendance`, `payroll`, `creative`) — Faz 4 bitti
+- Yapıldı: `0009_faz4_camp.sql` (11 yeni tablo). Eğitim takvimi + çoklu eğitmen + materyal + S&C + değerlendirme; HMAC-SHA256 imzalı kısa ömürlü QR yoklama + manuel yoklama geçmişi + devam oranı; eğitmen tarife/hakediş + onay kilidi + append-only `payroll_adjustments` + denetim + kişi bazlı gizlilik; yapılandırılabilir yaratıcı girdiler (takım kurulana dek gizli).
+- Testler: 142 birim/entegrasyon testi geçiyor; kabul 08, 09, 16, 17, 18 ✅ (toplam 14/24 kabul testi geçti).
+- Sırada: Faz 5 — Takım oluşturma (`teams`), Game Jam süreci (`jam`), oyun teslim & izole HTML5 yayın (`submissions`) — kabul 10–13, 23.
+
 ## 2026-12-08 — Faz 3 / dilim 3.2b, 3.3, 3.4 — Faz 3 bitti
 - Yapıldı (3.2b): dinamik zorunlu başvuru alanları (`application.require_*`), fakülte/bölüm yönetim paneli (`/panel/yonetim/fakulteler`, `catalog.manage`), yetim transkript temizliği + `/api/cron/cleanup`.
 - Yapıldı (3.3 `selection`): `selection_criteria`, `application_evaluations` (bağımsız organizatör puanları + özel notlar), `github_snapshots` (zaman aşımı + yeniden deneme + kesintide hata kaydı), `selection_decisions` (gerekçeli manuel seçim DB CHECK), 2.–3. sınıf ve önceki ret önceliği, otomatik asil/yedek atama, CSV formül-enjeksiyon korumalı dışa aktarma, inceleme ekranları (`/panel/etkinlik/[slug]/basvurular`).

@@ -13,17 +13,17 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 05 | Geçici kimlik bilgisi yeniden kullanılamaz | identity | ✅ | `tests/integration/identity.test.ts` (kabul 05; paralel tüketim dahil) |
 | 06 | Başkasının transkriptine erişim engellenir | files, identity | ✅ | `tests/integration/files.test.ts` (servis), `tests/e2e/applications.spec.ts` (HTTP: sahip/organizatör 200, yabancı/oturumsuz 404, başlıklar) |
 | 07 | Yetkisiz etkinliğe erişim engellenir | identity | ✅ | `tests/integration/identity.test.ts`, `tests/e2e/auth.spec.ts` (404, var olmayandan ayırt edilemez) |
-| 08 | Süresi dolmuş QR ile yoklama reddedilir | attendance | ⬜ | |
-| 09 | Mükerrer yoklama reddedilir | attendance | ⬜ | |
+| 08 | Süresi dolmuş QR ile yoklama reddedilir | attendance | ✅ | `tests/integration/camp.test.ts` (kabul 08; imzalı kısa ömürlü QR + süre aşımı & tahrifat reddi) |
+| 09 | Mükerrer yoklama reddedilir | attendance | ✅ | `tests/integration/camp.test.ts` (kabul 09; eş zamanlı QR taraması + DB UNIQUE) |
 | 10 | Yetersiz tasarımcıyla tutarsız takım üretilmez | teams | ⬜ | |
 | 11 | Yarışma teması erken okunamaz | jam | ⬜ | |
 | 12 | Ayrılan üyenin yetkileri güncellenir | teams, identity | ⬜ | |
 | 13 | Süre sonrası teslim engellenir | submissions | ⬜ | |
 | 14 | Başka jürinin puanı değiştirilemez | judging | ⬜ | |
 | 15 | Hatalı ağırlıklar reddedilir | judging | ⬜ | |
-| 16 | Onaylı hakediş korunur | payroll | ⬜ | |
-| 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ⬜ | |
-| 18 | Başka kişinin ücreti okunamaz | payroll | ⬜ | |
+| 16 | Onaylı hakediş korunur | payroll | ✅ | `tests/integration/camp.test.ts` (kabul 16; onaylı kayıt doğrudan güncellenemez) |
+| 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ✅ | `tests/integration/camp.test.ts` (kabul 17; `payroll_adjustments` + `audit_log`) |
+| 18 | Başka kişinin ücreti okunamaz | payroll | ✅ | `tests/integration/camp.test.ts` (kabul 18; eğitmen yalnız kendi hakedişini okur, başkasınınki 404) |
 | 19 | Zararlı/izinsiz dosya reddedilir | files | ✅ | `inspect.test.ts`, `files.test.ts`, `applications.spec.ts` (HTTP: exe, PDF-JS, çift uzantı, 11 MB, CSRF, oturumsuz) |
 | 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ✅ | `tests/integration/selection.test.ts` (kabul 21; hata kaydı + yeniden deneme + ana akış düşmez) |

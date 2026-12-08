@@ -62,12 +62,12 @@ Kararlar:
 - [x] Kabul: onay/ret + otomatik katılımcı rolü, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + `pg_advisory_xact_lock`), e-posta kuyruğu + yeniden deneme
 - [x] **Testler:** kabul 01–04, 06, 19, 21 ✅
 
-## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan)
-- [ ] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme
-- [ ] Yoklama: manuel + süreli QR (imzalı, kısa ömürlü), mükerrer engeli, geç/mazeretli, devam oranı, uyarılar
-- [ ] Ücret: kişi/eğitim bazlı tarife, planlanan–gerçekleşen süre, organizatör onayı, otomatik hakediş, ödeme durumları, **onaylı hakedişlerin korunması + düzeltme kaydı**, eğitmen yalnız kendi hakedişini görür
-- [ ] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
-- [ ] **Testler:** kabul 08–09, 16–18
+## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan) ✅
+- [x] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme
+- [x] Yoklama: manuel + süreli QR (imzalı, kısa ömürlü), mükerrer engeli, geç/mazeretli, devam oranı, uyarılar
+- [x] Ücret: kişi/eğitim bazlı tarife, planlanan–gerçekleşen süre, organizatör onayı, otomatik hakediş, ödeme durumları, **onaylı hakedişlerin korunması + düzeltme kaydı**, eğitmen yalnız kendi hakedişini görür
+- [x] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
+- [x] **Testler:** kabul 08–09, 16–18 ✅
 
 ## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan)
 - [ ] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)

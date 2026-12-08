@@ -28,6 +28,11 @@ export const SETTINGS = {
   "application.require_technologies": { group: "Başvuru alanları", label: "Teknoloji ve araçlar", schema: int(0, 1), default: 0, options: REQUIRE_OPTS },
   "application.require_motivation": { group: "Başvuru alanları", label: "Katılım motivasyonu", schema: int(0, 1), default: 0, options: REQUIRE_OPTS },
   "attendance.min_rate": { group: "Yoklama", label: "Asgari devam oranı (%)", schema: int(0, 100), default: 70 },
+  "attendance.qr_ttl_seconds": { group: "Yoklama", label: "QR yoklama geçerlilik süresi (sn)", schema: int(30, 900), default: 120 },
+  "payroll.default_hourly_rate": { group: "Ücret", label: "Varsayılan eğitmen saatlik ücreti (TL)", schema: int(0, 50000), default: 500 },
+  "payroll.assistant_hourly_rate": { group: "Ücret", label: "Varsayılan yardımcı eğitmen saatlik ücreti (TL)", schema: int(0, 50000), default: 300 },
+  "creative.concept_count": { group: "Yaratıcı girdiler", label: "Kavram sayısı", schema: int(1, 5), default: 2 },
+  "creative.color_count": { group: "Yaratıcı girdiler", label: "Renk sayısı", schema: int(1, 5), default: 2 },
 } as const satisfies Record<string, SettingDef>;
 
 export type SettingKey = keyof typeof SETTINGS;
