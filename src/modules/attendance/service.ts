@@ -118,3 +118,23 @@ export async function getAttendanceReport(actor: Actor, eventId: string) {
 
   return { minRate, totalSessions, rows };
 }
+
+/** Katılımcının kendi devam oranı özeti (Katılımcı Portalı için). */
+export async function getMyAttendanceSummary(actor: Actor, eventId: string) {
+  if (!can(actor, "attendance.checkin", { eventId })) return null;
+  const [records, totalSessions, minRate] = await Promise.all([
+    repo.listEventRecords(eventId),
+    repo.countEventSessions(eventId),
+    getSetting(eventId, "attendance.min_rate"),
+  ]);
+  const mine = records.filter((r) => r.userId === actor.userId);
+  const calc = computeAttendanceRate({ totalSessions, statuses: mine.map((r) => r.status) });
+  return {
+    attended: calc.attended,
+    excused: calc.excused,
+    totalSessions: calc.effectiveTotal,
+    rate: calc.rate,
+    minRate,
+    belowThreshold: calc.rate !== null && calc.rate < minRate,
+  };
+}

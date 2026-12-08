@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { getEventReport } from "@/modules/reports/service";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +13,8 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("report.read", { eventId: event.id });
-  const r = await getEventReport(actor, event.id);
+  const { user, actor } = await requireCan("report.read", { eventId: event.id });
+  const [r, unreadCount] = await Promise.all([getEventReport(actor, event.id), countUnreadNotifications(actor)]);
 
   const funnelSteps = [
     ["Başvuru", r.funnel.applications],
@@ -28,8 +29,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
   const maxVal = Math.max(1, ...funnelSteps.map(([, v]) => v));
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="ozet" unreadCount={unreadCount}>
       <h1 className="font-pixel text-3xl font-bold">Özet ve raporlar</h1>
 
       <section className="px-card p-6 space-y-4">
@@ -71,6 +71,6 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
         <p className="font-mono">Programcı: {r.byCategory.programmer} · Tasarımcı: {r.byCategory.designer}</p>
         <p className="font-mono">Outbox — Gönderilen: {r.outbox.sent} · Bekleyen: {r.outbox.pending} · Hatalı: {r.outbox.failed}</p>
       </section>
-    </main>
+    </EventShell>
   );
 }

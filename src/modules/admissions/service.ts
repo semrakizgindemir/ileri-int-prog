@@ -185,6 +185,16 @@ export async function getMyOffer(actor: Actor, eventId: string) {
   return repo.findOfferByUser(eventId, actor.userId);
 }
 
+export async function listMyOffers(actor: Actor) {
+  const { admissionOffers } = await import("./schema");
+  const { events } = await import("../events/schema");
+  return db()
+    .select({ offer: admissionOffers, eventName: events.name, eventSlug: events.slug })
+    .from(admissionOffers)
+    .innerJoin(events, eq(admissionOffers.eventId, events.id))
+    .where(eq(admissionOffers.userId, actor.userId));
+}
+
 export async function getAdmissionOverview(actor: Actor, eventId: string) {
   assertManager(actor, eventId);
   const [offers, progQuota, desQuota, uninvitedAccepted, uninvitedWaitlist] = await Promise.all([

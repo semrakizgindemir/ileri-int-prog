@@ -10,6 +10,7 @@ import { createEventSchema, eventInfoSchema, themeSchema } from "./validation";
 
 export const getEventBySlug = (slug: string) => repo.findBySlug(slug);
 export const getEventsByIds = (ids: string[]) => repo.findByIds(ids);
+export const listPublishedEvents = async () => (await repo.listPublic()).filter((e) => e.status === "published");
 
 const firstIssue = (e: { issues: Array<{ message: string }> }) => validationError(e.issues[0]!.message);
 

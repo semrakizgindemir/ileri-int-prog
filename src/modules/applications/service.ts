@@ -43,6 +43,21 @@ export async function getMyApplication(actor: Actor, eventId: string) {
   return repo.findMine(eventId, actor.userId);
 }
 
+/** Adayın tüm etkinliklerdeki kendi başvuruları (Aday Portalı için). */
+export async function listMyApplications(actor: Actor) {
+  const { events } = await import("../events/schema");
+  return db()
+    .select({
+      application: applications,
+      eventName: events.name,
+      eventSlug: events.slug,
+      eventYear: events.year,
+    })
+    .from(applications)
+    .innerJoin(events, eq(applications.eventId, events.id))
+    .where(eq(applications.userId, actor.userId));
+}
+
 /**
  * Transkript yükleme (PDF 03: ≤ 10 MB). Boyut sınırı etkinlik ayarından (en çok 10 MB); içerik denetimi `files` modülünde.
  * Yükleme sayısı kötüye kullanıma karşı sınırlanır.

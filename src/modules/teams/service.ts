@@ -25,7 +25,7 @@ export async function isActiveTeamMember(userId: string, teamId: string): Promis
 }
 
 export async function getMyActiveTeam(actor: Actor, eventId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "team.access", { eventId })) throw notFound();
   const mem = await repo.findActiveMembership(eventId, actor.userId);
   if (!mem) return null;
   const team = await repo.findTeam(eventId, mem.teamId);
@@ -36,7 +36,7 @@ export async function getMyActiveTeam(actor: Actor, eventId: string) {
 }
 
 export async function listEventTeams(actor: Actor, eventId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "team.access", { eventId })) throw notFound();
   const [teamRows, activeMembers] = await Promise.all([repo.listEventTeams(eventId), repo.listActiveMembersForEvent(eventId)]);
   return teamRows.map((t) => ({
     ...t,

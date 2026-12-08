@@ -2,6 +2,13 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Rol İzolasyonlu Çalışma Alanları, Eksik UI/Formlar ve 3 Etkinlikli Demo Seed
+- Yapıldı (Rol ayrımı & kabuk): `authorization.ts` modül erişim yetkileriyle sıkılaştırıldı (`training.access`, `attendance.access`, `team.access`, `jam.access`, `submission.access`, `certificate.access`, `media.access`). Her rol (`/panel` + `EventShell` sol menüsü) yalnızca kendi iş akışına ait çalışma alanını görür; ilgisiz etkinlik sayfaları sunucuda 404 döner (jüri, eğitmen, katılımcı, aday, organizatör, sistem yöneticisi ayrımı).
+- Yapıldı (Etkileşimli formlar — 0 salt-okunur iskelet): `/egitim` (materyal, S&C yanıt, eğitmen atama/silme), `/ucretler` (ham UUID yerine üye seçicili tarife & hakediş), `/takimlar` (üye taşıma/çıkarma, takım adı, takımın yaratıcı girdileri), `/jam` (tema, süre/uzatma, görev panosu, devlog, GitHub, destek talepleri), `/oyun` (oyun bilgisi, HTML5 ZIP yükleyici, kesinleştirme, yayın onayı/reddi), `/juri` (toplam=100 canlı kriter editörü, kilit, atama, ödül/kazanan, sonuç & halk oylaması takvimi, jüri puanlama kartları) + `/oyun/[slug]` ve `/etkinlik/[slug]/sonuclar` halk oylaması.
+- Yapıldı (Faz 7 sayfaları & arşiv): `/panel/bildirimler`, `/duyurular`, `/sertifikalar`, `/medya`, `/butce` (TL→kuruş) ve `/ayarlar` kalıcı arşivleme düğmesi.
+- Yapıldı (Sentetik demo seed): `db/seed/seed.ts` 3 etkinlikli (açık başvuru `game-jam-2027`, aktif kamp+jam `game-jam-kamp-2026`, arşivli `game-jam-2026`), oynanabilir CSP-uyumlu HTML5 mini oyunlar, 12 demo hesap, sertifika/bütçe/eğitim/takım/jüri verileriyle %100 idempotent hale getirildi.
+- Doğrulandı: 24/24 kabul testi, `typecheck`, `lint`, 165/165 birim/entegrasyon testi, `next build`, 21/21 Playwright E2E testi (rol izolasyonu dahil).
+
 ## 2026-12-08 — Faz 7, Faz 8 ve Faz 9 çekirdek sertleştirme — **24/24 kabul testi ✅**
 - Yapıldı (Faz 7, `0014_faz7_8.sql`): planlı rol-bazlı duyuru ve tekil bildirim dağıtımı; 128-bit QR doğrulamalı PDF 1.4 sertifika + anlık iptal (`/sertifika/[kod]`, `/api/certificates/[id]/pdf`); albüm/beğeni/yorum/moderasyon/canlı duvar (`media`); kuruş bazlı sponsor/bütçe/void gider/envanter + `payroll` entegreli maliyet raporu (`budget`).
 - Yapıldı (Faz 8): tema sürümü sabitlenen kalıcı arşiv (`/arsiv`, `/arsiv/[slug]`, kişisel verisiz); etkinlik hunisi + SVG grafik + yıllar arası karşılaştırma + CSV rapor (`/panel/etkinlik/[slug]/ozet`).

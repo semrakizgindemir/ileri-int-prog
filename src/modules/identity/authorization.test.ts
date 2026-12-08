@@ -45,4 +45,38 @@ describe("can()", () => {
     expect(can(actor({ memberships: [{ eventId: E1, role: "organizer" }] }), "event.create")).toBe(false);
     expect(can(actor({ isSystemAdmin: true }), "event.create")).toBe(true);
   });
+
+  it("rol izolasyonu: jüri yalnızca kendi değerlendirme ve sertifika ekranına erişir", () => {
+    const j = actor({ memberships: [{ eventId: E1, role: "jury" }] });
+    expect(can(j, "event.panel.access", { eventId: E1 })).toBe(true);
+    expect(can(j, "judging.score", { eventId: E1 })).toBe(true);
+    expect(can(j, "certificate.access", { eventId: E1 })).toBe(true);
+    for (const forbiddenAction of [
+      "training.access", "attendance.access", "team.access", "jam.access", "submission.access",
+      "media.access", "creative.submit", "payroll.view_own", "budget.manage", "announcement.manage",
+      "application.review", "judging.manage",
+    ] as const) {
+      expect(can(j, forbiddenAction, { eventId: E1 }), forbiddenAction).toBe(false);
+    }
+  });
+
+  it("rol izolasyonu: eğitmen takım, oyun teslimi, jüri, yaratıcı girdi ve bütçeye erişemez", () => {
+    const inst = actor({ memberships: [{ eventId: E1, role: "instructor" }] });
+    for (const allowed of ["training.access", "training.teach", "attendance.access", "attendance.manage", "payroll.view_own", "jam.access", "jam.support", "media.access", "certificate.access"] as const) {
+      expect(can(inst, allowed, { eventId: E1 }), allowed).toBe(true);
+    }
+    for (const denied of ["team.access", "submission.access", "judging.score", "judging.manage", "creative.submit", "creative.manage", "budget.manage", "announcement.manage", "application.review", "payroll.manage"] as const) {
+      expect(can(inst, denied, { eventId: E1 }), denied).toBe(false);
+    }
+  });
+
+  it("rol izolasyonu: katılımcı jüri, hakediş, bütçe, duyuru ve başvuru yönetimine erişemez", () => {
+    const p = actor({ memberships: [{ eventId: E1, role: "participant" }] });
+    for (const allowed of ["training.access", "attendance.access", "attendance.checkin", "creative.submit", "team.access", "jam.access", "submission.access", "media.access", "certificate.access"] as const) {
+      expect(can(p, allowed, { eventId: E1 }), allowed).toBe(true);
+    }
+    for (const denied of ["judging.score", "judging.manage", "payroll.view_own", "payroll.manage", "budget.manage", "announcement.manage", "application.review", "training.manage", "attendance.manage", "team.manage"] as const) {
+      expect(can(p, denied, { eventId: E1 }), denied).toBe(false);
+    }
+  });
 });

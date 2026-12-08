@@ -183,3 +183,11 @@ export async function listEventCertificates(actor: Actor, eventId: string) {
   if (!can(actor, "certificate.manage", { eventId })) throw notFound();
   return db().select().from(certificates).where(eq(certificates.eventId, eventId)).orderBy(desc(certificates.issuedAt));
 }
+
+export async function listMyCertificates(actor: Actor, eventId?: string) {
+  return db()
+    .select()
+    .from(certificates)
+    .where(eventId ? and(eq(certificates.userId, actor.userId), eq(certificates.eventId, eventId)) : eq(certificates.userId, actor.userId))
+    .orderBy(desc(certificates.issuedAt));
+}

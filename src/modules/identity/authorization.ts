@@ -28,7 +28,14 @@ export type Action =
   | "certificate.manage" // sertifika üretme ve iptal etme
   | "media.moderate"     // medya moderasyonu ve herkese açık albüm
   | "budget.manage"      // sponsor, bütçe, gider, envanter
-  | "report.read";       // yönetim raporları ve istatistikler
+  | "report.read"        // yönetim raporları ve istatistikler
+  | "training.access"    // eğitim kampı takvim/materyal/soru-cevap erişimi
+  | "attendance.access"  // yoklama ekranı erişimi (QR üretme/manuel/tarama)
+  | "team.access"        // takım ve çalışma alanı erişimi
+  | "jam.access"         // Game Jam süreç ekranı erişimi
+  | "submission.access"  // oyun teslim ekranı erişimi
+  | "certificate.access" // sertifikalarım / sertifika yönetimi erişimi
+  | "media.access";      // medya galerisi erişimi
 
 export type Actor = {
   userId: string;
@@ -38,18 +45,46 @@ export type Actor = {
 
 export type Resource = { eventId?: string; ownerUserId?: string };
 
-// Rol → etkinlik kapsamlı yetkiler. Yeni modüller kendi eylemlerini buraya ekler.
+// Rol → etkinlik kapsamlı yetkiler. Her rol YALNIZCA kendi iş akışına ait ekranlara erişebilir.
 const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
   organizer: new Set<Action>([
     "event.panel.access", "event.manage", "member.manage", "application.review",
-    "training.manage", "training.teach", "attendance.manage", "payroll.manage", "payroll.view_own", "creative.manage",
-    "team.manage", "jam.manage", "jam.support", "submission.manage", "judging.manage",
-    "announcement.manage", "certificate.manage", "media.moderate", "budget.manage", "report.read",
+    "training.manage", "training.teach", "training.access",
+    "attendance.manage", "attendance.access",
+    "payroll.manage", "payroll.view_own",
+    "creative.manage",
+    "team.manage", "team.access",
+    "jam.manage", "jam.support", "jam.access",
+    "submission.manage", "submission.access",
+    "judging.manage",
+    "announcement.manage", "certificate.manage", "certificate.access",
+    "media.moderate", "media.access",
+    "budget.manage", "report.read",
   ]),
-  instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own", "jam.support"]),
-  assistant_instructor: new Set<Action>(["event.panel.access", "training.teach", "attendance.manage", "payroll.view_own", "jam.support"]),
-  jury: new Set<Action>(["event.panel.access", "judging.score"]),
-  participant: new Set<Action>(["event.panel.access", "attendance.checkin", "creative.submit"]),
+  instructor: new Set<Action>([
+    "event.panel.access", "training.teach", "training.access",
+    "attendance.manage", "attendance.access",
+    "payroll.view_own",
+    "jam.support", "jam.access",
+    "certificate.access", "media.access",
+  ]),
+  assistant_instructor: new Set<Action>([
+    "event.panel.access", "training.teach", "training.access",
+    "attendance.manage", "attendance.access",
+    "payroll.view_own",
+    "jam.support", "jam.access",
+    "certificate.access", "media.access",
+  ]),
+  jury: new Set<Action>([
+    "event.panel.access", "judging.score", "certificate.access",
+  ]),
+  participant: new Set<Action>([
+    "event.panel.access", "training.access",
+    "attendance.checkin", "attendance.access",
+    "creative.submit",
+    "team.access", "jam.access", "submission.access",
+    "certificate.access", "media.access",
+  ]),
   applicant: new Set<Action>([]),
 };
 

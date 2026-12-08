@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
+import { listTeamCreativeInputs } from "@/modules/creative/service";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { getMyActiveTeam, listEventTeams, listFormationRuns } from "@/modules/teams/service";
-import TeamControls from "@/modules/teams/ui/TeamControls";
+import TeamControls, { RenameTeamForm, TeamMemberAdminForms } from "@/modules/teams/ui/TeamControls";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Takımlar — BAUNTEK Game Jam" };
@@ -14,50 +16,100 @@ export default async function EventTeamsPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("event.panel.access", { eventId: event.id });
+  // Rol izolasyonu: jüri ve eğitmen takımlar sayfasına giremez (404).
+  const { user, actor } = await requireCan("team.access", { eventId: event.id });
   const isManager = can(actor, "team.manage", { eventId: event.id });
 
-  const [teams, runs, mine] = await Promise.all([
+  const [teams, runs, mine, unreadCount] = await Promise.all([
     listEventTeams(actor, event.id),
     isManager ? listFormationRuns(actor, event.id) : Promise.resolve([]),
     getMyActiveTeam(actor, event.id),
+    countUnreadNotifications(actor),
   ]);
 
+  const teamCreatives = mine ? await listTeamCreativeInputs(actor, event.id, mine.team.id) : [];
+
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
-      <h1 className="font-pixel text-3xl font-bold">Takımlar ({teams.length})</h1>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="takimlar" unreadCount={unreadCount}>
+      <h1 className="font-pixel text-3xl font-bold">{isManager ? `Takımlar (${teams.length})` : "Takımım"}</h1>
 
       {mine && (
-        <section className="px-card p-5">
-          <h2 className="text-xl font-bold">Takımım: {mine.team.name}</h2>
-          <ul className="mt-2 space-y-1 text-sm">
+        <section className="px-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold">Takımım: {mine.team.name}</h2>
+            <span className="font-mono text-xs text-muted">{mine.members.length} aktif üye</span>
+          </div>
+          <ul className="space-y-1 text-sm">
             {mine.members.map((m) => (
-              <li key={m.member.id}>{m.fullName} ({m.member.roleInTeam})</li>
+              <li key={m.member.id}>
+                <strong>{m.fullName}</strong> — <span className="font-mono text-xs text-muted">{m.member.roleInTeam}</span>
+              </li>
             ))}
           </ul>
+          <div className="border-t border-[var(--border)] pt-3">
+            <RenameTeamForm eventId={event.id} teamId={mine.team.id} currentName={mine.team.name} />
+          </div>
+
+          {teamCreatives.length > 0 && (
+            <div className="border-t border-[var(--border)] pt-4 space-y-3">
+              <h3 className="text-lg font-bold">Takımın yaratıcı girdileri ({teamCreatives.length})</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {teamCreatives.map((ci) => (
+                  <div key={ci.id} className="border border-[var(--border)] bg-surface-2 p-3 text-sm space-y-1.5">
+                    <div className="font-bold">{ci.fullName}</div>
+                    <div>Kavramlar: <strong>{ci.concepts.join(", ")}</strong></div>
+                    <div className="flex items-center gap-1.5">
+                      <span>Renkler:</span>
+                      {ci.colors.map((hex, i) => (
+                        <span key={`${ci.id}-${i}`} title={hex} className="inline-block h-4 w-4 border border-[var(--border)]" style={{ backgroundColor: hex }} />
+                      ))}
+                    </div>
+                    <p className="italic text-muted">“{ci.sentence}”</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
+      )}
+
+      {!isManager && !mine && (
+        <p className="px-card p-6 text-sm text-muted">Henüz bir takıma atanmadın. Takımlar kesinleştiğinde burada takım arkadaşların ve ortak yaratıcı girdileriniz görünecek.</p>
       )}
 
       {isManager && (
-        <section className="px-card p-6">
-          <h2 className="mb-3 text-xl font-bold">Takım oluşturma</h2>
-          <TeamControls eventId={event.id} runs={runs} />
-        </section>
+        <>
+          <section className="px-card p-6">
+            <h2 className="mb-3 text-xl font-bold">Dengeli takım oluşturma</h2>
+            <TeamControls eventId={event.id} runs={runs} />
+          </section>
+
+          {teams.length > 0 && (
+            <section className="px-card p-6">
+              <h2 className="mb-4 text-xl font-bold">Manuel üye düzenleme (gerekçeli)</h2>
+              <TeamMemberAdminForms eventId={event.id} teams={teams} />
+            </section>
+          )}
+        </>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        {teams.map((t) => (
-          <div key={t.id} className="px-card p-4 text-sm">
-            <h3 className="font-bold">{t.name} ({t.members.length})</h3>
-            <ul className="mt-2 space-y-1">
-              {t.members.map((m) => (
-                <li key={m.userId}>{m.fullName} — <span className="font-mono text-xs text-muted">{m.roleInTeam}</span></li>
-              ))}
-            </ul>
+      {teams.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-bold">Etkinlik takımları ({teams.length})</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {teams.map((t) => (
+              <div key={t.id} className="px-card p-4 text-sm space-y-2">
+                <h3 className="font-bold">{t.name} ({t.members.length} kişi)</h3>
+                <ul className="space-y-1">
+                  {t.members.map((m) => (
+                    <li key={m.userId}>{m.fullName} — <span className="font-mono text-xs text-muted">{m.roleInTeam}</span></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
-        ))}
-      </section>
-    </main>
+        </section>
+      )}
+    </EventShell>
   );
 }

@@ -113,22 +113,22 @@ test("vitrin ve aşamalar: organizatör ekler, herkese açık sayfada görünür
   await expect(pub.getByRole("heading", { name: "Takvim" })).toBeVisible();
 
   // tema geçmişi: iki kayıt, eskisine geri yükle
+  const currentThemeItem = page.locator("li", { hasText: "(güncel)" });
   await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/tema");
   await page.getByLabel("Renk paleti").selectOption("night");
   await page.getByRole("button", { name: "Temayı kaydet" }).click();
-  await expect(page.getByText("Tema kaydedildi")).toBeVisible();
+  await expect(currentThemeItem).toContainText("night");
   await page.getByLabel("Renk paleti").selectOption("retro");
   await page.getByRole("button", { name: "Temayı kaydet" }).click();
-  await expect(page.getByText("Tema kaydedildi")).toBeVisible();
-  await page.reload();
+  await expect(currentThemeItem).toContainText("retro");
   await page.getByRole("button", { name: "Geri yükle" }).first().click();
-  await page.waitForLoadState("networkidle");
+  await expect(currentThemeItem).toContainText("night");
   await page.reload();
   await expect(page.getByLabel("Renk paleti")).toHaveValue("night");
   // test sonrası seed temasına dön (varsayılan: poster)
   await page.getByLabel("Renk paleti").selectOption("poster");
   await page.getByRole("button", { name: "Temayı kaydet" }).click();
-  await expect(page.getByText("Tema kaydedildi")).toBeVisible();
+  await expect(currentThemeItem).toContainText("poster");
   await anon.close();
 });
 

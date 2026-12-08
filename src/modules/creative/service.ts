@@ -6,6 +6,7 @@ import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
 import { isActiveTeamMember } from "../teams/service";
 import { teamMembers } from "../teams/schema";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -76,7 +77,7 @@ export async function listCreativeCompletion(actor: Actor, eventId: string) {
 
 /** Takım kesinleştikten sonra yalnızca aynı takımın aktif üyeleri birbirinin yaratıcı girdisini görebilir (PDF 09). */
 export async function listTeamCreativeInputs(actor: Actor, eventId: string, teamId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "team.access", { eventId })) throw notFound();
   if (!(await isActiveTeamMember(actor.userId, teamId))) throw notFound();
   const members = await db()
     .select({ userId: teamMembers.userId })
@@ -84,8 +85,10 @@ export async function listTeamCreativeInputs(actor: Actor, eventId: string, team
     .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.eventId, eventId), isNull(teamMembers.leftAt)));
   const ids = members.map((m) => m.userId);
   if (ids.length === 0) return [];
-  return db()
-    .select()
+  const rows = await db()
+    .select({ input: creativeInputs, fullName: users.fullName })
     .from(creativeInputs)
+    .innerJoin(users, eq(creativeInputs.userId, users.id))
     .where(and(eq(creativeInputs.eventId, eventId), inArray(creativeInputs.userId, ids)));
+  return rows.map((r) => ({ ...r.input, fullName: r.fullName }));
 }

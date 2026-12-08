@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
+import { listEventMembers } from "@/modules/identity/service";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { listAllPayroll, listMyPayroll } from "@/modules/payroll/service";
-import { PayrollRowActions, UpsertPayrollForm } from "@/modules/payroll/ui/PayrollForms";
+import { PayrollRowActions, SetRateForm, UpsertPayrollForm } from "@/modules/payroll/ui/PayrollForms";
 import { listTrainingSessions } from "@/modules/training/service";
 
 export const dynamic = "force-dynamic";
@@ -15,30 +17,45 @@ export default async function EventPayrollPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("payroll.view_own", { eventId: event.id });
+  const { user, actor } = await requireCan("payroll.view_own", { eventId: event.id });
   const isManager = can(actor, "payroll.manage", { eventId: event.id });
 
-  const [allData, myItems, sessions] = await Promise.all([
+  const [allData, myItems, sessions, members, unreadCount] = await Promise.all([
     isManager ? listAllPayroll(actor, event.id) : Promise.resolve(null),
     isManager ? Promise.resolve([]) : listMyPayroll(actor, event.id),
     isManager ? listTrainingSessions(actor, event.id) : Promise.resolve([]),
+    isManager ? listEventMembers(actor, event.id) : Promise.resolve([]),
+    countUnreadNotifications(actor),
   ]);
 
   const items = isManager && allData ? allData.items : myItems;
+  const instructors = members.filter((m) => m.role === "instructor" || m.role === "assistant_instructor");
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="ucretler" unreadCount={unreadCount}>
       <h1 className="font-pixel text-3xl font-bold">{isManager ? "Eğitmen ücretleri ve hakediş" : "Hakedişlerim"}</h1>
 
       {isManager && allData && (
         <>
-          <p className="px-card p-4 font-mono text-sm">
-            Toplam maliyet: <strong>{allData.totalCost.toFixed(2)} TL</strong> · Ödenen: <strong>{allData.totalPaid.toFixed(2)} TL</strong>
-          </p>
-          <section className="px-card p-6">
-            <h2 className="mb-3 text-xl font-bold">Hakediş oluştur / güncelle</h2>
-            <UpsertPayrollForm eventId={event.id} sessions={sessions} />
+          <section className="grid gap-3 sm:grid-cols-2">
+            <div className="px-card p-4">
+              <div className="font-mono text-xs text-muted">Toplam eğitmen maliyeti</div>
+              <div className="mt-1 font-pixel text-2xl font-bold">{allData.totalCost.toFixed(2)} TL</div>
+            </div>
+            <div className="px-card p-4">
+              <div className="font-mono text-xs text-muted">Ödenen tutar</div>
+              <div className="mt-1 font-pixel text-2xl font-bold">{allData.totalPaid.toFixed(2)} TL</div>
+            </div>
+          </section>
+
+          <section className="px-card p-6 space-y-3">
+            <h2 className="text-xl font-bold">Kişiye özel saatlik tarife</h2>
+            <SetRateForm eventId={event.id} instructors={instructors} />
+          </section>
+
+          <section className="px-card p-6 space-y-3">
+            <h2 className="text-xl font-bold">Hakediş oluştur / güncelle</h2>
+            <UpsertPayrollForm eventId={event.id} sessions={sessions} instructors={instructors} />
           </section>
         </>
       )}
@@ -46,7 +63,7 @@ export default async function EventPayrollPage({ params }: { params: Promise<{ s
       <section className="px-card p-6">
         <h2 className="mb-4 text-xl font-bold">Kayıtlar ({items.length})</h2>
         {items.length === 0 ? (
-          <p className="text-sm text-muted">Hakediş kaydı yok.</p>
+          <p className="text-sm text-muted">Henüz hakediş kaydı yok.</p>
         ) : (
           <div className="space-y-4">
             {items.map((item) => (
@@ -76,6 +93,6 @@ export default async function EventPayrollPage({ params }: { params: Promise<{ s
           </div>
         )}
       </section>
-    </main>
+    </EventShell>
   );
 }

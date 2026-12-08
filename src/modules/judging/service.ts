@@ -290,3 +290,49 @@ export async function listMyJuryAssignments(actor: Actor, eventId: string) {
   if (!can(actor, "judging.score", { eventId })) throw notFound();
   return repo.listAssignmentsForJuror(eventId, actor.userId);
 }
+
+/** Jüri değerlendirme masası: kriterler + jürinin atanan oyunları + mevcut taslak/onaylı puanları. */
+export async function listMyJuryAssignmentsDetailed(actor: Actor, eventId: string) {
+  if (!can(actor, "judging.score", { eventId })) throw notFound();
+  const [criteria, assignments, evals] = await Promise.all([
+    repo.listCriteria(eventId),
+    repo.listAssignmentsForJuror(eventId, actor.userId),
+    repo.listEvaluationsForJuror(eventId, actor.userId),
+  ]);
+  const scores = await repo.listScoresForEvaluations(evals.map((e) => e.id));
+  const evalByGame = new Map(evals.map((e) => [e.gameId, e]));
+  return {
+    criteria,
+    assignments: assignments.map((a) => {
+      const ev = evalByGame.get(a.game.id) ?? null;
+      const scoreMap: Record<string, number> = {};
+      if (ev) {
+        for (const s of scores) {
+          if (s.evaluationId === ev.id) scoreMap[s.criterionId] = Number(s.score);
+        }
+      }
+      return {
+        ...a,
+        evaluation: ev ? { id: ev.id, status: ev.status, feedback: ev.feedback ?? "", scores: scoreMap } : null,
+      };
+    }),
+  };
+}
+
+/** Organizatör jüri kurulum paneli: kriter seti, kesinleşen oyunlar, atamalar ve ödüller. */
+export async function getJudgingSetup(actor: Actor, eventId: string) {
+  if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  const [criteriaSet, criteria, finalizedGames, assignments, awards] = await Promise.all([
+    repo.findCriteriaSet(eventId),
+    repo.listCriteria(eventId),
+    repo.listFinalizedGamesForEvent(eventId),
+    repo.listAllAssignmentsForEvent(eventId),
+    repo.listAwardsWithResults(eventId),
+  ]);
+  return { criteriaSet: criteriaSet ?? null, criteria, finalizedGames, assignments, awards };
+}
+
+export async function getMyPublicVote(actor: Actor | null, eventId: string) {
+  if (!actor) return null;
+  return (await repo.findPublicVote(eventId, actor.userId)) ?? null;
+}

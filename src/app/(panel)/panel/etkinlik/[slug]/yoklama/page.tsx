@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAttendanceReport } from "@/modules/attendance/service";
+import { EventShell } from "@/components/panel/EventShell";
+import { getAttendanceReport, getMyAttendanceSummary } from "@/modules/attendance/service";
 import { ManualAttendanceForm, QrCheckInForm, QrIssueForm } from "@/modules/attendance/ui/AttendanceForms";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { listTrainingSessions } from "@/modules/training/service";
 
 export const dynamic = "force-dynamic";
@@ -15,23 +16,41 @@ export default async function EventAttendancePage({ params }: { params: Promise<
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("event.panel.access", { eventId: event.id });
+  // Rol izolasyonu: jüri 404 alır; yalnızca organizatör, eğitmen/yardımcı ve katılımcı erişir.
+  const { user, actor } = await requireCan("attendance.access", { eventId: event.id });
   const canManage = can(actor, "attendance.manage", { eventId: event.id });
   const canCheckIn = can(actor, "attendance.checkin", { eventId: event.id });
 
-  const [sessions, report] = await Promise.all([
+  const [sessions, report, mine, unreadCount] = await Promise.all([
     canManage ? listTrainingSessions(actor, event.id) : Promise.resolve([]),
     canManage ? getAttendanceReport(actor, event.id) : Promise.resolve(null),
+    canCheckIn ? getMyAttendanceSummary(actor, event.id) : Promise.resolve(null),
+    countUnreadNotifications(actor),
   ]);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
-      <h1 className="font-pixel text-3xl font-bold">Yoklama</h1>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="yoklama" unreadCount={unreadCount}>
+      <h1 className="font-pixel text-3xl font-bold">{canManage ? "Yoklama ve devam takibi" : "QR Yoklama"}</h1>
+
+      {canCheckIn && mine && (
+        <section className="px-card p-6 space-y-2 text-sm">
+          <h2 className="text-xl font-bold">Devam durumum</h2>
+          <p className="font-mono">
+            Katılım: <strong>{mine.attended}/{mine.totalSessions}</strong> · Oran:{" "}
+            <strong className={mine.belowThreshold ? "text-red-700" : ""}>
+              {mine.rate !== null ? `%${mine.rate}` : "Henüz oturum yok"}
+            </strong>{" "}
+            (Sertifika eşiği: %{mine.minRate})
+          </p>
+          {mine.belowThreshold && (
+            <p className="font-bold text-red-700">Devam oranın sertifika eşiğinin altında. Sonraki oturumlara katılmayı unutma!</p>
+          )}
+        </section>
+      )}
 
       {canCheckIn && (
         <section className="px-card p-6">
-          <h2 className="mb-3 text-xl font-bold">QR ile yoklama ver</h2>
+          <h2 className="mb-3 text-xl font-bold">QR kodu ile yoklama ver</h2>
           <QrCheckInForm eventId={event.id} />
         </section>
       )}
@@ -77,6 +96,6 @@ export default async function EventAttendancePage({ params }: { params: Promise<
           </section>
         </>
       )}
-    </main>
+    </EventShell>
   );
 }

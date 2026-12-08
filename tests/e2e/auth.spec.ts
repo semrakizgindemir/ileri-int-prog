@@ -123,3 +123,43 @@ test("üyeler sayfası: organizatör görür, katılımcı için 404", async ({ 
   await expect(page.getByRole("heading", { name: "Üyeler ve roller" })).toBeVisible();
   await expect(page.getByText("katilimci@demo.example")).toBeVisible();
 });
+
+test("rol izolasyonu: her rol yalnızca kendi modüllerini açar, ilgisiz modüller 404 döner", async ({ page }) => {
+  const base = "/panel/etkinlik/game-jam-kamp-2026";
+  const statusOf = async (p: string) => (await page.request.get(`${base}/${p}`)).status();
+
+  // Jüri: yalnızca juri & sertifikalar açık; eğitim, yoklama, takım, jam, oyun, medya, bütçe, duyuru 404
+  await loginOk(page, "juri@demo.example");
+  expect(await statusOf("juri")).toBe(200);
+  expect(await statusOf("sertifikalar")).toBe(200);
+  for (const p of ["egitim", "yoklama", "yaratici", "takimlar", "jam", "oyun", "medya", "ucretler", "butce", "duyurular", "basvurular"]) {
+    expect(await statusOf(p), `jury:${p}`).toBe(404);
+  }
+
+  // Eğitmen: eğitim, yoklama, ücretler, jam (destek), medya, sertifikalar açık; takım, oyun, jüri, yaratıcı, bütçe 404
+  await page.context().clearCookies();
+  await loginOk(page, "egitmen@demo.example");
+  for (const p of ["egitim", "yoklama", "ucretler", "jam", "medya", "sertifikalar"]) {
+    expect(await statusOf(p), `inst:${p}`).toBe(200);
+  }
+  for (const p of ["takimlar", "oyun", "juri", "yaratici", "butce", "duyurular", "basvurular"]) {
+    expect(await statusOf(p), `inst:${p}`).toBe(404);
+  }
+
+  // Katılımcı: eğitim, yoklama, yaratıcı, takımlar, jam, oyun, medya, sertifikalar açık; jüri, ücretler, bütçe, duyuru, başvurular 404
+  await page.context().clearCookies();
+  await loginOk(page, "katilimci@demo.example");
+  for (const p of ["egitim", "yoklama", "yaratici", "takimlar", "jam", "oyun", "medya", "sertifikalar"]) {
+    expect(await statusOf(p), `part:${p}`).toBe(200);
+  }
+  for (const p of ["juri", "ucretler", "butce", "duyurular", "basvurular"]) {
+    expect(await statusOf(p), `part:${p}`).toBe(404);
+  }
+
+  // Organizatör: tüm etkinlik yönetim modülleri (bütçe, duyuru, sertifika, medya, jüri, özet) açık
+  await page.context().clearCookies();
+  await loginOk(page, "organizator@demo.example");
+  for (const p of ["ozet", "basvurular", "kabul", "egitim", "yoklama", "ucretler", "takimlar", "jam", "oyun", "juri", "duyurular", "medya", "sertifikalar", "butce"]) {
+    expect(await statusOf(p), `org:${p}`).toBe(200);
+  }
+});

@@ -4,7 +4,15 @@ import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
-import { addTrainingMaterial, answerTrainingQuestion, askTrainingQuestion, createTrainingSession, submitTrainingFeedback } from "./service";
+import {
+  addTrainingMaterial,
+  answerTrainingQuestion,
+  askTrainingQuestion,
+  assignSessionInstructor,
+  createTrainingSession,
+  deleteTrainingSession,
+  submitTrainingFeedback,
+} from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -88,6 +96,37 @@ export async function submitFeedbackAction(_prev: FormState, f: FormData): Promi
     await submitTrainingFeedback(actor, eventId, str(f, "sessionId"), { rating: str(f, "rating"), comment: str(f, "comment") });
     await rev(eventId);
     return { ok: "Değerlendirmen kaydedildi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function assignInstructorAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await assignSessionInstructor(actor, eventId, str(f, "sessionId"), {
+      userId: str(f, "userId"),
+      role: str(f, "role"),
+    });
+    await rev(eventId);
+    return { ok: "Eğitmen oturuma atandı." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function deleteSessionAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await deleteTrainingSession(actor, eventId, str(f, "sessionId"));
+    await rev(eventId);
+    return { ok: "Eğitim oturumu silindi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);
