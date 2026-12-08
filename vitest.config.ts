@@ -1,5 +1,9 @@
 import { defineConfig } from "vitest/config";
+import { existsSync } from "node:fs";
 import path from "node:path";
+
+// Yerelde .env okunur; ortamda zaten tanımlı değişkenlerin (CI) üzerine yazılmaz.
+if (existsSync(".env")) process.loadEnvFile(".env");
 
 const alias = { "@": path.resolve(__dirname, "src"), "server-only": path.resolve(__dirname, "tests/stubs/server-only.ts") };
 

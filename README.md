@@ -11,20 +11,22 @@ Kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten, yıllar içi
 
 ## Hızlı başlangıç
 
-Gereksinimler: Node 22+, Docker (veya yerel PostgreSQL 16).
+Gereksinimler: Node 22.9+ (`.nvmrc`), Docker (veya yerel PostgreSQL 16).
 
 ```bash
 npm install
 cp .env.example .env
-docker compose up -d      # Postgres + Mailpit
+docker compose up -d --wait   # Postgres + Mailpit
+npm run db:migrate        # tabloları oluştur
+npm run db:seed           # sentetik demo hesapları
 npm run dev               # http://localhost:3000
 ```
 
 | Komut | Açıklama |
 |---|---|
 | `npm run typecheck` / `lint` | Tip ve stil denetimi |
-| `npm test` | Birim/entegrasyon testleri (Vitest) |
-| `npm run e2e` | Uçtan uca testler (Playwright) |
+| `npm test` | Birim/entegrasyon testleri (Vitest); `gamejam_test` veritabanı yoksa oluşturulur |
+| `npm run e2e` | Uçtan uca testler (Playwright); ilk seferde `npx playwright install chromium`, önce migrate + seed |
 | `npm run db:generate` / `db:migrate` | Drizzle migrasyonları |
 
 ## Kural
