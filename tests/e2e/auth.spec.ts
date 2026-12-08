@@ -38,12 +38,15 @@ test("katılımcı girer, kendi etkinliklerini görür, çerez HttpOnly, çıkı
   await expect(page.getByRole("heading", { name: /Merhaba, Kaan/ })).toBeVisible();
   await expect(page.locator('a[href="/panel/etkinlik/game-jam-2027"]')).toBeVisible();
 
-  const cookie = (await context.cookies()).find((c) => c.name === "session");
+  // Üretim derlemesinde (CI) çerez adı __Host-session ve Secure olur.
+  const sessionCookie = async () => (await context.cookies()).find((c) => c.name === (process.env.CI ? "__Host-session" : "session"));
+  const cookie = await sessionCookie();
   expect(cookie?.httpOnly).toBe(true);
   expect(cookie?.sameSite).toBe("Lax");
 
   await page.getByRole("button", { name: "Çıkış" }).click();
   await expect(page).toHaveURL(/\/giris/);
+  expect(await sessionCookie()).toBeUndefined(); // çerez tarayıcıdan da silinir
   await page.goto("/panel");
   await expect(page).toHaveURL(/\/giris/); // eski oturum çerezi artık geçersiz
 });

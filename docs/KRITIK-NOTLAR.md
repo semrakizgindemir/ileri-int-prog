@@ -12,7 +12,7 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 - [ ] Nonce'lu CSP (Faz 9; statik sayfalarla çakışıyor)
 - [ ] PII içermeyen loglama soyutlaması
 - [ ] `rate_limits` ve süresi dolmuş oturum/jeton temizliği (cron)
-- [ ] CI'a e2e işi (tarayıcı kurulumu + migrate + seed)
+- [x] CI'a e2e işi (tarayıcı kurulumu + migrate + seed)
 - [ ] Landing sahte verisi (`landing-data.ts`) → DB (Faz 2)
 
 ## Açık kararlar
