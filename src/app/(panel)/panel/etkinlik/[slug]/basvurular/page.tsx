@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { listApplicationsForReview, listCriteria } from "@/modules/selection/service";
 import { AutoAssignButton, CriteriaManager } from "@/modules/selection/ui/SelectionControls";
 
@@ -21,9 +23,9 @@ export default async function EventApplicationsPage({
   const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("application.review", { eventId: event.id });
+  const { user, actor } = await requireCan("application.review", { eventId: event.id });
 
-  const [criteria, items] = await Promise.all([
+  const [criteria, items, unreadCount] = await Promise.all([
     listCriteria(actor, event.id),
     listApplicationsForReview(actor, event.id, {
       category: sp.category,
@@ -31,16 +33,14 @@ export default async function EventApplicationsPage({
       studentStatus: sp.studentStatus,
       q: sp.q,
     }),
+    countUnreadNotifications(actor),
   ]);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 space-y-8">
-      <div>
-        <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-pixel text-3xl font-bold">Başvurular ve seçim ({items.length})</h1>
-          <a href={`/api/events/${event.slug}/selection/export`} className="px-btn bg-surface px-4 py-2 text-sm">CSV indir</a>
-        </div>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="basvurular" unreadCount={unreadCount}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-pixel text-3xl font-bold">Başvurular ve seçim ({items.length})</h1>
+        <a href={`/api/events/${event.slug}/selection/export`} className="px-btn bg-surface px-4 py-2 text-sm">CSV indir</a>
       </div>
 
       <section className="px-card p-6">
@@ -114,6 +114,6 @@ export default async function EventApplicationsPage({
           </div>
         )}
       </section>
-    </main>
+    </EventShell>
   );
 }

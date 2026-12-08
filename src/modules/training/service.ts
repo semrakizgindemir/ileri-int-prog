@@ -9,7 +9,7 @@ import { answerSchema, feedbackSchema, instructorAssignSchema, materialSchema, q
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 export async function listTrainingSessions(actor: Actor, eventId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "training.access", { eventId })) throw notFound();
   const sessions = await repo.listSessions(eventId);
   const instructors = await repo.listInstructorsForSessions(sessions.map((s) => s.id));
   return sessions.map((s) => ({
@@ -18,8 +18,30 @@ export async function listTrainingSessions(actor: Actor, eventId: string) {
   }));
 }
 
+export async function listTrainingSessionsDetailed(actor: Actor, eventId: string) {
+  const sessions = await listTrainingSessions(actor, eventId);
+  return Promise.all(
+    sessions.map(async (s) => {
+      const [materials, questions, feedbacks] = await Promise.all([
+        repo.listMaterials(s.id),
+        repo.listQuestions(s.id),
+        repo.listFeedback(s.id),
+      ]);
+      const avgRating = feedbacks.length > 0 ? Math.round((feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length) * 100) / 100 : null;
+      return {
+        ...s,
+        materials,
+        questions,
+        avgRating,
+        feedbackCount: feedbacks.length,
+        myFeedback: feedbacks.find((f) => f.userId === actor.userId) ?? null,
+      };
+    }),
+  );
+}
+
 export async function getTrainingSessionDetail(actor: Actor, eventId: string, sessionId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "training.access", { eventId })) throw notFound();
   if (!isUuid(sessionId)) throw notFound();
   const session = await repo.findSession(eventId, sessionId);
   if (!session) throw notFound();
@@ -91,7 +113,7 @@ export async function addTrainingMaterial(actor: Actor, eventId: string, session
 }
 
 export async function askTrainingQuestion(actor: Actor, eventId: string, sessionId: string, input: unknown) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "training.access", { eventId })) throw notFound();
   if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const p = questionSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -109,7 +131,7 @@ export async function answerTrainingQuestion(actor: Actor, eventId: string, sess
 }
 
 export async function submitTrainingFeedback(actor: Actor, eventId: string, sessionId: string, input: unknown) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "training.access", { eventId })) throw notFound();
   if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const p = feedbackSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);

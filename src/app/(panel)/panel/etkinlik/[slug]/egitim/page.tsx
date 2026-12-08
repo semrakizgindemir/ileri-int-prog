@@ -1,12 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
 import { formatDateTR } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
-import { listTrainingSessions } from "@/modules/training/service";
-import { CreateSessionForm, QuickSessionForms } from "@/modules/training/ui/TrainingForms";
+import { listEventMembers } from "@/modules/identity/service";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
+import { listTrainingSessionsDetailed } from "@/modules/training/service";
+import {
+  AnswerQuestionForm,
+  AssignInstructorForm,
+  CreateSessionForm,
+  DeleteSessionButton,
+  QuickSessionForms,
+} from "@/modules/training/ui/TrainingForms";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Eğitim kampı — BAUNTEK Game Jam" };
@@ -15,15 +23,23 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("event.panel.access", { eventId: event.id });
-  const sessions = await listTrainingSessions(actor, event.id);
+  // Rol izolasyonu: jüri 404 alır; yalnızca organizatör, eğitmen/yardımcı ve katılımcı erişir.
+  const { user, actor } = await requireCan("training.access", { eventId: event.id });
   const canManage = can(actor, "training.manage", { eventId: event.id });
   const canTeach = can(actor, "training.teach", { eventId: event.id });
+  const canFeedback = !canTeach;
+
+  const [sessions, members, unreadCount] = await Promise.all([
+    listTrainingSessionsDetailed(actor, event.id),
+    canManage ? listEventMembers(actor, event.id) : Promise.resolve([]),
+    countUnreadNotifications(actor),
+  ]);
+
+  const instructorChoices = members.filter((m) => m.role === "instructor" || m.role === "assistant_instructor");
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
-      <h1 className="font-pixel text-3xl font-bold">Eğitim kampı ({sessions.length})</h1>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="egitim" unreadCount={unreadCount}>
+      <h1 className="font-pixel text-3xl font-bold">Eğitim kampı ({sessions.length} oturum)</h1>
 
       {canManage && (
         <section className="px-card p-6">
@@ -32,28 +48,85 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
         </section>
       )}
 
-      <section className="space-y-4">
+      <section className="space-y-5">
         {sessions.length === 0 ? (
-          <p className="px-card p-6 text-muted">Henüz eğitim oturumu eklenmemiş.</p>
+          <p className="px-card p-6 text-sm text-muted">Henüz eğitim oturumu eklenmemiş.</p>
         ) : (
           sessions.map((s) => (
-            <article key={s.id} className="px-card p-5 text-sm">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-lg font-bold">{s.title}</h3>
-                <span className="font-mono text-xs text-muted">
-                  {formatDateTR(s.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {s.plannedMinutes} dk
-                </span>
+            <article key={s.id} className="px-card p-5 text-sm space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-lg font-bold">{s.title}</h3>
+                  <div className="font-mono text-xs text-muted">
+                    {formatDateTR(s.startsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {s.plannedMinutes} dk
+                    {s.location ? ` · ${s.location}` : ""}
+                    {s.avgRating !== null ? ` · Ortalama puan: ${s.avgRating}/5 (${s.feedbackCount})` : ""}
+                  </div>
+                </div>
+                {canManage && <DeleteSessionButton eventId={event.id} sessionId={s.id} />}
               </div>
-              {s.location && <p className="mt-1 text-muted">Konum: {s.location}</p>}
-              {s.description && <p className="mt-2">{s.description}</p>}
-              {s.instructors.length > 0 && (
-                <p className="mt-2 text-xs text-muted">Eğitmenler: {s.instructors.map((i) => i.fullName).join(", ")}</p>
+
+              {s.description && <p>{s.description}</p>}
+
+              <div className="text-xs text-muted">
+                Eğitmenler:{" "}
+                <strong>{s.instructors.length > 0 ? s.instructors.map((i) => i.fullName).join(", ") : "Henüz atanmadı"}</strong>
+              </div>
+
+              {canManage && (
+                <AssignInstructorForm eventId={event.id} sessionId={s.id} instructors={instructorChoices} />
               )}
-              <QuickSessionForms eventId={event.id} sessionId={s.id} canTeach={canTeach} />
+
+              {/* Materyaller */}
+              {s.materials.length > 0 && (
+                <div className="border-t border-[var(--border)] pt-3">
+                  <h4 className="mb-1.5 font-bold">Materyaller ({s.materials.length})</h4>
+                  <ul className="space-y-1">
+                    {s.materials.map((m) => (
+                      <li key={m.id} className="flex flex-wrap items-center gap-2">
+                        <span className="border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px] uppercase">{m.kind}</span>
+                        {m.url ? (
+                          <a href={m.url} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">{m.title} ↗</a>
+                        ) : (
+                          <span className="font-medium">{m.title}</span>
+                        )}
+                        {m.body && <span className="text-muted">— {m.body}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* Soru & Cevap */}
+              {s.questions.length > 0 && (
+                <div className="border-t border-[var(--border)] pt-3 space-y-2">
+                  <h4 className="font-bold">Soru & Cevap ({s.questions.length})</h4>
+                  <ul className="space-y-2">
+                    {s.questions.map(({ q, authorName }) => (
+                      <li key={q.id} className="border border-[var(--border)] bg-surface-2 p-3">
+                        <div>
+                          <strong>{authorName}:</strong> {q.question}
+                        </div>
+                        {q.answer ? (
+                          <div className="mt-1 text-muted">
+                            <strong>Yanıt:</strong> {q.answer}
+                          </div>
+                        ) : canTeach ? (
+                          <AnswerQuestionForm eventId={event.id} sessionId={s.id} questionId={q.id} />
+                        ) : (
+                          <div className="mt-1 text-xs text-muted">Henüz yanıtlanmadı.</div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <QuickSessionForms eventId={event.id} sessionId={s.id} canTeach={canTeach} canFeedback={canFeedback} />
             </article>
           ))
         )}
       </section>
-    </main>
+    </EventShell>
   );
 }

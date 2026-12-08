@@ -13,6 +13,7 @@ import {
   setJamTheme,
   setSubmissionDeadline,
   setTeamGithubRepo,
+  updateTeamTaskStatus,
 } from "./service";
 
 export type FormState = { error?: string; ok?: string };
@@ -72,6 +73,20 @@ export async function addTaskAction(_prev: FormState, f: FormData): Promise<Form
     await createTeamTask(actor, eventId, str(f, "teamId"), { title: str(f, "title"), description: str(f, "description") });
     await rev(eventId);
     return { ok: "Görev eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function updateTaskStatusAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await updateTeamTaskStatus(actor, eventId, str(f, "teamId"), str(f, "taskId"), str(f, "status"));
+    await rev(eventId);
+    return { ok: "Görev durumu güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

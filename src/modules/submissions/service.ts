@@ -50,7 +50,7 @@ async function assertWithinDeadline(eventId: string, clock: Clock) {
 }
 
 async function assertActiveTeam(actor: Actor, eventId: string, teamId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "submission.access", { eventId })) throw notFound();
   if (!(await isActiveTeamMember(actor.userId, teamId))) throw notFound();
 }
 
@@ -178,7 +178,7 @@ export async function reviewGamePublication(actor: Actor, eventId: string, gameI
 }
 
 export async function listGamesForEvent(actor: Actor, eventId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "submission.access", { eventId })) throw notFound();
   return repo.listEventGames(eventId);
 }
 

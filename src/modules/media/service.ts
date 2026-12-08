@@ -1,17 +1,18 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
 import { ALBUM_VISIBILITY, MEDIA_STATUSES, mediaAlbums, mediaComments, mediaItems, mediaLikes, mediaReports, REPORT_REASONS } from "./schema";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, "Görsel adresi https:// ile başlamalı.");
 
 export async function createAlbum(actor: Actor, eventId: string, input: { title: string; visibility?: (typeof ALBUM_VISIBILITY)[number] }) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "media.access", { eventId })) throw notFound();
   const vis = input.visibility ?? "members";
   if (vis === "public" && !can(actor, "media.moderate", { eventId })) throw forbidden("Herkese açık albümü yalnızca organizatör oluşturabilir.");
   if (input.title.trim().length < 2) throw validationError("Albüm adı en az 2 karakter olmalı.");
@@ -20,7 +21,7 @@ export async function createAlbum(actor: Actor, eventId: string, input: { title:
 }
 
 export async function addMediaItem(actor: Actor, eventId: string, input: { albumId: string; imageUrl: string; caption?: string }) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "media.access", { eventId })) throw notFound();
   if (!isUuid(input.albumId)) throw notFound();
   const [album] = await db().select().from(mediaAlbums).where(and(eq(mediaAlbums.id, input.albumId), eq(mediaAlbums.eventId, eventId))).limit(1);
   if (!album) throw notFound();
@@ -34,7 +35,7 @@ export async function addMediaItem(actor: Actor, eventId: string, input: { album
 }
 
 export async function likeMediaItem(actor: Actor, eventId: string, mediaId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "media.access", { eventId })) throw notFound();
   if (!isUuid(mediaId)) throw notFound();
   const [item] = await db().select().from(mediaItems).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId), eq(mediaItems.status, "visible"))).limit(1);
   if (!item) throw notFound();
@@ -44,7 +45,7 @@ export async function likeMediaItem(actor: Actor, eventId: string, mediaId: stri
 }
 
 export async function commentMediaItem(actor: Actor, eventId: string, mediaId: string, body: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "media.access", { eventId })) throw notFound();
   if (!isUuid(mediaId)) throw notFound();
   const trimmed = body.trim();
   if (trimmed.length < 1 || trimmed.length > 500) throw validationError("Yorum 1–500 karakter olmalı.");
@@ -55,7 +56,7 @@ export async function commentMediaItem(actor: Actor, eventId: string, mediaId: s
 }
 
 export async function reportMediaItem(actor: Actor, eventId: string, mediaId: string, reason: (typeof REPORT_REASONS)[number], note?: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "media.access", { eventId })) throw notFound();
   if (!isUuid(mediaId)) throw notFound();
   const [item] = await db().select().from(mediaItems).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId))).limit(1);
   if (!item) throw notFound();
@@ -82,4 +83,50 @@ export async function listPublicLiveWall(eventId: string, limit = 50) {
     .where(and(eq(mediaItems.eventId, eventId), eq(mediaAlbums.visibility, "public"), eq(mediaItems.status, "visible")))
     .orderBy(desc(mediaItems.createdAt))
     .limit(limit);
+}
+
+/** Etkinlik içi medya galerisi (organizatör gizli/bildirilmiş öğeleri de görür; diğerleri yalnızca `visible`). */
+export async function listEventMediaGallery(actor: Actor, eventId: string) {
+  if (!can(actor, "media.access", { eventId })) throw notFound();
+  const isMod = can(actor, "media.moderate", { eventId });
+  const [albums, rawItems] = await Promise.all([
+    db().select().from(mediaAlbums).where(eq(mediaAlbums.eventId, eventId)).orderBy(desc(mediaAlbums.createdAt)),
+    db()
+      .select({ item: mediaItems, authorName: users.fullName, albumTitle: mediaAlbums.title, albumVisibility: mediaAlbums.visibility })
+      .from(mediaItems)
+      .innerJoin(users, eq(mediaItems.authorId, users.id))
+      .innerJoin(mediaAlbums, eq(mediaItems.albumId, mediaAlbums.id))
+      .where(isMod ? eq(mediaItems.eventId, eventId) : and(eq(mediaItems.eventId, eventId), eq(mediaItems.status, "visible")))
+      .orderBy(desc(mediaItems.createdAt))
+      .limit(100),
+  ]);
+  const itemIds = rawItems.map((x) => x.item.id);
+  if (itemIds.length === 0) return { albums, items: [] };
+
+  const [likes, comments, reports] = await Promise.all([
+    db().select().from(mediaLikes).where(inArray(mediaLikes.mediaId, itemIds)),
+    db()
+      .select({ comment: mediaComments, authorName: users.fullName })
+      .from(mediaComments)
+      .innerJoin(users, eq(mediaComments.authorId, users.id))
+      .where(inArray(mediaComments.mediaId, itemIds)),
+    isMod ? db().select().from(mediaReports).where(inArray(mediaReports.mediaId, itemIds)) : Promise.resolve([]),
+  ]);
+
+  return {
+    albums,
+    items: rawItems.map((x) => {
+      const itemLikes = likes.filter((l) => l.mediaId === x.item.id);
+      return {
+        ...x.item,
+        authorName: x.authorName,
+        albumTitle: x.albumTitle,
+        albumVisibility: x.albumVisibility,
+        likeCount: itemLikes.length,
+        likedByMe: itemLikes.some((l) => l.userId === actor.userId),
+        comments: comments.filter((c) => c.comment.mediaId === x.item.id).map((c) => ({ ...c.comment, authorName: c.authorName })),
+        reportCount: reports.filter((r) => r.mediaId === x.item.id).length,
+      };
+    }),
+  };
 }

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
 import { formatDateTR } from "@/lib/datetime";
 import { getAdmissionOverview } from "@/modules/admissions/service";
 import { OrganizerAdmissionActions } from "@/modules/admissions/ui/AdmissionControls";
 import { CATEGORY_LABELS } from "@/modules/applications/labels";
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Kabul ve katılım onayı — BAUNTEK Game Jam" };
@@ -23,12 +24,11 @@ export default async function EventAdmissionsPage({ params }: { params: Promise<
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("application.review", { eventId: event.id });
-  const data = await getAdmissionOverview(actor, event.id);
+  const { user, actor } = await requireCan("application.review", { eventId: event.id });
+  const [data, unreadCount] = await Promise.all([getAdmissionOverview(actor, event.id), countUnreadNotifications(actor)]);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="kabul" unreadCount={unreadCount}>
       <h1 className="font-pixel text-3xl font-bold">Kabul ve katılım onayı</h1>
 
       <section className="grid gap-4 sm:grid-cols-2">
@@ -84,6 +84,6 @@ export default async function EventAdmissionsPage({ params }: { params: Promise<
           </div>
         )}
       </section>
-    </main>
+    </EventShell>
   );
 }

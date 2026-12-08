@@ -122,7 +122,7 @@ export async function extendSubmissionDeadline(actor: Actor, eventId: string, in
 
 // ---------------------------------------------------------------- takım çalışma alanı (her istekte aktif üyelik kontrolü — kabul 12)
 async function assertActiveTeamAccess(actor: Actor, eventId: string, teamId: string) {
-  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!can(actor, "jam.access", { eventId })) throw notFound();
   if (!(await isActiveTeamMember(actor.userId, teamId))) throw notFound();
 }
 

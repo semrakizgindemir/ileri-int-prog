@@ -1,8 +1,15 @@
 import { Client } from "pg";
 
 // Hız sınırı sayaçları yerel geliştirme veritabanında birikir; tekrarlanan e2e koşuları yanlış 429 görmesin diye sıfırlanır.
-// (Hız sınırının kendisi entegrasyon testlerinde sınanır.) DATABASE_URL yoksa atlanır.
+// (Hız sınırının kendisi entegrasyon testlerinde sınanır.) DATABASE_URL yoksa .env'den okunur.
 export default async function globalSetup() {
+  if (!process.env.DATABASE_URL) {
+    try {
+      process.loadEnvFile(".env");
+    } catch {
+      // .env yoksa veya CI ortamındaysa geç
+    }
+  }
   if (!process.env.DATABASE_URL) return;
   const c = new Client({ connectionString: process.env.DATABASE_URL });
   await c.connect();

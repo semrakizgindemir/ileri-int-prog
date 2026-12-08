@@ -1,55 +1,236 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getEventsByIds } from "@/modules/events/service";
-import { logoutAction } from "@/modules/identity/actions";
+import { PanelTopbar, ROLE_LABELS, STATUS_BADGE, workspaceTitleFor } from "@/components/panel/EventShell";
+import { formatDateTR } from "@/lib/datetime";
+import { listMyOffers } from "@/modules/admissions/service";
+import { STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
+import { listMyApplications } from "@/modules/applications/service";
+import { listMyCertificates } from "@/modules/certificates/service";
+import { getEventsByIds, listEventsForAdmin, listPublishedEvents } from "@/modules/events/service";
+import type { Role } from "@/modules/identity/authorization";
 import { requireUser } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Panel — BAUNTEK Game Jam" };
-
-const ROLE_LABEL: Record<string, string> = {
-  organizer: "Organizatör", instructor: "Eğitmen", assistant_instructor: "Yardımcı eğitmen",
-  jury: "Jüri", participant: "Katılımcı", applicant: "Başvuru sahibi",
-};
 
 export default async function PanelPage() {
   const { user, actor } = await requireUser();
-  const events = await getEventsByIds([...new Set(actor.memberships.map((m) => m.eventId))]);
-  const nameOf = new Map(events.map((e) => [e.id, e]));
+  const wsTitle = workspaceTitleFor(actor);
+
+  const [unreadCount, adminEvents, publishedEvents, myApps, myOffers, myCerts] = await Promise.all([
+    countUnreadNotifications(actor),
+    actor.isSystemAdmin ? listEventsForAdmin(actor) : Promise.resolve([]),
+    listPublishedEvents(),
+    listMyApplications(actor),
+    listMyOffers(actor),
+    listMyCertificates(actor),
+  ]);
+
+  // Etkinlik bazlı rolleri tekilleştir (aynı etkinlikte 2 rolü varsa tek kartta iki rozet)
+  const rolesByEvent = new Map<string, Role[]>();
+  for (const m of actor.memberships) {
+    if (m.role === "applicant") continue;
+    const arr = rolesByEvent.get(m.eventId) ?? [];
+    if (!arr.includes(m.role)) arr.push(m.role);
+    rolesByEvent.set(m.eventId, arr);
+  }
+  const memberEvents = rolesByEvent.size > 0 ? await getEventsByIds([...rolesByEvent.keys()]) : [];
+  const isApplicantOnly = !actor.isSystemAdmin && memberEvents.length === 0;
+  const appliedEventIds = new Set(myApps.map((a) => a.application.eventId));
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-[var(--border)] pb-4">
-        <Link href="/" className="font-pixel text-lg font-bold">BAÜN<span className="text-accent">/JAM</span></Link>
-        <div className="flex items-center gap-4">
-          <Link href="/panel/hesap" className="text-sm font-medium underline underline-offset-4 hover:text-accent">{user.fullName}</Link>
-          <form action={logoutAction}><button className="px-btn bg-surface px-4 py-2 text-sm">Çıkış</button></form>
-        </div>
-      </header>
+    <div className="min-h-screen bg-bg">
+      <PanelTopbar userName={user.fullName} workspaceLabel={wsTitle} unreadCount={unreadCount} />
+      <main className="mx-auto max-w-5xl px-4 py-10 space-y-8">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-muted">{wsTitle}</p>
+            <h1 className="mt-1 font-pixel text-3xl font-bold">Merhaba, {user.fullName.split(" ")[0]}</h1>
+          </div>
+          {unreadCount > 0 && (
+            <Link href="/panel/bildirimler" className="px-btn bg-band px-4 py-2 text-sm text-on-band">
+              {unreadCount} okunmamış bildirim →
+            </Link>
+          )}
+        </header>
 
-      <h1 className="font-pixel text-3xl font-bold">Merhaba, {user.fullName.split(" ")[0]}</h1>
-      {actor.isSystemAdmin && <p className="mt-2 inline-block border-[3px] border-[var(--border)] bg-surface-2 px-3 py-1 text-sm font-bold">Sistem yöneticisi</p>}
-      {actor.isSystemAdmin && <Link href="/panel/yonetim/kullanicilar" className="px-btn mt-4 inline-flex px-4 py-2">Kullanıcıları yönet</Link>}
-      {actor.isSystemAdmin && <Link href="/panel/yonetim/etkinlikler" className="px-btn mt-4 ml-3 inline-flex px-4 py-2">Etkinlikleri yönet</Link>}
-      {actor.isSystemAdmin && <Link href="/panel/yonetim/fakulteler" className="px-btn mt-4 ml-3 inline-flex px-4 py-2">Fakülteler</Link>}
+        {/* 1) SİSTEM YÖNETİCİSİ ÇALIŞMA ALANI */}
+        {actor.isSystemAdmin && (
+          <>
+            <section className="grid gap-4 sm:grid-cols-3">
+              <Link href="/panel/yonetim/kullanicilar" className="px-card px-card-hover p-5">
+                <div className="font-mono text-xs text-muted">SİSTEM</div>
+                <div className="mt-1 font-pixel text-xl font-bold">Kullanıcıları yönet</div>
+                <p className="mt-1 text-xs text-muted">Hesap oluştur, etkinleştir/pasifleştir, rol incele.</p>
+              </Link>
+              <Link href="/panel/yonetim/etkinlikler" className="px-card px-card-hover p-5">
+                <div className="font-mono text-xs text-muted">SİSTEM</div>
+                <div className="mt-1 font-pixel text-xl font-bold">Etkinlikleri yönet</div>
+                <p className="mt-1 text-xs text-muted">Yeni taslak aç, yıl/durum takibi ({adminEvents.length} etkinlik).</p>
+              </Link>
+              <Link href="/panel/yonetim/fakulteler" className="px-card px-card-hover p-5">
+                <div className="font-mono text-xs text-muted">KATALOG</div>
+                <div className="mt-1 font-pixel text-xl font-bold">Fakülte & bölümler</div>
+                <p className="mt-1 text-xs text-muted">Başvuru formundaki fakülte ve bölüm listesini düzenle.</p>
+              </Link>
+            </section>
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Etkinliklerin</h2>
-      {actor.memberships.length === 0 ? (
-        <p className="px-card p-6 text-muted">Henüz bir etkinlikte rolün yok.</p>
-      ) : (
-        <ul className="space-y-3">
-          {actor.memberships.map((m) => {
-            const ev = nameOf.get(m.eventId);
-            return ev ? (
-              <li key={`${m.eventId}-${m.role}`}>
-                <Link href={`/panel/etkinlik/${ev.slug}`} className="px-card px-card-hover flex items-center justify-between p-4">
-                  <span className="font-bold">{ev.name} <span className="font-mono text-sm font-normal text-muted">{ev.year}</span></span>
-                  <span className="border-2 border-[var(--border)] px-2 py-0.5 font-mono text-xs font-bold">{ROLE_LABEL[m.role]}</span>
-                </Link>
-              </li>
-            ) : null;
-          })}
-        </ul>
-      )}
-    </main>
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold">Tüm etkinlikler ({adminEvents.length})</h2>
+              {adminEvents.length === 0 ? (
+                <p className="px-card p-6 text-sm text-muted">Henüz etkinlik açılmamış.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {adminEvents.map((ev) => (
+                    <li key={ev.id} className="px-card flex flex-wrap items-center justify-between gap-3 p-4">
+                      <div>
+                        <Link href={`/panel/etkinlik/${ev.slug}`} className="font-bold hover:text-accent">
+                          {ev.name} <span className="font-mono text-sm font-normal text-muted">({ev.year})</span>
+                        </Link>
+                        <div className="mt-0.5 font-mono text-xs text-muted">/{ev.slug} · {STATUS_BADGE[ev.status] ?? ev.status}</div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Link href={`/panel/etkinlik/${ev.slug}`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">Yönetim paneli</Link>
+                        <Link href={`/panel/etkinlik/${ev.slug}/ayarlar`} className="px-btn bg-surface px-3 py-1.5 text-xs">Ayarlar</Link>
+                        <Link href={`/panel/etkinlik/${ev.slug}/uyeler`} className="px-btn bg-surface px-3 py-1.5 text-xs">Üyeler</Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* 2) ORGANİZATÖR / EĞİTMEN / JÜRİ / KATILIMCI — GÖREVLİ OLUNAN ETKİNLİKLER */}
+        {memberEvents.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold">Görevli ve katılımcı olduğun etkinlikler</h2>
+            <ul className="space-y-3">
+              {memberEvents.map((ev) => {
+                const roles = rolesByEvent.get(ev.id) ?? [];
+                return (
+                  <li key={ev.id}>
+                    <Link href={`/panel/etkinlik/${ev.slug}`} className="px-card px-card-hover flex flex-wrap items-center justify-between gap-3 p-5">
+                      <div>
+                        <div className="text-lg font-bold">
+                          {ev.name} <span className="font-mono text-sm font-normal text-muted">{ev.year}</span>
+                        </div>
+                        <div className="mt-1 text-xs text-muted">{STATUS_BADGE[ev.status] ?? ev.status} · Çalışma alanını aç →</div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {roles.map((r) => (
+                          <span key={r} className="border-2 border-[var(--border)] bg-surface-2 px-2.5 py-0.5 font-mono text-xs font-bold">
+                            {ROLE_LABELS[r]}
+                          </span>
+                        ))}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {/* 3) BAŞVURU ADAYI PORTALI (veya aktif başvurusu/daveti olan herkes) */}
+        {(isApplicantOnly || myApps.length > 0 || myOffers.length > 0) && (
+          <>
+            {myOffers.some((o) => o.offer.status === "pending") && (
+              <section className="px-card border-accent p-6 space-y-3">
+                <h2 className="text-xl font-bold">Bekleyen katılım davetlerin</h2>
+                <ul className="space-y-2 text-sm">
+                  {myOffers
+                    .filter((o) => o.offer.status === "pending")
+                    .map((o) => (
+                      <li key={o.offer.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-2">
+                        <div>
+                          <strong>{o.eventName}</strong> — Son onay: {formatDateTR(o.offer.expiresAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+                        </div>
+                        <Link href={`/etkinlik/${o.eventSlug}/basvuru`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">
+                          Onayla / Reddet →
+                        </Link>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold">Başvurularım ({myApps.length})</h2>
+              {myApps.length === 0 ? (
+                <p className="px-card p-5 text-sm text-muted">Henüz bir etkinliğe başvurmadın. Aşağıdaki açık etkinliklerden hemen başvurabilirsin.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {myApps.map(({ application: a, eventName, eventSlug, eventYear }) => (
+                    <li key={a.id} className="px-card flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                      <div>
+                        <div className="font-bold">{eventName} ({eventYear})</div>
+                        <div className="mt-1 font-mono text-xs text-muted">
+                          Sonuç: <strong>{STATUS_LABELS[a.status] ?? a.status}</strong> · Öğrenci durumu: <strong>{STUDENT_STATUS_LABELS[a.studentStatus] ?? a.studentStatus}</strong>
+                        </div>
+                      </div>
+                      <Link href={`/etkinlik/${eventSlug}/basvuru`} className="px-btn bg-surface px-3 py-1.5 text-xs">
+                        Başvurumu görüntüle / düzenle
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-xl font-bold">Başvuruya açık etkinlikler</h2>
+              {publishedEvents.length === 0 ? (
+                <p className="px-card p-5 text-sm text-muted">Şu anda başvuruya açık etkinlik bulunmuyor.</p>
+              ) : (
+                <ul className="space-y-3">
+                  {publishedEvents.map((ev) => (
+                    <li key={ev.id} className="px-card flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                      <div>
+                        <div className="font-bold">{ev.name} ({ev.year})</div>
+                        {ev.applicationDeadline && (
+                          <div className="mt-0.5 font-mono text-xs text-muted">
+                            Son başvuru: {formatDateTR(ev.applicationDeadline, { day: "numeric", month: "long", year: "numeric" })}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Link href={`/etkinlik/${ev.slug}`} className="px-btn bg-surface px-3 py-1.5 text-xs">Detay</Link>
+                        <Link href={`/etkinlik/${ev.slug}/basvuru`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">
+                          {appliedEventIds.has(ev.id) ? "Başvurumu aç" : "Başvur →"}
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* 4) SERTİFİKALARIM */}
+        {myCerts.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold">Sertifikalarım ({myCerts.length})</h2>
+            <ul className="space-y-2 text-sm">
+              {myCerts.map((c) => (
+                <li key={c.id} className="px-card flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div>
+                    <strong>{c.snapshot.kindLabel}</strong> — {c.snapshot.eventName} ({c.snapshot.eventYear})
+                    <div className="font-mono text-xs text-muted">{c.serial} · {c.status === "valid" ? "Geçerli" : "İptal edildi"}</div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link href={`/sertifika/${c.verifyCode}`} className="px-btn bg-surface px-3 py-1.5 text-xs">Doğrula</Link>
+                    <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">PDF İndir</a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+    </div>
   );
 }

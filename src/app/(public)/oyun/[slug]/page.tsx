@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { env } from "@/lib/env";
+import { getCurrentUser } from "@/modules/identity/context";
+import { getMyPublicVote } from "@/modules/judging/service";
+import { PublicVoteButton } from "@/modules/judging/ui/JudgingForms";
 import { getPublishedGamePage } from "@/modules/submissions/service";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +15,9 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
   const data = await getPublishedGamePage(slug);
   if (!data) notFound();
 
+  const session = await getCurrentUser();
+  const myVote = await getMyPublicVote(session?.actor ?? null, data.game.eventId);
+
   const gameOrigin = new URL(env().GAME_ORIGIN).origin;
   const playUrl =
     data.finalVersion && data.finalVersion.kind === "html5" && data.finalVersion.buildStatus === "ready"
@@ -21,13 +27,22 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
       <Link href="/" className="text-sm font-medium underline underline-offset-4">← Ana sayfa</Link>
-      <header>
-        <h1 className="font-pixel text-4xl font-bold">{data.game.title}</h1>
-        <p className="mt-1 font-mono text-sm text-muted">
-          Takım: {data.teamName}
-          {data.game.genre ? ` · ${data.game.genre}` : ""}
-          {data.game.engine ? ` · ${data.game.engine}` : ""}
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="font-pixel text-4xl font-bold">{data.game.title}</h1>
+          <p className="mt-1 font-mono text-sm text-muted">
+            Takım: {data.teamName}
+            {data.game.genre ? ` · ${data.game.genre}` : ""}
+            {data.game.engine ? ` · ${data.game.engine}` : ""}
+          </p>
+        </div>
+        {session ? (
+          <PublicVoteButton eventId={data.game.eventId} gameId={data.game.id} gameSlug={data.game.slug} votedGameId={myVote?.gameId ?? null} />
+        ) : (
+          <Link href={`/giris?next=/oyun/${data.game.slug}`} className="px-btn bg-surface px-3 py-1.5 text-xs">
+            Oylamak için giriş yap
+          </Link>
+        )}
       </header>
 
       {playUrl && (

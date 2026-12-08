@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
-import { applyTeamFormation, moveTeamMember, previewTeamFormation, removeTeamMember } from "./service";
+import { applyTeamFormation, moveTeamMember, previewTeamFormation, removeTeamMember, renameTeam } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -64,6 +64,20 @@ export async function removeMemberAction(_prev: FormState, f: FormData): Promise
     await removeTeamMember(actor, eventId, { userId: str(f, "userId"), reason: str(f, "reason") });
     await rev(eventId);
     return { ok: "Üye takımdan çıkarıldı; yetkileri anında güncellendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function renameTeamAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await renameTeam(actor, eventId, str(f, "teamId"), str(f, "name"));
+    await rev(eventId);
+    return { ok: "Takım adı güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

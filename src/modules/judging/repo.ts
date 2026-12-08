@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { eventMemberships } from "../identity/schema";
+import { eventMemberships, users } from "../identity/schema";
 import { games } from "../submissions/schema";
 import { teamMembers, teams } from "../teams/schema";
 import { awardResults, awards, juryAssignments, juryCriteria, juryCriteriaSets, juryEvaluations, juryScores, publicVotes } from "./schema";
@@ -66,6 +66,21 @@ export const listAssignmentsForJuror = (eventId: string, jurorId: string, x: Exe
     .innerJoin(games, eq(juryAssignments.gameId, games.id))
     .innerJoin(teams, eq(games.teamId, teams.id))
     .where(and(eq(juryAssignments.eventId, eventId), eq(juryAssignments.jurorId, jurorId)));
+
+export const listAllAssignmentsForEvent = (eventId: string, x: Executor = db()) =>
+  x
+    .select({ assignment: juryAssignments, jurorName: users.fullName, jurorEmail: users.email, gameTitle: games.title, teamName: teams.name })
+    .from(juryAssignments)
+    .innerJoin(users, eq(juryAssignments.jurorId, users.id))
+    .innerJoin(games, eq(juryAssignments.gameId, games.id))
+    .innerJoin(teams, eq(games.teamId, teams.id))
+    .where(eq(juryAssignments.eventId, eventId));
+
+export const listEvaluationsForJuror = (eventId: string, jurorId: string, x: Executor = db()) =>
+  x.select().from(juryEvaluations).where(and(eq(juryEvaluations.eventId, eventId), eq(juryEvaluations.jurorId, jurorId)));
+
+export const findPublicVote = async (eventId: string, userId: string, x: Executor = db()) =>
+  (await x.select().from(publicVotes).where(and(eq(publicVotes.eventId, eventId), eq(publicVotes.userId, userId))).limit(1))[0];
 
 export const findEvaluationById = async (evaluationId: string, x: Executor = db()) =>
   (await x.select().from(juryEvaluations).where(eq(juryEvaluations.id, evaluationId)).limit(1))[0];

@@ -103,6 +103,19 @@ export async function listMyNotifications(actor: Actor) {
   return db().select().from(inAppNotifications).where(eq(inAppNotifications.userId, actor.userId)).orderBy(desc(inAppNotifications.createdAt)).limit(50);
 }
 
+export async function countUnreadNotifications(actor: Actor): Promise<number> {
+  const rows = await db()
+    .select({ n: sql<string>`count(*)` })
+    .from(inAppNotifications)
+    .where(and(eq(inAppNotifications.userId, actor.userId), sql`${inAppNotifications.readAt} is null`));
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function listEventAnnouncements(actor: Actor, eventId: string) {
+  if (!can(actor, "announcement.manage", { eventId })) throw notFound();
+  return db().select().from(announcements).where(eq(announcements.eventId, eventId)).orderBy(desc(announcements.createdAt));
+}
+
 export async function markNotificationRead(actor: Actor, notificationId: string) {
   if (!isUuid(notificationId)) throw notFound();
   const [row] = await db()

@@ -1,0 +1,49 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { toPublicError } from "@/lib/errors";
+import { getEventsByIds } from "../events/service";
+import { requireUser } from "../identity/context";
+import type { CERTIFICATE_KINDS } from "./schema";
+import { issueCertificate, revokeCertificate } from "./service";
+
+export type FormState = { error?: string; ok?: string };
+const str = (f: FormData, k: string) => String(f.get(k) ?? "");
+
+async function rev(eventId: string) {
+  const slug = (await getEventsByIds([eventId]))[0]?.slug;
+  if (slug) revalidatePath(`/panel/etkinlik/${slug}/sertifikalar`);
+  revalidatePath("/panel");
+}
+
+export async function issueCertificateAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    const cert = await issueCertificate(actor, eventId, {
+      userId: str(f, "userId"),
+      kind: str(f, "kind") as (typeof CERTIFICATE_KINDS)[number],
+      skipEligibilityCheck: f.get("skipEligibilityCheck") === "1",
+    });
+    await rev(eventId);
+    return { ok: `Sertifika düzenlendi (${cert.serial}).` };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function revokeCertificateAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await revokeCertificate(actor, eventId, str(f, "certificateId"), str(f, "reason"));
+    await rev(eventId);
+    return { ok: "Sertifika iptal edildi; doğrulama sayfasında anında geçersiz görünür." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}

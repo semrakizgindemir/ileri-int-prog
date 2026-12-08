@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEventBySlug } from "@/modules/events/service";
 import { getCurrentUser } from "@/modules/identity/context";
-import { getEventResults } from "@/modules/judging/service";
+import { getEventResults, getMyPublicVote } from "@/modules/judging/service";
+import { PublicVoteButton } from "@/modules/judging/ui/JudgingForms";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sonuçlar — BAUNTEK Game Jam" };
@@ -13,7 +14,10 @@ export default async function PublicResultsPage({ params }: { params: Promise<{ 
   const event = await getEventBySlug(slug);
   if (!event || event.status === "draft") notFound();
   const session = await getCurrentUser();
-  const results = await getEventResults(session?.actor ?? null, event.id).catch(() => null);
+  const [results, myVote] = await Promise.all([
+    getEventResults(session?.actor ?? null, event.id).catch(() => null),
+    getMyPublicVote(session?.actor ?? null, event.id),
+  ]);
   if (!results) notFound();
 
   return (
@@ -23,11 +27,16 @@ export default async function PublicResultsPage({ params }: { params: Promise<{ 
 
       <section className="px-card p-6 text-sm">
         <h2 className="mb-3 text-xl font-bold">Sıralama</h2>
-        <ol className="space-y-2">
+        <ol className="space-y-3">
           {results.ranking.map((r) => (
-            <li key={r.gameId} className="flex justify-between border-b border-[var(--border)] py-2">
-              <span><strong>#{r.rank} {r.title}</strong> ({r.teamName})</span>
-              <span className="font-mono">{r.weightedScore.toFixed(2)} puan · {r.publicVotes} halk oyu</span>
+            <li key={r.gameId} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+              <div>
+                <strong>#{r.rank} {r.title}</strong> ({r.teamName})
+                <div className="font-mono text-xs text-muted">{r.weightedScore.toFixed(2)} puan · {r.publicVotes} halk oyu</div>
+              </div>
+              {session && (
+                <PublicVoteButton eventId={event.id} gameId={r.gameId} votedGameId={myVote?.gameId ?? null} />
+              )}
             </li>
           ))}
         </ol>

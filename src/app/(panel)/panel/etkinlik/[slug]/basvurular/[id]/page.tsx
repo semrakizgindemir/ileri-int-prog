@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { EventShell } from "@/components/panel/EventShell";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
+import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { getApplicationForReview, listCriteria } from "@/modules/selection/service";
 import { EvaluationForm, ManualDecisionForm, RefreshGithubForm, StudentStatusForm } from "@/modules/selection/ui/ApplicationReviewForms";
 
@@ -14,13 +16,19 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
   const { slug, id } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { actor } = await requireCan("application.review", { eventId: event.id });
-  const [app, criteria] = await Promise.all([getApplicationForReview(actor, event.id, id), listCriteria(actor, event.id)]);
+  const { user, actor } = await requireCan("application.review", { eventId: event.id });
+  const [app, criteria, unreadCount] = await Promise.all([
+    getApplicationForReview(actor, event.id, id),
+    listCriteria(actor, event.id),
+    countUnreadNotifications(actor),
+  ]);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
-      <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="text-sm font-medium underline underline-offset-4">← Başvuru listesi</Link>
-      <h1 className="font-pixel text-3xl font-bold">{app.fullName}</h1>
+    <EventShell actor={actor} userName={user.fullName} event={event} active="basvurular" unreadCount={unreadCount}>
+      <div>
+        <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="text-sm font-medium underline underline-offset-4">← Başvuru listesi</Link>
+        <h1 className="mt-2 font-pixel text-3xl font-bold">{app.fullName}</h1>
+      </div>
 
       <section className="px-card p-6 space-y-3 text-sm">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -94,6 +102,6 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
           currentRank={app.decision?.rankOrder ? String(app.decision.rankOrder) : ""}
           currentReason={app.decision?.reason ?? ""} />
       </section>
-    </main>
+    </EventShell>
   );
 }
