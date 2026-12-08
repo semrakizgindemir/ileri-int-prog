@@ -147,6 +147,7 @@ export async function updateProfile(actor: Actor, targetUserId: string, input: u
 
 export async function setUserActive(actor: Actor, targetUserId: string, active: boolean, clock: Clock = systemClock) {
   if (!can(actor, "user.manage")) throw forbidden();
+  if (!active && actor.userId === targetUserId) throw validationError("Kendi hesabını pasifleştiremezsin."); // yönetici kendini kilitlemesin
   await db().transaction(async (tx) => {
     const row = await repo.setActive(targetUserId, active, tx);
     if (!row) throw notFound("Kullanıcı bulunamadı.");
@@ -188,4 +189,31 @@ export async function getUserForMail(userId: string) {
   if (!/^[0-9a-f-]{36}$/i.test(userId)) return null;
   const u = await repo.findUserById(userId);
   return u && u.isActive ? { id: u.id, email: u.email, fullName: u.fullName } : null;
+}
+
+// ---------------------------------------------------------------- yönetim listeleri (yetki serviste de denetlenir)
+export async function listUsers(actor: Actor) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  return repo.listUsers();
+}
+
+export async function createUserByAdmin(actor: Actor, input: { email: string; fullName: string }) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const name = profileSchema.shape.fullName.safeParse(input.fullName);
+  if (!name.success) throw validationError(name.error.issues[0]!.message);
+  return createUser({ email: input.email, fullName: name.data }, actor.userId);
+}
+
+export async function listEventMembers(actor: Actor, eventId: string) {
+  if (!can(actor, "member.manage", { eventId })) throw notFound();
+  return repo.listEventMembers(eventId);
+}
+
+export async function assignMemberByEmail(actor: Actor, input: { email: string; eventId: string; role: Role }) {
+  if (!can(actor, "member.manage", { eventId: input.eventId })) throw forbidden();
+  const email = emailSchema.safeParse(input.email);
+  if (!email.success) throw validationError("E-posta adresi geçersiz.");
+  const user = await repo.findUserByEmail(email.data);
+  if (!user) throw notFound("Bu e-posta ile kayıtlı kullanıcı yok. Önce yönetici hesabı açmalı.");
+  return assignMember(actor, { userId: user.id, eventId: input.eventId, role: input.role });
 }

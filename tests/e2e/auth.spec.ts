@@ -100,3 +100,23 @@ test("Hesabım sayfası girişsiz erişilemez; girişli kullanıcı profilini g�
   await expect(page.getByRole("heading", { name: "Hesabım" })).toBeVisible();
   await expect(page.getByText("katilimci@demo.example")).toBeVisible();
 });
+
+test("yönetim sayfası yalnızca sistem yöneticisine açık (diğerleri 404)", async ({ page }) => {
+  await loginOk(page, "organizator@demo.example");
+  expect((await page.goto("/panel/yonetim/kullanicilar"))?.status()).toBe(404);
+  await page.context().clearCookies();
+  await loginOk(page, "admin@demo.example");
+  await page.goto("/panel/yonetim/kullanicilar");
+  await expect(page.getByRole("heading", { name: "Kullanıcılar" })).toBeVisible();
+  await expect(page.getByText("katilimci@demo.example")).toBeVisible();
+});
+
+test("üyeler sayfası: organizatör görür, katılımcı için 404", async ({ page }) => {
+  await loginOk(page, "katilimci@demo.example");
+  expect((await page.goto("/panel/etkinlik/game-jam-2027/uyeler"))?.status()).toBe(404);
+  await page.context().clearCookies();
+  await loginOk(page, "organizator@demo.example");
+  await page.goto("/panel/etkinlik/game-jam-2027/uyeler");
+  await expect(page.getByRole("heading", { name: "Üyeler ve roller" })).toBeVisible();
+  await expect(page.getByText("katilimci@demo.example")).toBeVisible();
+});

@@ -49,3 +49,12 @@ export const consumeToken = async (tokenHash: string, purpose: "activation" | "p
     .set({ usedAt: now })
     .where(and(eq(oneTimeTokens.tokenHash, tokenHash), eq(oneTimeTokens.purpose, purpose), isNull(oneTimeTokens.usedAt), sql`${oneTimeTokens.expiresAt} > ${now}`))
     .returning({ userId: oneTimeTokens.userId }))[0];
+
+export const listUsers = (x: Executor = db()) =>
+  x.select({ id: users.id, email: users.email, fullName: users.fullName, isActive: users.isActive, isSystemAdmin: users.isSystemAdmin, hasPassword: sql<boolean>`${users.passwordHash} is not null` })
+    .from(users).orderBy(users.createdAt);
+
+export const listEventMembers = (eventId: string, x: Executor = db()) =>
+  x.select({ membershipId: eventMemberships.id, role: eventMemberships.role, userId: users.id, email: users.email, fullName: users.fullName })
+    .from(eventMemberships).innerJoin(users, eq(users.id, eventMemberships.userId))
+    .where(eq(eventMemberships.eventId, eventId)).orderBy(eventMemberships.role, users.fullName);

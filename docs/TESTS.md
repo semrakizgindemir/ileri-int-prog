@@ -10,9 +10,9 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 02 | Son kontenjan için iki eş zamanlı kabul kotayı aşmaz | admissions | ⬜ | |
 | 03 | Önceki ret tanınır ve önceliklendirilir | selection | ⬜ | |
 | 04 | E-posta hatasında kabul kaydı korunur ve tekrar gönderilir | admissions, notifications | ⬜ | |
-| 05 | Geçici kimlik bilgisi yeniden kullanılamaz | identity | ⬜ | |
+| 05 | Geçici kimlik bilgisi yeniden kullanılamaz | identity | ✅ | `tests/integration/identity.test.ts` (kabul 05; paralel tüketim dahil) |
 | 06 | Başkasının transkriptine erişim engellenir | files, identity | ⬜ | |
-| 07 | Yetkisiz etkinliğe erişim engellenir | identity | ⬜ | |
+| 07 | Yetkisiz etkinliğe erişim engellenir | identity | ✅ | `tests/integration/identity.test.ts`, `tests/e2e/auth.spec.ts` (404, var olmayandan ayırt edilemez) |
 | 08 | Süresi dolmuş QR ile yoklama reddedilir | attendance | ⬜ | |
 | 09 | Mükerrer yoklama reddedilir | attendance | ⬜ | |
 | 10 | Yetersiz tasarımcıyla tutarsız takım üretilmez | teams | ⬜ | |

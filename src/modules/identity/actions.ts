@@ -1,12 +1,13 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { toPublicError } from "@/lib/errors";
 import { enqueueEmail, processOutbox } from "../notifications/service";
 import { clearSessionCookie, getCurrentUser, getSessionToken, requestContext, requireUser, setSessionCookie } from "./context";
 import { safeNext } from "./redirect";
-import { changePassword, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
+import { assignMemberByEmail, changePassword, createUserByAdmin, removeMember, setUserActive, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -83,4 +84,43 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
     return fail(e);
   }
   return { ok: "Profilin güncellendi." };
+}
+
+// ---------------------------------------------------------------- yönetim (yetki servis katmanında denetlenir)
+export async function createUserAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    const user = await createUserByAdmin(actor, { email: String(formData.get("email") ?? ""), fullName: String(formData.get("fullName") ?? "") });
+    await enqueueEmail({ to: user.email, template: "activation", payload: { userId: user.id } });
+    after(() => processOutbox());
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/panel/yonetim/kullanicilar");
+  return { ok: "Hesap açıldı; aktivasyon bağlantısı e-postayla gönderiliyor." };
+}
+
+export async function setActiveAction(formData: FormData): Promise<void> {
+  const { actor } = await requireUser();
+  await setUserActive(actor, String(formData.get("userId") ?? ""), formData.get("active") === "1");
+  revalidatePath("/panel/yonetim/kullanicilar");
+}
+
+export async function assignMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = String(formData.get("eventId") ?? "");
+  try {
+    const m = await assignMemberByEmail(actor, { email: String(formData.get("email") ?? ""), eventId, role: String(formData.get("role") ?? "") as never });
+    if (!m) return { ok: "Bu kişi bu rolde zaten atanmış." };
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/panel/etkinlik/[slug]/uyeler", "page");
+  return { ok: "Rol atandı." };
+}
+
+export async function removeMemberAction(formData: FormData): Promise<void> {
+  const { actor } = await requireUser();
+  await removeMember(actor, String(formData.get("membershipId") ?? ""));
+  revalidatePath("/panel/etkinlik/[slug]/uyeler", "page");
 }

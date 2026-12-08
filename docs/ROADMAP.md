@@ -36,14 +36,14 @@ Kararlar:
 - [x] Klasör düzeni: `src/modules/<alan>/{schema,repo,service,actions}` — bkz. `ARCHITECTURE.md`
 - [x] Proje skill'leri (`.claude/skills/`) ve `CLAUDE.md`
 
-## Faz 1 — Kimlik, roller, yetki (PDF 01, 22, 23 · ~9 puan)
-- [ ] Şema: `users`, `roles`, `event_memberships(user, event, role)` — **aynı kişide çok rol, etkinlik bazlı yetki**
-- [ ] Giriş/çıkış, parola özeti (argon2/scrypt), oturum iptali, giriş hız sınırı
-- [ ] Tek kullanımlık geçici şifre / aktivasyon bağlantısı (süreli, tek kullanımlık, ilk girişte zorunlu değişim)
-- [ ] Sunucu tarafı `can(user, action, resource)` yetkilendirme (IDOR/BOLA kontrolü her endpoint'te)
-- [ ] CSRF, güvenlik başlıkları, nonce'lu CSP, denetim kaydı (`audit_log`)
-- [ ] Profil düzenleme, hesap etkinleştirme/pasifleştirme, şifre sıfırlama
-- [ ] **Testler:** kabul 05, 07 (geçici şifre tekrar kullanılamaz, yetkisiz etkinliğe erişim engellenir)
+## Faz 1 — Kimlik, roller, yetki (PDF 01, 22, 23 · ~9 puan) ✅ (CSP hariç)
+- [x] Şema: `users`, `roles`, `event_memberships(user, event, role)` — **aynı kişide çok rol, etkinlik bazlı yetki**
+- [x] Giriş/çıkış, parola özeti (argon2/scrypt), oturum iptali, giriş hız sınırı
+- [x] Tek kullanımlık geçici şifre / aktivasyon bağlantısı (süreli, tek kullanımlık, ilk girişte zorunlu değişim)
+- [x] Sunucu tarafı `can(user, action, resource)` yetkilendirme (IDOR/BOLA kontrolü her endpoint'te)
+- [x] CSRF, güvenlik başlıkları, denetim kaydı (`audit_log`); [ ] nonce'lu CSP → Faz 9
+- [x] Profil düzenleme, hesap etkinleştirme/pasifleştirme, şifre sıfırlama
+- [x] **Testler:** kabul 05, 07 (geçici şifre tekrar kullanılamaz, yetkisiz etkinliğe erişim engellenir)
 
 ## Faz 2 — Etkinlik, tema, yapılandırma (PDF 02, 20 · ~6 puan)
 - [ ] `events` (taslak/yayın/arşiv, yıl, kurallar, tarihler), aşamalar, kontenjanlar (programcı/tasarımcı)

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import {
-  assignMember, changePassword, completeWithToken, createUser, issueToken, loadActor, login, logout,
+  assignMember, assignMemberByEmail, changePassword, completeWithToken, createUser, createUserByAdmin, issueToken, listEventMembers, listUsers, loadActor, login, logout,
   removeMember, requestPasswordReset, setUserActive, updateProfile,
 } from "@/modules/identity/service";
 import { validateSession } from "@/modules/identity/session";
@@ -243,5 +243,45 @@ describe("denetim kaydı", () => {
     await login({ email: u.email, password: PASSWORD }, ctx);
     const dump = JSON.stringify((await db().execute(sql`select * from audit_log`)).rows);
     expect(dump).not.toContain(PASSWORD);
+  });
+});
+
+describe("yönetim: kullanıcı ve üye listeleri", () => {
+  it("kullanıcı listesi/hesap açma yalnızca sistem yöneticisine açık", async () => {
+    const admin = await makeUser("admin@example.edu.tr", { admin: true });
+    const kisi = await makeUser("kisi@example.edu.tr");
+    expect((await code(listUsers(await actorOf(kisi.id))))?.code).toBe("forbidden");
+    expect((await code(createUserByAdmin(await actorOf(kisi.id), { email: "x@example.edu.tr", fullName: "Xx Yy" })))?.code).toBe("forbidden");
+    expect((await listUsers(await actorOf(admin.id))).length).toBe(2);
+    const created = await createUserByAdmin(await actorOf(admin.id), { email: "Yeni@Example.edu.tr", fullName: "Yeni Kişi" });
+    expect(created.email).toBe("yeni@example.edu.tr");
+    expect((await code(createUserByAdmin(await actorOf(admin.id), { email: "yeni@example.edu.tr", fullName: "Yeni Kişi" })))?.code).toBe("conflict");
+  });
+
+  it("yönetici kendi hesabını pasifleştiremez", async () => {
+    const admin = await makeUser("admin@example.edu.tr", { admin: true });
+    expect((await code(setUserActive(await actorOf(admin.id), admin.id, false)))?.code).toBe("validation");
+  });
+
+  it("üye listesi ve e-postayla rol atama yalnızca o etkinliğin organizatörüne açık; çoklu organizatör mümkün", async () => {
+    const admin = await makeUser("admin@example.edu.tr", { admin: true });
+    const org1 = await makeUser("org1@example.edu.tr");
+    const org2 = await makeUser("org2@example.edu.tr");
+    const diger = await makeUser("diger@example.edu.tr");
+    const e1 = await makeEvent("e1");
+    const e2 = await makeEvent("e2");
+    await grant(admin.id, org1.id, e1.id, "organizer");
+    await grant(admin.id, diger.id, e2.id, "organizer"); // başka etkinliğin organizatörü
+
+    const a1 = await actorOf(org1.id);
+    await assignMemberByEmail(a1, { email: "ORG2@example.edu.tr", eventId: e1.id, role: "organizer" });
+    expect((await listEventMembers(await actorOf(org1.id), e1.id)).map((m) => m.email).sort()).toEqual(["org1@example.edu.tr", "org2@example.edu.tr"]);
+    expect(await assignMemberByEmail(a1, { email: org2.email, eventId: e1.id, role: "organizer" })).toBeNull(); // yinelenen atama zararsız
+
+    // başka etkinliğin organizatörü: liste 404, atama 403
+    const ad = await actorOf(diger.id);
+    expect((await code(listEventMembers(ad, e1.id)))?.code).toBe("not_found");
+    expect((await code(assignMemberByEmail(ad, { email: org2.email, eventId: e1.id, role: "jury" })))?.code).toBe("forbidden");
+    expect((await code(assignMemberByEmail(a1, { email: "yok@example.edu.tr", eventId: e1.id, role: "jury" })))?.code).toBe("not_found");
   });
 });

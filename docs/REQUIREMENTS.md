@@ -5,7 +5,7 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 
 | # | Gereksinim | Modül | Faz | Durum |
 |---|---|---|---|---|
-| 01 | Kullanıcı ve yetki yönetimi | identity | 1 | ⬜ |
+| 01 | Kullanıcı ve yetki yönetimi | identity | 1 | 🟡 hesap açma/pasifleştirme, çoklu rol, etkinlik bazlı yetki tamam; roller etkinlik ekranlarına bağlandıkça ✅ |
 | 02 | Etkinlik ve görsel tema | events | 2 | ⬜ |
 | 03 | Başvuru formu ve doğrulama | applications, files | 3 | ⬜ |
 | 04 | Aday değerlendirme ve seçim | selection | 3 | ⬜ |
@@ -26,8 +26,8 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | 19 | Yönetim paneli ve istatistikler | reports | 8 | ⬜ |
 | 20 | Yapılandırma ilkesi | events (settings), çapraz | 2+ | ⬜ |
 | 21 | Yazılım mimarisi ve veritabanı | tüm modüller, lib | 0+ | 🟡 iskelet |
-| 22 | Kimlik doğrulama ve yetkilendirme | identity | 1 | ⬜ |
-| 23 | Web ve API güvenliği | identity, audit, lib, çapraz | 1+, 9 | ⬜ |
+| 22 | Kimlik doğrulama ve yetkilendirme | identity | 1 | 🟡 giriş, oturum, tek kullanımlık jeton, hız sınırı, `can()` tamam; yeni modüllerde `can()` genişler |
+| 23 | Web ve API güvenliği | identity, audit, lib, çapraz | 1+, 9 | 🟡 başlıklar, CSRF (Origin+SameSite), denetim kaydı, IDOR→404 tamam; nonce'lu CSP, tehdit analizi Faz 9 |
 | 24 | Dosya ve kişisel veri güvenliği | files, submissions | 3, 5, 9 | ⬜ |
 | 25 | UI/UX, performans ve test | components, tests, çapraz | 0–9 | 🟡 landing |
 | 26 | Kritik kabul testleri | tests/ | 1–9 | ⬜ |
