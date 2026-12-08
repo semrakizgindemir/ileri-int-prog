@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — DevOps: yerel testler ve CI
+- Yapıldı: testler `.env`'i okuyor ve test veritabanını kendisi oluşturuyor; `db:seed` `.env` olmadan çalışıyor; CI'a üretim derlemesinde e2e, migrasyon uyum kontrolü ve üretim bağımlılığı taraması eklendi; `.nvmrc`.
+- Düzeltildi: üretimde çıkışta `__Host-session` çerezi tarayıcıda kalıyordu (`delete()` Secure eklemiyor).
+- Açık: geliştirme bağımlılıklarındaki `npm audit` uyarıları (Vitest büyük sürüm yükseltmesi ister); barındırma kararı olmadan deploy adımı yok.
+
 ## 2026-12-08 — Faz 2 / dilim 1 (etkinlik, tema, ayarlar)
 - Yapıldı: `events` genişletildi (tarihler, kurallar, DB CHECK'leri), `event_settings` + katalog, `event_themes`, yönetim sayfaları (`/panel/yonetim/etkinlikler`, `/panel/etkinlik/[slug]/ayarlar`), herkese açık `/etkinlik/[slug]`, ana sayfa DB'den. 66 birim/entegrasyon + 15 e2e test.
 - Karar/ders: React 19 `<form action>` hata sonrası formu sıfırlıyor → `useKeepForm` ile `onSubmit` gönderimi. Palet seçicileri `:root[...]` değil `[data-palette]` olmalı (alt ağaç teması için). Yerel e2e koşularında hız sınırı sayaçları birikiyor → e2e `globalSetup` sıfırlıyor.
