@@ -1,0 +1,185 @@
+import { db, isForeignKeyViolation, isUniqueViolation } from "@/lib/db";
+import { systemClock, type Clock } from "@/lib/clock";
+import { conflict, forbidden, notFound, rateLimited, unauthenticated, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { can, type Actor, type Role } from "./authorization";
+import { hit, reset } from "./rate-limit";
+import * as repo from "./repo";
+import { createSession, revokeAllSessions, revokeSessionByToken } from "./session";
+import { looksLikeToken, newToken, sha256 } from "./tokens";
+import { burnVerificationTime, hashPassword, verifyPassword } from "./password";
+import { emailSchema, loginSchema, passwordSchema, profileSchema, roleSchema } from "./validation";
+
+const GENERIC_LOGIN_ERROR = "E-posta veya parola hatalı.";
+const GENERIC_TOKEN_ERROR = "Bağlantı geçersiz veya süresi dolmuş.";
+const TOKEN_TTL_MS = { activation: 72 * 3600_000, password_reset: 3600_000 } as const;
+const LOGIN_WINDOW_SEC = 15 * 60;
+
+export type RequestContext = { ip?: string; userAgent?: string };
+
+/** Oturumdan gelen kullanıcıyı yetki nesnesine çevirir (rol + etkinlik üyelikleri). */
+export async function loadActor(userId: string) {
+  const user = await repo.findUserById(userId);
+  if (!user || !user.isActive) return null;
+  const memberships = await repo.listMemberships(userId);
+  const actor: Actor = { userId: user.id, isSystemAdmin: user.isSystemAdmin, memberships };
+  return { actor, user: { id: user.id, email: user.email, fullName: user.fullName, phone: user.phone } };
+}
+
+// ---------------------------------------------------------------- giriş / çıkış
+export async function login(input: unknown, ctx: RequestContext, clock: Clock = systemClock) {
+  const parsed = loginSchema.safeParse(input);
+  if (!parsed.success) throw unauthenticated(GENERIC_LOGIN_ERROR);
+  const { email, password } = parsed.data;
+
+  // Sayaçlar parola doğrulamasından ÖNCE atomik artırılır: paralel tahminle sınır aşılamaz.
+  const emailKey = `login:email:${email}`;
+  const [byIp, byEmail] = await Promise.all([
+    hit(`login:ip:${ctx.ip ?? "unknown"}`, 30, LOGIN_WINDOW_SEC, clock),
+    hit(emailKey, 8, LOGIN_WINDOW_SEC, clock),
+  ]);
+  if (!byIp.allowed || !byEmail.allowed) {
+    throw rateLimited(`Çok fazla başarısız deneme. ${Math.ceil(Math.max(byIp.retryAfterSec, byEmail.retryAfterSec) / 60)} dakika sonra tekrar deneyin.`);
+  }
+
+  const user = await repo.findUserByEmail(email);
+  let ok = false;
+  if (user?.passwordHash && user.isActive) ok = await verifyPassword(user.passwordHash, password);
+  else await burnVerificationTime(password);
+
+  if (!ok || !user) {
+    if (user) await recordAudit({ actorUserId: user.id, action: "auth.login_failed", resourceType: "user", resourceId: user.id });
+    throw unauthenticated(GENERIC_LOGIN_ERROR);
+  }
+
+  await reset(emailKey, LOGIN_WINDOW_SEC, clock);
+  const session = await createSession(user.id, ctx.userAgent, clock);
+  await recordAudit({ actorUserId: user.id, action: "auth.login", resourceType: "user", resourceId: user.id });
+  return { ...session, userId: user.id };
+}
+
+export async function logout(token: unknown, actorUserId?: string, clock: Clock = systemClock) {
+  await revokeSessionByToken(token, clock);
+  if (actorUserId) await recordAudit({ actorUserId, action: "auth.logout", resourceType: "user", resourceId: actorUserId });
+}
+
+// ---------------------------------------------------------------- hesap açma (kabul/seed gibi sistem akışları kullanır)
+export async function createUser(input: { email: string; fullName: string; isSystemAdmin?: boolean }, actorUserId: string | null = null) {
+  const email = emailSchema.safeParse(input.email);
+  if (!email.success) throw validationError("E-posta adresi geçersiz.");
+  try {
+    const user = await repo.insertUser({ ...input, email: email.data });
+    await recordAudit({ actorUserId, action: "user.create", resourceType: "user", resourceId: user.id });
+    return user;
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu e-posta ile kayıtlı bir hesap var."); // veritabanı kısıtı son söz
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- aktivasyon / şifre sıfırlama (tek kullanımlık jeton)
+export async function issueToken(userId: string, purpose: "activation" | "password_reset", clock: Clock = systemClock) {
+  const { token, hash } = newToken();
+  await db().transaction(async (tx) => {
+    await repo.deleteUnusedTokens(userId, purpose, tx); // eski bağlantılar geçersiz kalır
+    await repo.insertToken({ userId, purpose, tokenHash: hash, expiresAt: new Date(clock.now().getTime() + TOKEN_TTL_MS[purpose]) }, tx);
+  });
+  return token;
+}
+
+/**
+ * Hesap var mı yok mu belli etmez: çağıran her durumda aynı yanıtı gösterir.
+ * Dönen değer null değilse çağıran e-postayı kuyruğa yazar.
+ */
+export async function requestPasswordReset(emailInput: string, ctx: RequestContext, clock: Clock = systemClock) {
+  const email = emailSchema.safeParse(emailInput);
+  if (!email.success) return null;
+  const byIp = await hit(`reset:ip:${ctx.ip ?? "unknown"}`, 10, 3600, clock);
+  if (!byIp.allowed) throw rateLimited();
+  const byEmail = await hit(`reset:email:${email.data}`, 3, 3600, clock);
+  if (!byEmail.allowed) return null; // sessizce yut: e-posta bombardımanı ve hesap sızıntısı yok
+  const user = await repo.findUserByEmail(email.data);
+  if (!user || !user.isActive) return null;
+  const token = await issueToken(user.id, "password_reset", clock);
+  await recordAudit({ actorUserId: user.id, action: "auth.password_reset_requested", resourceType: "user", resourceId: user.id });
+  return { token, user: { id: user.id, email: user.email, fullName: user.fullName } };
+}
+
+export async function completeWithToken(purpose: "activation" | "password_reset", token: unknown, newPassword: string, clock: Clock = systemClock) {
+  const pw = passwordSchema.safeParse(newPassword);
+  if (!pw.success) throw validationError(pw.error.issues[0]!.message);
+  if (!looksLikeToken(token)) throw validationError(GENERIC_TOKEN_ERROR);
+  const passwordHash = await hashPassword(pw.data); // pahalı işlem transaction dışında
+
+  const userId = await db().transaction(async (tx) => {
+    const consumed = await repo.consumeToken(sha256(token), purpose, clock.now(), tx);
+    if (!consumed) throw validationError(GENERIC_TOKEN_ERROR); // kullanılmış / süresi dolmuş / yanlış tür: hepsi aynı mesaj
+    await repo.setPasswordHash(consumed.userId, passwordHash, tx);
+    await revokeAllSessions(consumed.userId, undefined, clock, tx); // eski oturumlar düşer
+    await recordAudit({ actorUserId: consumed.userId, action: purpose === "activation" ? "auth.activated" : "auth.password_reset", resourceType: "user", resourceId: consumed.userId }, tx);
+    return consumed.userId;
+  });
+  return { userId };
+}
+
+export async function changePassword(actor: Actor, ctx: { sessionId: string }, current: string, next: string, clock: Clock = systemClock) {
+  const pw = passwordSchema.safeParse(next);
+  if (!pw.success) throw validationError(pw.error.issues[0]!.message);
+  const user = await repo.findUserById(actor.userId);
+  if (!user?.passwordHash || !(await verifyPassword(user.passwordHash, current))) throw validationError("Mevcut parola hatalı.");
+  const passwordHash = await hashPassword(pw.data);
+  await db().transaction(async (tx) => {
+    await repo.setPasswordHash(user.id, passwordHash, tx);
+    await revokeAllSessions(user.id, ctx.sessionId, clock, tx); // diğer cihazlardaki oturumlar kapanır
+    await recordAudit({ actorUserId: user.id, action: "auth.password_changed", resourceType: "user", resourceId: user.id }, tx);
+  });
+}
+
+// ---------------------------------------------------------------- profil, hesap durumu
+export async function updateProfile(actor: Actor, targetUserId: string, input: unknown) {
+  if (!can(actor, "profile.update", { ownerUserId: targetUserId })) throw notFound(); // başkasının profili: varlığı sızdırma
+  const parsed = profileSchema.safeParse(input);
+  if (!parsed.success) throw validationError(parsed.error.issues[0]!.message);
+  const row = await repo.updateProfile(targetUserId, { fullName: parsed.data.fullName, phone: parsed.data.phone || null });
+  if (!row) throw notFound();
+  await recordAudit({ actorUserId: actor.userId, action: "user.profile_update", resourceType: "user", resourceId: targetUserId });
+  return row;
+}
+
+export async function setUserActive(actor: Actor, targetUserId: string, active: boolean, clock: Clock = systemClock) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  await db().transaction(async (tx) => {
+    const row = await repo.setActive(targetUserId, active, tx);
+    if (!row) throw notFound("Kullanıcı bulunamadı.");
+    if (!active) await revokeAllSessions(targetUserId, undefined, clock, tx);
+    await recordAudit({ actorUserId: actor.userId, action: active ? "user.activate" : "user.deactivate", resourceType: "user", resourceId: targetUserId }, tx);
+  });
+}
+
+// ---------------------------------------------------------------- etkinlik üyeliği (çoklu organizatör, çoklu rol)
+export async function assignMember(actor: Actor, input: { userId: string; eventId: string; role: Role }) {
+  const role = roleSchema.safeParse(input.role);
+  if (!role.success) throw validationError("Geçersiz rol.");
+  if (!can(actor, "member.manage", { eventId: input.eventId })) throw forbidden();
+  if (!(await repo.findUserById(input.userId))) throw notFound("Kullanıcı bulunamadı.");
+  try {
+    return await db().transaction(async (tx) => {
+      const m = await repo.insertMembership({ ...input, role: role.data }, tx);
+      if (m) await recordAudit({ actorUserId: actor.userId, action: "member.assign", resourceType: "event_membership", resourceId: m.id, eventId: input.eventId, metadata: { role: role.data, userId: input.userId } }, tx);
+      return m ?? null; // null = zaten atanmıştı
+    });
+  } catch (e) {
+    if (isForeignKeyViolation(e)) throw notFound("Etkinlik bulunamadı.");
+    throw e;
+  }
+}
+
+export async function removeMember(actor: Actor, membershipId: string) {
+  const m = await repo.getMembership(membershipId);
+  // Yetkisiz kullanıcı için "yok" ile "yetkim yok" ayırt edilemez (IDOR/BOLA).
+  if (!m || !can(actor, "member.manage", { eventId: m.eventId })) throw notFound();
+  await db().transaction(async (tx) => {
+    await repo.deleteMembership(m.id, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "member.remove", resourceType: "event_membership", resourceId: m.id, eventId: m.eventId, metadata: { role: m.role, userId: m.userId } }, tx);
+  });
+}

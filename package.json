@@ -10,6 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "test:watch": "vitest",
     "e2e": "playwright test --trace off",
     "db:generate": "drizzle-kit generate",
@@ -21,12 +23,14 @@
     "@fontsource-variable/pixelify-sans": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.2.0",
     "@fontsource/press-start-2p": "^5.3.1",
+    "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "motion": "^12.0.0",
     "next": "^16.5.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

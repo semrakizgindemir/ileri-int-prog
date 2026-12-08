@@ -15,6 +15,7 @@ jobs:
           --health-cmd "pg_isready -U gamejam" --health-interval 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://gamejam:gamejam_ci@localhost:5432/gamejam
+      TEST_DATABASE_URL: postgresql://gamejam:gamejam_ci@localhost:5432/gamejam
       AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only
       APP_URL: http://localhost:3000
       GAME_ORIGIN: http://localhost:3001
