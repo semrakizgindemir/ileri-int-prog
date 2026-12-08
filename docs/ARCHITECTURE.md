@@ -33,6 +33,8 @@ Rotalar yalnızca ihtiyaç olduğunda oluşturulur (boş klasör bırakılmaz); 
 `app/ → modules/*/actions → service → repo → db`
 
 - `components/` `repo`/`db` import etmez.
+- Modüle özgü bileşenler `src/modules/<alan>/ui/` içinde; birden çok modülün kullandığı genel bileşenler `src/components/ui/`'de.
+- Güvenlik başlıkları/CSP nonce gibi istek öncesi işler `src/proxy.ts` (Next 16'da eski middleware) içinde olacak [Faz 1].
 - Modüller birbirinin **service**'ini çağırır; başkasının tablosuna/`repo`'suna dokunmaz.
 - `lib/` altyapıdır, iş kuralı içermez. Zamana bağlı kurallar `Clock` ile (test edilebilirlik).
 - Hata: servis `AppError` fırlatır, giriş noktası `toPublicError` ile güvenli mesaja çevirir.

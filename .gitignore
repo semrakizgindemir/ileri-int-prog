@@ -13,3 +13,4 @@ test-results/
 storage/
 *.pem
 *.tsbuildinfo
+next-env.d.ts

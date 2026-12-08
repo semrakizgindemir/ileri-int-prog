@@ -16,6 +16,7 @@ src/modules/<alan>/
   service.ts       İş kuralları, transaction'lar, yetki çağrıları; HTTP bilmez
   actions.ts       Server action / route handler girişleri: oturum → yetki → doğrulama → service
   types.ts         Dışarı açılan tipler (gerekirse)
+  ui/              Bu modüle özgü React bileşenleri (örn. başvuru formu); yalnızca `actions`/`types` import eder, `repo`/`db` asla
   *.test.ts        Birim testler (yanında); entegrasyon testleri tests/integration/
 ```
 Sadece ihtiyaç olan dosyayı oluştur; boş dosya bırakma.
