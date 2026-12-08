@@ -1,0 +1,117 @@
+import "server-only";
+import { db } from "@/lib/db";
+import { notFound, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { can, type Actor } from "../identity/authorization";
+import * as repo from "./repo";
+import { answerSchema, feedbackSchema, instructorAssignSchema, materialSchema, questionSchema, sessionSchema } from "./validation";
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+export async function listTrainingSessions(actor: Actor, eventId: string) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  const sessions = await repo.listSessions(eventId);
+  const instructors = await repo.listInstructorsForSessions(sessions.map((s) => s.id));
+  return sessions.map((s) => ({
+    ...s,
+    instructors: instructors.filter((i) => i.row.sessionId === s.id).map((i) => ({ userId: i.row.userId, role: i.row.role, fullName: i.fullName })),
+  }));
+}
+
+export async function getTrainingSessionDetail(actor: Actor, eventId: string, sessionId: string) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(sessionId)) throw notFound();
+  const session = await repo.findSession(eventId, sessionId);
+  if (!session) throw notFound();
+  const [instructors, materials, questions, feedbacks] = await Promise.all([
+    repo.listInstructorsForSessions([session.id]),
+    repo.listMaterials(session.id),
+    repo.listQuestions(session.id),
+    repo.listFeedback(session.id),
+  ]);
+  const avgRating = feedbacks.length > 0 ? Math.round((feedbacks.reduce((s, f) => s + f.rating, 0) / feedbacks.length) * 100) / 100 : null;
+  return {
+    session,
+    instructors: instructors.map((i) => ({ userId: i.row.userId, role: i.row.role, fullName: i.fullName })),
+    materials,
+    questions,
+    avgRating,
+    feedbackCount: feedbacks.length,
+    myFeedback: feedbacks.find((f) => f.userId === actor.userId) ?? null,
+  };
+}
+
+export async function createTrainingSession(actor: Actor, eventId: string, input: unknown) {
+  if (!can(actor, "training.manage", { eventId })) throw notFound();
+  const p = sessionSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const computedMins = Math.max(1, Math.round((p.data.endsAt.getTime() - p.data.startsAt.getTime()) / 60_000));
+  const plannedMinutes = p.data.plannedMinutes ?? Math.min(1440, computedMins);
+  return db().transaction(async (tx) => {
+    const row = await repo.insertSession({ eventId, ...p.data, plannedMinutes }, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "training.session_create", resourceType: "training_session", resourceId: row.id, eventId, metadata: { title: row.title } }, tx);
+    return row;
+  });
+}
+
+export async function deleteTrainingSession(actor: Actor, eventId: string, sessionId: string) {
+  if (!can(actor, "training.manage", { eventId })) throw notFound();
+  if (!isUuid(sessionId)) throw notFound();
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.deleteSession(eventId, sessionId, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "training.session_delete", resourceType: "training_session", resourceId: r.id, eventId }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
+export async function assignSessionInstructor(actor: Actor, eventId: string, sessionId: string, input: unknown) {
+  if (!can(actor, "training.manage", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const p = instructorAssignSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  return db().transaction(async (tx) => {
+    const row = await repo.assignInstructor({ sessionId, ...p.data }, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "training.instructor_assign", resourceType: "training_session", resourceId: sessionId, eventId, metadata: { userId: p.data.userId, role: p.data.role } }, tx);
+    return row;
+  });
+}
+
+export async function addTrainingMaterial(actor: Actor, eventId: string, sessionId: string, input: unknown) {
+  if (!can(actor, "training.teach", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const p = materialSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  return db().transaction(async (tx) => {
+    const row = await repo.insertMaterial({ sessionId, uploadedBy: actor.userId, ...p.data }, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "training.material_add", resourceType: "training_material", resourceId: row.id, eventId }, tx);
+    return row;
+  });
+}
+
+export async function askTrainingQuestion(actor: Actor, eventId: string, sessionId: string, input: unknown) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const p = questionSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  return repo.insertQuestion({ sessionId, authorUserId: actor.userId, question: p.data.question });
+}
+
+export async function answerTrainingQuestion(actor: Actor, eventId: string, sessionId: string, questionId: string, input: unknown) {
+  if (!can(actor, "training.teach", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !isUuid(questionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const p = answerSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const row = await repo.answerQuestion(questionId, sessionId, p.data.answer, actor.userId);
+  if (!row) throw notFound();
+  return row;
+}
+
+export async function submitTrainingFeedback(actor: Actor, eventId: string, sessionId: string, input: unknown) {
+  if (!can(actor, "event.panel.access", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
+  const p = feedbackSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  return repo.upsertFeedback({ sessionId, userId: actor.userId, ...p.data });
+}

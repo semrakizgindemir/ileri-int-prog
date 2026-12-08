@@ -52,7 +52,10 @@ export function EventInfoForm({ v }: { v: EventInfoValues }) {
   );
 }
 
-export type SettingField = { key: string; group: string; label: string; value: number; isDefault: boolean };
+export type SettingField = {
+  key: string; group: string; label: string; value: number | string; isDefault: boolean;
+  options?: ReadonlyArray<readonly [string, string]>;
+};
 
 export function SettingsForm({ eventId, fields }: { eventId: string; fields: SettingField[] }) {
   const [state, onSubmit, pending] = useKeepForm(updateSettingsAction);
@@ -63,9 +66,14 @@ export function SettingsForm({ eventId, fields }: { eventId: string; fields: Set
       {groups.map((g) => (
         <fieldset key={g} className="space-y-3">
           <legend className="mb-2 font-mono text-xs font-bold tracking-widest text-muted">{g.toLocaleUpperCase("tr-TR")}</legend>
-          {fields.filter((f) => f.group === g).map((f) => (
-            <Field key={f.key} id={`s-${f.key}`} name={f.key} type="number" min={0} label={f.isDefault ? `${f.label} (varsayılan)` : f.label} defaultValue={f.value} required />
-          ))}
+          {fields.filter((f) => f.group === g).map((f) => {
+            const label = f.isDefault ? `${f.label} (varsayılan)` : f.label;
+            return f.options ? (
+              <Select key={f.key} id={`s-${f.key}`} name={f.key} label={label} defaultValue={String(f.value)} options={f.options} />
+            ) : (
+              <Field key={f.key} id={`s-${f.key}`} name={f.key} type="number" min={0} label={label} defaultValue={f.value} required />
+            );
+          })}
         </fieldset>
       ))}
       <FormMessage {...state} />

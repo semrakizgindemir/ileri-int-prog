@@ -52,53 +52,53 @@ Kararlar:
 - [x] Geri sayım, taslak ön izleme; [x] sponsor, eğitmen, organizatör, SSS; tema geçmişi
 - [x] Landing'deki sahte veriyi (`landing-data.ts`) DB'ye bağla
 
-## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz)
-- [ ] Dinamik başvuru formu (zorunlu/isteğe bağlı alanlar yönetimden), Zod ortak doğrulama
-- [ ] Yalnız BAÜN öğrencisi: e-posta alan adı + **e-posta doğrulama**; OBS yok → "öğrenci durumu" için belgeyle/transkriptle doğrulama akışı (varsayım yapılmaz)
-- [x] Dosya altyapısı (`files`: depolama arayüzü, magic-byte denetimi, kota, yetkili indirme, denetim); [ ] transkript yükleme ucu (dilim 3.2)
-- [ ] Mükerrer başvuru: **DB UNIQUE(event, user)** + hızlı çift tıklama testi
-- [ ] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
-- [ ] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, dışa aktarma, GitHub API
-- [ ] Kabul: otomatik hesap + e-posta, onay/ret, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + kilit), e-posta kuyruğu + yeniden deneme
-- [ ] **Testler:** kabul 01–04, 06, 19, 21
+## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz) ✅
+- [x] Dinamik başvuru formu (zorunlu/isteğe bağlı alanlar yönetimden), fakülte/bölüm kataloğu, Zod ortak doğrulama
+- [x] Yalnız BAÜN öğrencisi: e-posta alan adı + **e-posta doğrulama**; OBS yok → "öğrenci durumu" için belgeyle/transkriptle doğrulama akışı
+- [x] Dosya altyapısı (`files`: depolama arayüzü, magic-byte denetimi, kota, yetkili indirme, denetim) + transkript yükleme ucu + yetim dosya temizliği
+- [x] Mükerrer başvuru: **DB UNIQUE(event, user)** + hızlı çift tıklama testi
+- [x] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
+- [x] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, güvenli CSV dışa aktarma, GitHub API (kesintiye dayanıklı)
+- [x] Kabul: onay/ret + otomatik katılımcı rolü, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + `pg_advisory_xact_lock`), e-posta kuyruğu + yeniden deneme
+- [x] **Testler:** kabul 01–04, 06, 19, 21 ✅
 
-## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan)
-- [ ] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme
-- [ ] Yoklama: manuel + süreli QR (imzalı, kısa ömürlü), mükerrer engeli, geç/mazeretli, devam oranı, uyarılar
-- [ ] Ücret: kişi/eğitim bazlı tarife, planlanan–gerçekleşen süre, organizatör onayı, otomatik hakediş, ödeme durumları, **onaylı hakedişlerin korunması + düzeltme kaydı**, eğitmen yalnız kendi hakedişini görür
-- [ ] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
-- [ ] **Testler:** kabul 08–09, 16–18
+## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan) ✅
+- [x] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme
+- [x] Yoklama: manuel + süreli QR (imzalı, kısa ömürlü), mükerrer engeli, geç/mazeretli, devam oranı, uyarılar
+- [x] Ücret: kişi/eğitim bazlı tarife, planlanan–gerçekleşen süre, organizatör onayı, otomatik hakediş, ödeme durumları, **onaylı hakedişlerin korunması + düzeltme kaydı**, eğitmen yalnız kendi hakedişini görür
+- [x] Yaratıcı girdiler (2 kavram + 2 renk + 1 cümle), son tarihe kadar düzenleme, takım kurulana dek gizlilik
+- [x] **Testler:** kabul 08–09, 16–18 ✅
 
-## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan)
-- [ ] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)
-- [ ] Yarışma teması zamanlı açılır (erken erişim sunucuda engellenir), geri sayım, süre uzatma
-- [ ] Takım görevleri, devlog, GitHub bağlantısı, destek talepleri
-- [ ] Oyun kaydı + sürümlü teslim, son tarih sonrası değişiklik engeli, jüriye giden sürüm kesinleştirme
-- [ ] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
-- [ ] **Testler:** kabul 10–13, 23
+## Faz 5 — Takımlar ve Game Jam (PDF 10, 11, 12 · ~8 puan) ✅
+- [x] Takım oluşturma algoritması (yapılandırılabilir sayı/dağılım, dengeli + rastgele tohumlu, ön izleme, yeniden oluşturma, manuel değişiklik, geçmiş)
+- [x] Yarışma teması zamanlı açılır (erken erişim sunucuda engellenir), geri sayım, süre uzatma
+- [x] Takım görevleri, devlog, GitHub bağlantısı, destek talepleri
+- [x] Oyun kaydı + sürümlü teslim, son tarih sonrası değişiklik engeli, jüriye giden sürüm kesinleştirme
+- [x] Yayın: organizatör onayı, kalıcı oyun sayfası, **HTML5 oyunları ayrı origin + sandbox iframe** (ana sunucuda çalıştırılmaz)
+- [x] **Testler:** kabul 10–13, 23 ✅
 
-## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan)
-- [ ] Jüri atama, kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim, eksik değerlendirme takibi
-- [ ] Onaylı puan kilidi (başkası değiştiremez), tie-break kuralları, çoklu ödül, planlı sonuç açıklama
-- [ ] Halk favorisi: mükerrer/kötüye kullanım engeli, **eş zamanlı oylarda tutarlılık**
-- [ ] **Testler:** kabul 14–15, 24
+## Faz 6 — Jüri ve oylama (PDF 13 · ~3 puan) ✅
+- [x] Jüri atama (çıkar çatışması engeli), kriter/ağırlık/aralık, taslak→onay, yazılı geri bildirim
+- [x] Onaylı puan kilidi (başkası değiştiremez + DB tetikleyici), tie-break kuralları, çoklu ödül, planlı sonuç açıklama
+- [x] Halk favorisi: mükerrer/kötüye kullanım engeli, **eş zamanlı oylarda tutarlılık** (sayaçsız `UNIQUE + COUNT`)
+- [x] **Testler:** kabul 14–15, 24 ✅
 
-## Faz 7 — Sosyal alan, bildirim, sertifika, bütçe (PDF 14–17 · ~5 puan)
-- [ ] Duyurular (rol/etkinlik bazlı, planlı), uygulama içi + e-posta bildirim, şablonlar, hatırlatmalar
-- [ ] Medya: yükleme, albüm, beğeni/yorum/etiket, bildirme + moderasyon, canlı duvar
-- [ ] Sertifika: şablon, PDF üretimi, koşula göre otomatik, **benzersiz no + QR doğrulama**, iptal
-- [ ] Sponsor/bütçe/envanter/görev dağılımı/maliyet raporu
+## Faz 7 — Sosyal alan, bildirim, sertifika, bütçe (PDF 14–17 · ~5 puan) ✅
+- [x] Duyurular (rol/etkinlik bazlı, planlı), uygulama içi + e-posta bildirim, tekil dağıtım
+- [x] Medya: albüm, beğeni/yorum, bildirme + moderasyon, canlı duvar
+- [x] Sertifika: PDF üretimi, devam/teslim koşulu, **benzersiz 128-bit kod + QR doğrulama**, anlık iptal (kabul 22 ✅)
+- [x] Sponsor/bütçe/envanter/maliyet raporu (`payroll` entegreli)
 
-## Faz 8 — Arşiv, yönetim paneli, raporlar (PDF 18, 19 · ~3 puan)
-- [ ] Kalıcı arşiv sayfaları (etkinliğin kendi teması korunur), arama/filtre, gizli veri yayınlanmaz
-- [ ] Dashboard: grafikler, tablolar, filtreler, Excel/CSV, PDF çıktı, yıllar arası karşılaştırma
+## Faz 8 — Arşiv, yönetim paneli, raporlar (PDF 18, 19 · ~3 puan) ✅
+- [x] Kalıcı arşiv sayfaları (etkinliğin kendi sabitlenmiş teması korunur — kabul 20 ✅), arama/filtre, gizli veri yayınlanmaz
+- [x] Dashboard: SVG grafikler, tablolar, güvenli CSV, yıllar arası karşılaştırma
 
-## Faz 9 — Sertleştirme, test, canlıya alma (PDF 25, 26, 27 · ~20 puan dolaylı)
-- [ ] 24 kabul senaryosunun tamamı otomatik testte (izlenebilirlik tablosu `docs/TESTS.md`)
-- [ ] Erişilebilirlik (klavye, kontrast, form hataları), mobil yoklama deneyimi, sayfalama, indeks/sorgu optimizasyonu, ölçümlü performans testi
-- [ ] Tehdit analizi (STRIDE) + OWASP ASVS kontrol listesi — `docs/SECURITY.md`
-- [ ] Yedekleme/geri yükleme betiği, örnek veri (**sentetik**), migrasyon
-- [ ] HTTPS ile canlı yayın, üretim DB, demo rol hesapları, **3 örnek etkinlik** (başvuru açık / eğitim-yarışma / tamamlanmış-arşiv)
+## Faz 9 — Sertleştirme, test, canlıya alma (PDF 25, 26, 27 · ~20 puan dolaylı) 🟡
+- [x] 24 kabul senaryosunun tamamı otomatik testte (`scripts/check-acceptance.ts`, `docs/TESTS.md` — **24/24 ✅**)
+- [ ] Erişilebilirlik, performans testi (`tests/perf/`), son UI giydirmesi (`dino-ui`)
+- [x] Tehdit analizi (STRIDE) + OWASP ASVS kontrol listesi — `docs/SECURITY.md`
+- [x] Yedekleme/geri yükleme betiği (`scripts/backup.sh`, `scripts/restore.sh`), migrasyonlar
+- [ ] HTTPS ile canlı yayın, üretim DB, 3 örnek etkinlik seed'i, nonce'lu CSP
 - [ ] README, ER diyagramı, yetki matrisi, API dokümanı, sürüm notları, bilinen sınırlılıklar
 
 ## Savunma hazırlığı (10 puan) — süreç boyunca

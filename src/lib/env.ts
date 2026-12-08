@@ -15,6 +15,8 @@ const schema = z.object({
   UPLOAD_DIR: z.string().min(1),
   // Kullanıcı başına toplam dosya kotası (MB)
   UPLOAD_USER_QUOTA_MB: z.coerce.number().int().positive().default(50),
+  // GitHub API isteğe bağlı erişim anahtarı (hız sınırı artışı; repoya girmez)
+  GITHUB_TOKEN: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

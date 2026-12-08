@@ -1,0 +1,120 @@
+import "server-only";
+import { z } from "zod";
+import { systemClock, type Clock } from "@/lib/clock";
+import { db, isUniqueViolation } from "@/lib/db";
+import { conflict, notFound, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { getSetting } from "../events/service";
+import { can, type Actor } from "../identity/authorization";
+import { signQrToken, verifyQrToken } from "./qr";
+import { computeAttendanceRate } from "./rate";
+import * as repo from "./repo";
+import { ATTENDANCE_STATUSES } from "./schema";
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+const manualSchema = z.object({
+  userId: z.uuid("Katılımcı seçin."),
+  status: z.enum(ATTENDANCE_STATUSES, "Geçerli bir yoklama durumu seçin."),
+  note: z.string().trim().max(500).transform((v) => v || null).optional().default(null),
+  reason: z.string().trim().max(300).transform((v) => v || null).optional().default(null),
+}).strict();
+
+/** Oturum için kısa ömürlü, imzalı QR yoklama kodu üretir (TTL ayardan). */
+export async function issueSessionQr(actor: Actor, eventId: string, sessionId: string, clock: Clock = systemClock) {
+  if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !(await repo.findSessionInEvent(eventId, sessionId))) throw notFound();
+  const ttl = await getSetting(eventId, "attendance.qr_ttl_seconds");
+  const signed = signQrToken(eventId, sessionId, ttl, clock);
+  await recordAudit({ actorUserId: actor.userId, action: "attendance.qr_issue", resourceType: "training_session", resourceId: sessionId, eventId, metadata: { ttl } });
+  return signed;
+}
+
+/**
+ * Katılımcının QR ile yoklama vermesi.
+ * - Kabul 08: süresi dolmuş veya sahte QR reddedilir.
+ * - Kabul 09: mükerrer yoklama DB UNIQUE(session_id, user_id) ile reddedilir.
+ */
+export async function checkInWithQr(actor: Actor, eventId: string, token: string, clock: Clock = systemClock) {
+  if (!can(actor, "attendance.checkin", { eventId })) throw notFound();
+  const v = verifyQrToken(token, clock);
+  if (!v.ok) throw validationError(v.reason === "expired" ? "QR yoklama kodunun süresi doldu." : "Geçersiz QR yoklama kodu.");
+  if (v.eventId !== eventId) throw validationError("Bu QR kod başka bir etkinliğe ait.");
+  if (!(await repo.findSessionInEvent(eventId, v.sessionId))) throw notFound();
+
+  try {
+    return await db().transaction(async (tx) => {
+      const row = await repo.insertRecord(
+        { eventId, sessionId: v.sessionId, userId: actor.userId, status: "present", method: "qr", note: null, recordedBy: actor.userId },
+        tx,
+      );
+      await repo.insertHistory({ recordId: row.id, previousStatus: null, newStatus: "present", changedBy: actor.userId, reason: "QR yoklama" }, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "attendance.qr_checkin", resourceType: "attendance", resourceId: row.id, eventId }, tx);
+      return row;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu oturum için yoklaman zaten alındı.");
+    throw e;
+  }
+}
+
+/** Organizatör / eğitmen manuel yoklama kaydı veya durum değişikliği (geçmiş kayıt altına alınır). */
+export async function recordManualAttendance(actor: Actor, eventId: string, sessionId: string, input: unknown, clock: Clock = systemClock) {
+  if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  if (!isUuid(sessionId) || !(await repo.findSessionInEvent(eventId, sessionId))) throw notFound();
+  const p = manualSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+
+  return db().transaction(async (tx) => {
+    const existing = await repo.findRecord(sessionId, p.data.userId, tx);
+    if (existing) {
+      const updated = await repo.updateRecord(existing.id, p.data.status, p.data.note, actor.userId, clock.now(), tx);
+      await repo.insertHistory({ recordId: existing.id, previousStatus: existing.status, newStatus: p.data.status, changedBy: actor.userId, reason: p.data.reason }, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "attendance.update", resourceType: "attendance", resourceId: existing.id, eventId, metadata: { from: existing.status, to: p.data.status } }, tx);
+      return updated;
+    }
+    const created = await repo.insertRecord(
+      { eventId, sessionId, userId: p.data.userId, status: p.data.status, method: "manual", note: p.data.note, recordedBy: actor.userId },
+      tx,
+    );
+    await repo.insertHistory({ recordId: created.id, previousStatus: null, newStatus: p.data.status, changedBy: actor.userId, reason: p.data.reason }, tx);
+    await recordAudit({ actorUserId: actor.userId, action: "attendance.manual", resourceType: "attendance", resourceId: created.id, eventId, metadata: { status: p.data.status } }, tx);
+    return created;
+  });
+}
+
+/** Katılımcı bazlı devam oranı ve asgari eşik altı uyarı raporu (PDF 08 + 20). */
+export async function getAttendanceReport(actor: Actor, eventId: string) {
+  if (!can(actor, "attendance.manage", { eventId })) throw notFound();
+  const [participants, records, totalSessions, minRate] = await Promise.all([
+    repo.listEventParticipants(eventId),
+    repo.listEventRecords(eventId),
+    repo.countEventSessions(eventId),
+    getSetting(eventId, "attendance.min_rate"),
+  ]);
+
+  const byUser = new Map<string, typeof records>();
+  for (const r of records) {
+    const arr = byUser.get(r.userId) ?? [];
+    arr.push(r);
+    byUser.set(r.userId, arr);
+  }
+
+  const rows = participants.map((p) => {
+    const recs = byUser.get(p.userId) ?? [];
+    const calc = computeAttendanceRate({ totalSessions, statuses: recs.map((r) => r.status) });
+    const rate = calc.rate ?? 100;
+    return {
+      userId: p.userId,
+      fullName: p.fullName,
+      email: p.email,
+      attended: calc.attended,
+      excused: calc.excused,
+      totalSessions: calc.effectiveTotal,
+      rate,
+      belowThreshold: calc.rate !== null && calc.rate < minRate,
+    };
+  });
+
+  return { minRate, totalSessions, rows };
+}

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { __resetEnvForTests } from "@/lib/env";
 import { AppError } from "@/lib/errors";
-import { getMyApplication, submitApplication, updateApplication, uploadTranscript } from "@/modules/applications/service";
+import { cleanupOrphanTranscripts, createDepartment, createFaculty, deleteDepartment, deleteFaculty, getMyApplication, submitApplication, updateApplication, uploadTranscript } from "@/modules/applications/service";
 import { __setStorageForTests } from "@/modules/files/storage";
 import { createUser, issueToken, completeWithToken } from "@/modules/identity/service";
 import { actorOf, FakeClock, makeUser } from "../fixtures/identity";
@@ -220,5 +220,50 @@ describe("transkript yükleme ucu (kabul 19)", () => {
     const rs: Array<string | undefined> = [];
     for (let i = 0; i < 22; i++) rs.push((await code(uploadTranscript(actor, e.id, png(10 + i), "t.png", clock)))?.code);
     expect(rs.filter((r) => r === "rate_limited").length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("dinamik başvuru alanları, fakülte yönetimi ve yetim dosya temizliği (Faz 3.2b)", () => {
+  it("etkinlik ayarından zorunlu yapılan alan boş bırakılamaz", async () => {
+    const { e, actor, form, clock } = await world();
+    const { updateSettings } = await import("@/modules/events/service");
+    const admin = await actorOf((await makeUser("admin-req@example.edu.tr", { admin: true })).id);
+    await updateSettings(admin, e.id, { "application.require_github": 1, "application.require_motivation": 1 });
+
+    expect((await code(submitApplication(actor, e.id, form({ githubUsername: "", motivation: "Çok istiyorum" }), clock)))?.code).toBe("validation");
+    expect((await code(submitApplication(actor, e.id, form({ githubUsername: "octo", motivation: "" }), clock)))?.code).toBe("validation");
+    await expect(submitApplication(actor, e.id, form({ githubUsername: "octo", motivation: "Çok istiyorum" }), clock)).resolves.toBeDefined();
+  });
+
+  it("fakülte ve bölüm yönetimi yalnızca sistem yöneticisine açıktır; başvuruya bağlı kayıt silinemez", async () => {
+    const { e, f, actor, form, clock } = await world();
+    const admin = await actorOf((await makeUser("admin-cat@example.edu.tr", { admin: true })).id);
+    expect((await code(createFaculty(actor, { name: "Yetkisiz Fakülte", sortOrder: 1 })))?.code).toBe("forbidden");
+
+    const fac = await createFaculty(admin, { name: "Sanat Fakültesi", sortOrder: 5 });
+    const dep = await createDepartment(admin, { facultyId: fac.id, name: "Dijital Oyun", sortOrder: 1 });
+    expect((await code(deleteFaculty(admin, fac.id)))?.code).toBe("conflict"); // bağlı bölüm var
+    await deleteDepartment(admin, dep.id);
+    await deleteFaculty(admin, fac.id);
+
+    await submitApplication(actor, e.id, form(), clock);
+    expect((await code(deleteDepartment(admin, f.department.id)))?.code).toBe("conflict"); // bağlı başvuru var
+  });
+
+  it("yetim transkript temizliği yalnızca süresi dolmuş ve başvuruya bağlanmamış dosyaları siler", async () => {
+    const { e, student, actor, fileId, form, clock } = await world();
+    await submitApplication(actor, e.id, form(), clock); // fileId başvuruya bağlı
+    const orphanOld = await uploadFor(student.id, e.id, storage);
+    const orphanFresh = await uploadFor(student.id, e.id, storage);
+    // orphanOld ve fileId'yi 48 saat eskiye çek
+    await db().execute(sql`update files set created_at = now() - interval '48 hours' where id in (${orphanOld}, ${fileId})`);
+
+    const res = await cleanupOrphanTranscripts({ olderThanMs: 24 * 60 * 60 * 1000, storage });
+    expect(res).toEqual({ checked: 2, deleted: 1 });
+    const rows = (await db().execute(sql`select id, deleted_at is not null as del from files where id in (${fileId}, ${orphanOld}, ${orphanFresh})`)).rows as Array<{ id: string; del: boolean }>;
+    const byId = new Map(rows.map((r) => [r.id, r.del]));
+    expect(byId.get(fileId)).toBe(false);      // başvuruya bağlı, korunur
+    expect(byId.get(orphanOld)).toBe(true);    // yetim ve eski, silinir
+    expect(byId.get(orphanFresh)).toBe(false); // henüz yeni, korunur
   });
 });

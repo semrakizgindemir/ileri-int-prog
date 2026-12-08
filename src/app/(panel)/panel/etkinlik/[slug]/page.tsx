@@ -22,6 +22,31 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
       {can(actor, "event.manage", { eventId: event.id }) && (
         <Link href={`/panel/etkinlik/${event.slug}/ayarlar`} className="px-btn mt-6 ml-3 inline-flex px-4 py-2">Etkinlik ayarları</Link>
       )}
+      {can(actor, "application.review", { eventId: event.id }) && (
+        <>
+          <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="px-btn mt-6 ml-3 inline-flex px-4 py-2">Başvurular ve seçim</Link>
+          <Link href={`/panel/etkinlik/${event.slug}/kabul`} className="px-btn mt-6 ml-3 inline-flex px-4 py-2">Kabul ve davetler</Link>
+        </>
+      )}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href={`/panel/etkinlik/${event.slug}/egitim`} className="px-btn bg-surface px-4 py-2 text-sm">Eğitim kampı</Link>
+        <Link href={`/panel/etkinlik/${event.slug}/yoklama`} className="px-btn bg-surface px-4 py-2 text-sm">Yoklama</Link>
+        {can(actor, "payroll.view_own", { eventId: event.id }) && (
+          <Link href={`/panel/etkinlik/${event.slug}/ucretler`} className="px-btn bg-surface px-4 py-2 text-sm">Ücretler / hakediş</Link>
+        )}
+        {(can(actor, "creative.submit", { eventId: event.id }) || can(actor, "creative.manage", { eventId: event.id })) && (
+          <Link href={`/panel/etkinlik/${event.slug}/yaratici`} className="px-btn bg-surface px-4 py-2 text-sm">Yaratıcı girdiler</Link>
+        )}
+        <Link href={`/panel/etkinlik/${event.slug}/takimlar`} className="px-btn bg-surface px-4 py-2 text-sm">Takımlar</Link>
+        <Link href={`/panel/etkinlik/${event.slug}/jam`} className="px-btn bg-surface px-4 py-2 text-sm">Game Jam</Link>
+        <Link href={`/panel/etkinlik/${event.slug}/oyun`} className="px-btn bg-surface px-4 py-2 text-sm">Oyun teslim</Link>
+        {(can(actor, "judging.manage", { eventId: event.id }) || can(actor, "judging.score", { eventId: event.id })) && (
+          <Link href={`/panel/etkinlik/${event.slug}/juri`} className="px-btn bg-surface px-4 py-2 text-sm">Jüri ve sonuçlar</Link>
+        )}
+        {can(actor, "report.read", { eventId: event.id }) && (
+          <Link href={`/panel/etkinlik/${event.slug}/ozet`} className="px-btn bg-surface px-4 py-2 text-sm">Özet ve raporlar</Link>
+        )}
+      </div>
       <p className="px-card mt-8 p-6 text-muted">Bu etkinliğin modülleri sonraki fazlarda burada görünecek.</p>
     </main>
   );

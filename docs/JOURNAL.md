@@ -2,6 +2,35 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 7, Faz 8 ve Faz 9 çekirdek sertleştirme — **24/24 kabul testi ✅**
+- Yapıldı (Faz 7, `0014_faz7_8.sql`): planlı rol-bazlı duyuru ve tekil bildirim dağıtımı; 128-bit QR doğrulamalı PDF 1.4 sertifika + anlık iptal (`/sertifika/[kod]`, `/api/certificates/[id]/pdf`); albüm/beğeni/yorum/moderasyon/canlı duvar (`media`); kuruş bazlı sponsor/bütçe/void gider/envanter + `payroll` entegreli maliyet raporu (`budget`).
+- Yapıldı (Faz 8): tema sürümü sabitlenen kalıcı arşiv (`/arsiv`, `/arsiv/[slug]`, kişisel verisiz); etkinlik hunisi + SVG grafik + yıllar arası karşılaştırma + CSV rapor (`/panel/etkinlik/[slug]/ozet`).
+- Yapıldı (Faz 9 çekirdek): `scripts/check-acceptance.ts` (24/24 doğrulayıcı), `docs/SECURITY.md` (STRIDE + OWASP ASVS), `scripts/backup.sh` ve `scripts/restore.sh`.
+- Sırada: UI giydirmesi (`dino-ui`), 3 örnek etkinlik sentetik seed'i, nonce'lu CSP ve canlı dağıtım.
+
+## 2026-12-08 — Faz 6 (`judging`) — Faz 6 bitti
+- Yapıldı (`0012_faz6_judging.sql`, `0013_judging_guards.sql`): dinamik jüri kriterleri (toplam=100 + kilit DB tetikleyicisi), çıkar çatışması engelli jüri atama, taslak→onay puanlama + onaylı puan DB tetikleyicisi, deterministik tie-break sıralama, çoklu ödül, planlı sonuç açıklama kapısı, sayaçsız `UNIQUE + COUNT` eş zamanlı halk favorisi oylaması.
+- Testler: 159 birim/entegrasyon testi geçiyor; kabul 14, 15, 24 ✅ (**22/24** kabul testi geçti!).
+- Sırada: Faz 7 (duyurular/bildirimler, QR doğrulamalı sertifika + iptal [kabul 22], medya + moderasyon, bütçe) → Faz 8 (arşiv [kabul 20], raporlar) → Faz 9 (sertleştirme).
+
+## 2026-12-08 — Faz 5 (`teams`, `jam`, `submissions`) + Faz 3–4 plan uyumu — Faz 5 bitti
+- Yapıldı (Plan uyumu): sınıf-adil seçim algoritması (`α=0.5`, 500 senaryo özellik testi), yıldızsız GitHub skoru, uzatmalı öğrenci kuralı, aynı sınıf öncelikli yedek yükseltme, 3 PostgreSQL DB tetikleyicisi (`0010_plan_guards.sql`: onaylı hakediş + düzeltme append-only + kabul kontenjan tetikleyicisi), ortak `cron-auth`, `state-machine`, `csv`.
+- Yapıldı (Faz 5, `0011_faz5_jam.sql`): tohumlu dengeli takım algoritması (500 özellik testi), ayrılan üye anlık yetki düşümü, takım içi yaratıcı girdi görünürlüğü; zamanlı tema açılış kapısı, süre uzatma, görev/devlog/destek; güvenli ZIP doğrulayıcı (zip bombası + yol geçişi + uzantı beyaz listesi), sürümlü HTML5 teslim + kesinleştirme, `src/proxy.ts` ayrı `GAME_ORIGIN` izolasyonu + `/g/[versionId]/[...path]` sandbox CSP (`allow-same-origin` yok) + `/oyun/[slug]`.
+- Testler: 156 birim/entegrasyon testi geçiyor; kabul 10, 11, 12, 13, 23 ✅ (**19/24** kabul testi geçti!).
+- Sırada: Faz 6 (`judging`: jüri kriter/ağırlık kilidi, onaylı puan tetikleyicisi, tie-break, ödüller, eş zamanlı halk oyu — kabul 14, 15, 24).
+
+## 2026-12-08 — Faz 4 (`training`, `attendance`, `payroll`, `creative`) — Faz 4 bitti
+- Yapıldı: `0009_faz4_camp.sql` (11 yeni tablo). Eğitim takvimi + çoklu eğitmen + materyal + S&C + değerlendirme; HMAC-SHA256 imzalı kısa ömürlü QR yoklama + manuel yoklama geçmişi + devam oranı; eğitmen tarife/hakediş + onay kilidi + append-only `payroll_adjustments` + denetim + kişi bazlı gizlilik; yapılandırılabilir yaratıcı girdiler (takım kurulana dek gizli).
+- Testler: 142 birim/entegrasyon testi geçiyor; kabul 08, 09, 16, 17, 18 ✅ (toplam 14/24 kabul testi geçti).
+- Sırada: Faz 5 — Takım oluşturma (`teams`), Game Jam süreci (`jam`), oyun teslim & izole HTML5 yayın (`submissions`) — kabul 10–13, 23.
+
+## 2026-12-08 — Faz 3 / dilim 3.2b, 3.3, 3.4 — Faz 3 bitti
+- Yapıldı (3.2b): dinamik zorunlu başvuru alanları (`application.require_*`), fakülte/bölüm yönetim paneli (`/panel/yonetim/fakulteler`, `catalog.manage`), yetim transkript temizliği + `/api/cron/cleanup`.
+- Yapıldı (3.3 `selection`): `selection_criteria`, `application_evaluations` (bağımsız organizatör puanları + özel notlar), `github_snapshots` (zaman aşımı + yeniden deneme + kesintide hata kaydı), `selection_decisions` (gerekçeli manuel seçim DB CHECK), 2.–3. sınıf ve önceki ret önceliği, otomatik asil/yedek atama, CSV formül-enjeksiyon korumalı dışa aktarma, inceleme ekranları (`/panel/etkinlik/[slug]/basvurular`).
+- Yapıldı (3.4 `admissions`): `admission_offers`, kategori bazlı `pg_advisory_xact_lock` ile eş zamanlı kontenjan kilidi, aynı transaction'da `email_outbox` daveti, aday onay/ret (`/etkinlik/[slug]/basvuru`), onayda otomatik `participant` rolü, süre dolumu ve yedek aday daveti (`/panel/etkinlik/[slug]/kabul`).
+- Testler: 136 birim/entegrasyon testi geçiyor; kabul 01, 02, 03, 04, 05, 06, 07, 19, 21 ✅ (toplam 9/24 kabul testi geçti).
+- Sırada: Faz 4 — Eğitim kampı, yoklama (QR), eğitmen ücretleri/hakediş, yaratıcı girdiler (kabul 08, 09, 16, 17, 18).
+
 ## 2026-12-08 — Faz 3 / dilim 1 (dosya altyapısı)
 - Yapıldı: `files` modülü — depolama arayüzü (yerel disk), magic-byte + etkin içerik + ad denetimi, kota (danışma kilidi), yetkili indirme ucu, denetim, `application.review` yetkisi. 93 birim/entegrasyon test.
 - Karar: depolama arayüzü arkasında; Blob/R2 canlıya geçerken takılır. Yükleme ucu `applications` modülünde olacak (etkinlik/başvuru penceresi bilgisi orada).

@@ -76,3 +76,17 @@ export async function deleteFile(actor: Actor, fileId: string, storage: FileStor
   });
   await storage.delete(file.storageKey); // içerik gerçekten silinir (kişisel veri saklama politikası)
 }
+
+/** Sistem/cron temizliği (yetim veya saklama süresi dolan dosyalar): yumuşak sil + depodan kaldır + denetim kaydı. */
+export const listActiveFilesOlderThan = (purpose: Purpose, cutoff: Date, limit = 200) => repo.listActiveOlderThan(purpose, cutoff, limit);
+
+export async function purgeSystemFile(fileId: string, reason: string, storage: FileStorage = getStorage()) {
+  const deleted = await db().transaction(async (tx) => {
+    const row = await repo.markDeleted(fileId, tx);
+    if (!row) return null;
+    await recordAudit({ actorUserId: null, action: "file.purge", resourceType: "file", resourceId: row.id, eventId: row.eventId ?? undefined, metadata: { purpose: row.purpose, reason } }, tx);
+    return row;
+  });
+  if (deleted) await storage.delete(deleted.storageKey).catch(() => undefined);
+  return !!deleted;
+}

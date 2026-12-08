@@ -44,6 +44,7 @@ jobs:
         run: |
           npm run db:generate
           test -z "$(git status --porcelain db/migrations)" || { git status --short db/migrations; echo "Şema değişmiş ama migrasyon commit edilmemiş."; exit 1; }
+      - run: npx tsx scripts/check-acceptance.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test

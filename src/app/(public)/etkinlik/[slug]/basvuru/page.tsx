@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDateTR } from "@/lib/datetime";
-import { getFormOptions, getMyApplication, getTranscriptLimitBytes } from "@/modules/applications/service";
+import { getMyOffer } from "@/modules/admissions/service";
+import { OfferResponseForm } from "@/modules/admissions/ui/AdmissionControls";
+import { getFormOptions, getMyApplication, getRequiredFields, getTranscriptLimitBytes } from "@/modules/applications/service";
 import { STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import ApplicationForm from "@/modules/applications/ui/ApplicationForm";
 import { getApplicationWindow, getEventBySlug } from "@/modules/events/service";
@@ -23,7 +25,12 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   const { actor } = await requireUser(`/etkinlik/${slug}/basvuru`);
   const event = await getEventBySlug(slug);
   if (!event || event.status === "draft") notFound(); // taslak başvuruya kapalı ve görünmez
-  const [eligibility, win, mine] = await Promise.all([getStudentEligibility(actor.userId), getApplicationWindow(event.id), getMyApplication(actor, event.id)]);
+  const [eligibility, win, mine, offer] = await Promise.all([
+    getStudentEligibility(actor.userId),
+    getApplicationWindow(event.id),
+    getMyApplication(actor, event.id),
+    getMyOffer(actor, event.id),
+  ]);
 
   const head = (
     <>
@@ -36,7 +43,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
     return <main className="mx-auto max-w-3xl px-4 py-10">{head}<p role="alert" className="px-card p-6">{WHY[eligibility.reason] ?? "Başvuru yapamazsın."}</p></main>;
   }
 
-  const [faculties, limit] = await Promise.all([getFormOptions(), getTranscriptLimitBytes(event.id)]);
+  const [faculties, limit, requiredFields] = await Promise.all([getFormOptions(), getTranscriptLimitBytes(event.id), getRequiredFields(event.id)]);
   const initial = {
     fullName: mine?.fullName ?? (eligibility.eligible ? eligibility.fullName : ""), studentNo: mine?.studentNo ?? "", phone: mine?.phone ?? "",
     facultyId: mine?.facultyId ?? "", departmentId: mine?.departmentId ?? "", grade: mine ? String(mine.grade) : "", gpa: mine ? mine.gpa.replace(".", ",") : "",
@@ -48,6 +55,21 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
     <main className="mx-auto max-w-3xl px-4 py-10">
       {head}
       {win.closesAt && <p className="mb-6 font-mono text-sm text-muted">Son başvuru: {formatDateTR(win.closesAt, longDate)}</p>}
+
+      {offer && (
+        <section className="px-card mb-8 p-6" aria-labelledby="davet">
+          <h2 id="davet" className="mb-2 text-xl font-bold">Katılım daveti</h2>
+          {offer.status === "pending" && (
+            <>
+              <p className="text-sm">Etkinliğe kabul edildin! Son onay tarihi: <strong>{formatDateTR(offer.expiresAt, longDate)}</strong></p>
+              <OfferResponseForm eventId={event.id} />
+            </>
+          )}
+          {offer.status === "confirmed" && <p className="text-sm font-bold">Katılımın onaylandı. <Link href={`/panel/etkinlik/${event.slug}`} className="underline">Etkinlik paneline git →</Link></p>}
+          {offer.status === "declined" && <p className="text-sm text-muted">Katılım davetini reddettin.</p>}
+          {offer.status === "expired" && <p className="text-sm text-muted">Katılım onay süren doldu.</p>}
+        </section>
+      )}
 
       {mine && (
         <section className="px-card mb-8 p-6" aria-labelledby="durum">
@@ -69,7 +91,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
       {win.open && eligibility.eligible && (
         <section className="px-card p-6">
           <ApplicationForm eventId={event.id} slug={event.slug} faculties={faculties} initial={initial} maxMb={Math.floor(limit / 1024 / 1024)} editing={!!mine}
-            transcript={mine ? { id: mine.transcriptFileId, name: "Yüklenen transkript" } : null} />
+            requiredFields={requiredFields} transcript={mine ? { id: mine.transcriptFileId, name: "Yüklenen transkript" } : null} />
         </section>
       )}
     </main>
