@@ -6,7 +6,7 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | # | Gereksinim | Modül | Faz | Durum |
 |---|---|---|---|---|
 | 01 | Kullanıcı ve yetki yönetimi | identity | 1 | 🟡 hesap açma/pasifleştirme, çoklu rol, etkinlik bazlı yetki tamam; roller etkinlik ekranlarına bağlandıkça ✅ |
-| 02 | Etkinlik ve görsel tema | events | 2 | 🟡 etkinlik CRUD, durum, tarihler, etkinlik başına tema, herkese açık sayfa tamam; aşamalar/sponsor/eğitmen/SSS sırada |
+| 02 | Etkinlik ve görsel tema | events | 2 | ✅ etkinlik, durum, tarihler, aşamalar+görünürlük, kontenjan, tema (logo/kapak/arka plan/renk/font/düzen), tema geçmişi, sponsor/eğitmen/organizatör/SSS, geri sayım, taslak ön izleme |
 | 03 | Başvuru formu ve doğrulama | applications, files | 3 | ⬜ |
 | 04 | Aday değerlendirme ve seçim | selection | 3 | ⬜ |
 | 05 | Kabul ve katılım onayı | admissions, notifications (outbox) | 3 | ⬜ |

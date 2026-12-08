@@ -55,6 +55,7 @@ test("yönetici taslak etkinlik açar; taslak herkese kapalı; tarih+tema ile ya
   await page.getByRole("button", { name: "Kaydet", exact: true }).click();
   await expect(page.getByRole("status").first()).toContainText("kaydedildi");
 
+  await page.goto(`/panel/etkinlik/${slug}/ayarlar/tema`);
   await page.getByLabel("Renk paleti").selectOption("night");
   await page.getByRole("button", { name: "Temayı kaydet" }).click();
   await expect(page.getByText("Tema kaydedildi")).toBeVisible();
@@ -67,9 +68,73 @@ test("yönetici taslak etkinlik açar; taslak herkese kapalı; tarih+tema ile ya
 
 test("https dışı logo adresi reddedilir", async ({ page }) => {
   await loginOk(page, "organizator@demo.example");
-  await page.goto("/panel/etkinlik/game-jam-2027/ayarlar");
+  await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/tema");
   await page.getByLabel("Logo adresi (https://…)").evaluate((el: HTMLInputElement) => { el.type = "text"; });
   await page.getByLabel("Logo adresi (https://…)").fill("javascript:alert(1)");
   await page.getByRole("button", { name: "Temayı kaydet" }).click();
   await expect(page.getByText("Yalnızca https://")).toBeVisible();
+});
+
+test("vitrin ve aşamalar: organizatör ekler, herkese açık sayfada görünür; gizli olan görünmez; tema geri yüklenir", async ({ page, browser }) => {
+  const stamp = Date.now();
+  await loginOk(page, "organizator@demo.example");
+  const anon = await browser.newContext();
+  const pub = await anon.newPage();
+
+  // vitrin: görünür sponsor + gizli sponsor + SSS
+  await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/vitrin");
+  const sponsors = page.locator('section[aria-labelledby="h-sponsor"]');
+  await sponsors.getByLabel("Sponsor adı").last().fill(`Görünür Sponsor ${stamp}`);
+  await sponsors.getByRole("button", { name: "Ekle" }).click();
+  await expect(sponsors.getByText("Eklendi.")).toBeVisible();
+  await sponsors.getByLabel("Sponsor adı").last().fill(`Gizli Sponsor ${stamp}`);
+  await sponsors.getByLabel("Herkese açık").last().uncheck();
+  await sponsors.getByRole("button", { name: "Ekle" }).click();
+  await expect(sponsors.getByText("Eklendi.")).toBeVisible();
+  const faq = page.locator('section[aria-labelledby="h-faq"]');
+  await faq.getByLabel("Soru").last().fill(`Soru ${stamp}?`);
+  await faq.getByRole("button", { name: "Ekle" }).click();
+  await expect(faq.getByRole("alert")).toContainText("yanıt"); // yanıtsız SSS reddedilir
+  await faq.getByLabel("Yanıt").last().fill("Yanıt metni");
+  await faq.getByRole("button", { name: "Ekle" }).click();
+  await expect(faq.getByText("Eklendi.")).toBeVisible();
+
+  // aşama: eğitim aşaması tarihli ve görünür
+  await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/asamalar");
+  await page.getByLabel("Başlangıç").nth(1).fill("2027-12-01T10:00");
+  await page.getByLabel("Bitiş").nth(1).fill("2027-12-10T18:00");
+  await page.getByRole("button", { name: "Aşamaları kaydet" }).click();
+  await expect(page.getByText("Aşamalar kaydedildi.")).toBeVisible();
+
+  await pub.goto("/etkinlik/game-jam-2027");
+  await expect(pub.getByText(`Görünür Sponsor ${stamp}`)).toBeVisible();
+  await expect(pub.getByText(`Gizli Sponsor ${stamp}`)).toHaveCount(0);
+  await expect(pub.getByText(`Soru ${stamp}?`)).toBeVisible();
+  await expect(pub.getByRole("heading", { name: "Takvim" })).toBeVisible();
+
+  // tema geçmişi: iki kayıt, eskisine geri yükle
+  await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/tema");
+  await page.getByLabel("Renk paleti").selectOption("night");
+  await page.getByRole("button", { name: "Temayı kaydet" }).click();
+  await expect(page.getByText("Tema kaydedildi")).toBeVisible();
+  await page.getByLabel("Renk paleti").selectOption("retro");
+  await page.getByRole("button", { name: "Temayı kaydet" }).click();
+  await expect(page.getByText("Tema kaydedildi")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Geri yükle" }).first().click();
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect(page.getByLabel("Renk paleti")).toHaveValue("night");
+  // test sonrası seed temasına dön (varsayılan: poster)
+  await page.getByLabel("Renk paleti").selectOption("poster");
+  await page.getByRole("button", { name: "Temayı kaydet" }).click();
+  await expect(page.getByText("Tema kaydedildi")).toBeVisible();
+  await anon.close();
+});
+
+test("yetkisiz kullanıcı vitrin/aşama/tema ayar sayfalarında 404 görür", async ({ page }) => {
+  await loginOk(page, "katilimci@demo.example");
+  for (const p of ["ayarlar", "ayarlar/tema", "ayarlar/asamalar", "ayarlar/vitrin"]) {
+    expect((await page.goto(`/panel/etkinlik/game-jam-2027/${p}`))?.status()).toBe(404);
+  }
 });

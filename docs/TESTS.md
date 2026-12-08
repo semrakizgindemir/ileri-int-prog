@@ -25,7 +25,7 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ⬜ | |
 | 18 | Başka kişinin ücreti okunamaz | payroll | ⬜ | |
 | 19 | Zararlı/izinsiz dosya reddedilir | files | ⬜ | |
-| 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `tests/integration/events.test.ts` (tema etkinliğe özel), `tests/e2e/events.spec.ts`; arşiv sayfası Faz 8'de |
+| 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ⬜ | |
 | 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |
 | 23 | HTML5 oyun izole ortamda çalışır | submissions | ⬜ | |

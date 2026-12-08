@@ -1,4 +1,4 @@
-import type { SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const box = "w-full border-[3px] border-[var(--border)] bg-surface px-3 py-2.5 text-base outline-offset-2 focus-visible:border-accent";
 
@@ -19,5 +19,14 @@ export function Select({ label, id, options, ...props }: { label: string; option
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
     </div>
+  );
+}
+
+export function Checkbox({ label, id, ...props }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  return (
+    <label htmlFor={id} className="flex items-center gap-2 text-sm font-semibold">
+      <input id={id} type="checkbox" className="h-5 w-5 accent-[var(--accent)]" {...props} />
+      {label}
+    </label>
   );
 }

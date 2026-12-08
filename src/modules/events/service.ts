@@ -98,21 +98,35 @@ export async function updateSettings(actor: Actor, eventId: string, values: Reco
 }
 
 // ---------------------------------------------------------------- tema
-export const DEFAULT_THEME = { palette: "poster", font: "pixel", homeLayout: "classic", heroTitle: null, logoUrl: null, coverUrl: null } as const;
+export const DEFAULT_THEME = { palette: "poster", font: "pixel", homeLayout: "classic", heroTitle: null, logoUrl: null, coverUrl: null, backgroundUrl: null } as const;
 
 export async function getTheme(eventId: string) {
   const t = await repo.getTheme(eventId);
-  return t ? { palette: t.palette, font: t.font, homeLayout: t.homeLayout, heroTitle: t.heroTitle, logoUrl: t.logoUrl, coverUrl: t.coverUrl } : { ...DEFAULT_THEME };
+  return t ? { palette: t.palette, font: t.font, homeLayout: t.homeLayout, heroTitle: t.heroTitle, logoUrl: t.logoUrl, coverUrl: t.coverUrl, backgroundUrl: t.backgroundUrl } : { ...DEFAULT_THEME };
 }
 
-export async function updateTheme(actor: Actor, eventId: string, input: unknown) {
+export async function updateTheme(actor: Actor, eventId: string, input: unknown, action = "event.theme_update") {
   if (!can(actor, "event.manage", { eventId })) throw notFound();
   const p = themeSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
   await db().transaction(async (tx) => {
     await repo.upsertTheme(eventId, p.data, tx);
-    await recordAudit({ actorUserId: actor.userId, action: "event.theme_update", resourceType: "event", resourceId: eventId, eventId, metadata: { palette: p.data.palette, font: p.data.font } }, tx);
+    await repo.insertThemeVersion({ eventId, createdBy: actor.userId, ...p.data }, tx); // geçmiş korunur (PDF 02)
+    await recordAudit({ actorUserId: actor.userId, action, resourceType: "event", resourceId: eventId, eventId, metadata: { palette: p.data.palette, font: p.data.font } }, tx);
   });
+}
+
+export async function listThemeHistory(actor: Actor, eventId: string) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  return repo.listThemeVersions(eventId);
+}
+
+/** Eski sürümün değerleriyle YENİ bir sürüm ekler (geçmiş silinmez/değişmez). Sürüm başka etkinliğe aitse 404 (IDOR). */
+export async function restoreTheme(actor: Actor, eventId: string, versionId: number) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  const v = Number.isInteger(versionId) ? await repo.getThemeVersion(versionId) : undefined;
+  if (!v || v.eventId !== eventId) throw notFound();
+  return updateTheme(actor, eventId, { palette: v.palette, font: v.font, homeLayout: v.homeLayout, heroTitle: v.heroTitle ?? "", logoUrl: v.logoUrl ?? "", coverUrl: v.coverUrl ?? "", backgroundUrl: v.backgroundUrl ?? "" }, "event.theme_restore");
 }
 
 // ---------------------------------------------------------------- ana sayfa verisi (herkese açık; taslak asla dönmez)

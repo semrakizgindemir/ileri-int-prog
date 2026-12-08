@@ -87,7 +87,7 @@ describe("yapılandırma — sabit kodlu değer yok (PDF 20)", () => {
 });
 
 describe("etkinlik teması (kabul 20: yeni tema eski etkinliği etkilemez)", () => {
-  const theme = (over: Record<string, unknown> = {}) => ({ palette: "night", font: "mono", homeLayout: "compact", heroTitle: "Başlık", logoUrl: "", coverUrl: "", ...over });
+  const theme = (over: Record<string, unknown> = {}) => ({ palette: "night", font: "mono", homeLayout: "compact", heroTitle: "Başlık", logoUrl: "", coverUrl: "", backgroundUrl: "", ...over });
 
   it("tema yalnızca ilgili etkinliğe uygulanır", async () => {
     const { org, a, b } = await setup();

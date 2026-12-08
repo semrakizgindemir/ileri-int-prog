@@ -4,6 +4,9 @@
 erDiagram
   events ||--o| event_themes : "teması"
   events ||--o{ event_settings : "ayarları"
+  events ||--o{ event_stages : "aşamaları"
+  events ||--o{ event_showcase_items : "vitrin"
+  events ||--o{ event_theme_versions : "tema geçmişi"
   users ||--o{ event_memberships : "rolleri"
   events ||--o{ event_memberships : "üyeleri"
   users ||--o{ sessions : "oturumları"
@@ -23,6 +26,23 @@ erDiagram
   event_settings { uuid event_id PK
     text key PK "katalogdaki anahtar"
     jsonb value }
+  event_stages { uuid id PK
+    uuid event_id FK
+    text kind "UNIQUE(event,kind), CHECK"
+    timestamptz starts_at
+    timestamptz ends_at
+    bool is_visible }
+  event_showcase_items { uuid id PK
+    uuid event_id FK
+    text kind "sponsor|instructor|organizer|faq"
+    text title
+    text url "CHECK https"
+    int sort_order
+    bool is_visible }
+  event_theme_versions { bigint id PK "append-only (tetikleyici)"
+    uuid event_id FK
+    text palette
+    text background_url }
   event_themes { uuid event_id PK
     text palette "CHECK"
     text font "CHECK"

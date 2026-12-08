@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { eventSettings, events, eventThemes } from "./schema";
+import { eventSettings, eventShowcaseItems, eventStages, events, eventThemes, eventThemeVersions } from "./schema";
 
 export type Executor = Pick<ReturnType<typeof db>, "select" | "insert" | "update" | "delete">;
 export type EventRow = typeof events.$inferSelect;
@@ -26,3 +26,30 @@ export const upsertSetting = (v: { eventId: string; key: string; value: unknown;
 export const getTheme = async (eventId: string) => (await db().select().from(eventThemes).where(eq(eventThemes.eventId, eventId)).limit(1))[0];
 export const upsertTheme = (eventId: string, v: Omit<ThemeRow, "eventId" | "updatedAt">, x: Executor = db()) =>
   x.insert(eventThemes).values({ eventId, ...v }).onConflictDoUpdate({ target: eventThemes.eventId, set: { ...v, updatedAt: sql`now()` } });
+
+// ---- tema geçmişi (yalnızca ekleme)
+export type ThemeSnapshot = Omit<ThemeRow, "eventId" | "updatedAt">;
+export const insertThemeVersion = (v: ThemeSnapshot & { eventId: string; createdBy: string }, x: Executor = db()) => x.insert(eventThemeVersions).values(v);
+export const listThemeVersions = (eventId: string, limit = 20) =>
+  db().select().from(eventThemeVersions).where(eq(eventThemeVersions.eventId, eventId)).orderBy(desc(eventThemeVersions.id)).limit(limit);
+export const getThemeVersion = async (id: number) => (await db().select().from(eventThemeVersions).where(eq(eventThemeVersions.id, id)).limit(1))[0];
+
+// ---- aşamalar
+export const listStages = (eventId: string) => db().select().from(eventStages).where(eq(eventStages.eventId, eventId));
+export const upsertStage = (v: { eventId: string; kind: string; startsAt: Date | null; endsAt: Date | null; isVisible: boolean }, x: Executor = db()) =>
+  x.insert(eventStages).values(v).onConflictDoUpdate({ target: [eventStages.eventId, eventStages.kind], set: { startsAt: v.startsAt, endsAt: v.endsAt, isVisible: v.isVisible, updatedAt: sql`now()` } });
+
+// ---- vitrin
+export type ShowcaseRow = typeof eventShowcaseItems.$inferSelect;
+export type ShowcaseValues = { title: string; body: string | null; url: string | null; imageUrl: string | null; sortOrder: number; isVisible: boolean };
+export const listShowcase = (eventId: string, onlyVisible = false) =>
+  db().select().from(eventShowcaseItems)
+    .where(onlyVisible ? and(eq(eventShowcaseItems.eventId, eventId), eq(eventShowcaseItems.isVisible, true)) : eq(eventShowcaseItems.eventId, eventId))
+    .orderBy(asc(eventShowcaseItems.sortOrder), asc(eventShowcaseItems.createdAt), asc(eventShowcaseItems.id));
+export const getShowcaseItem = async (id: string) => (await db().select().from(eventShowcaseItems).where(eq(eventShowcaseItems.id, id)).limit(1))[0];
+export const countShowcase = async (eventId: string, kind: string, x: Executor = db()) =>
+  (await x.select({ n: sql<number>`count(*)::int` }).from(eventShowcaseItems).where(and(eq(eventShowcaseItems.eventId, eventId), eq(eventShowcaseItems.kind, kind))))[0]!.n;
+export const insertShowcase = async (v: ShowcaseValues & { eventId: string; kind: string }, x: Executor = db()) => (await x.insert(eventShowcaseItems).values(v).returning())[0]!;
+export const updateShowcase = async (id: string, v: ShowcaseValues, x: Executor = db()) =>
+  (await x.update(eventShowcaseItems).set({ ...v, updatedAt: sql`now()` }).where(eq(eventShowcaseItems.id, id)).returning())[0];
+export const deleteShowcase = (id: string, x: Executor = db()) => x.delete(eventShowcaseItems).where(eq(eventShowcaseItems.id, id));

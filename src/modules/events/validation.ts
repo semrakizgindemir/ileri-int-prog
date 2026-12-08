@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseLocalTR } from "@/lib/datetime";
-import { FONTS, LAYOUTS, PALETTES } from "./schema";
+import { FONTS, LAYOUTS, PALETTES, SHOWCASE_KINDS, STAGE_KINDS } from "./schema";
 
 const optionalText = (max: number) => z.string().trim().max(max, `En fazla ${max} karakter.`).transform((v) => v || null);
 const dateField = z.string().transform((v, ctx) => {
@@ -47,4 +47,30 @@ export const themeSchema = z.object({
   heroTitle: optionalText(80),
   logoUrl: httpsUrl,
   coverUrl: httpsUrl,
+  backgroundUrl: httpsUrl,
 }).strict();
+
+const stageRow = z.object({
+  kind: z.enum(STAGE_KINDS),
+  startsAt: dateField,
+  endsAt: dateField,
+  isVisible: z.boolean(),
+}).strict().superRefine((v, ctx) => {
+  if (v.startsAt && v.endsAt && v.endsAt < v.startsAt) ctx.addIssue({ code: "custom", path: ["endsAt"], message: "Aşama bitişi, başlangıçtan önce olamaz." });
+});
+export const stagesSchema = z.array(stageRow).max(STAGE_KINDS.length).superRefine((rows, ctx) => {
+  if (new Set(rows.map((r) => r.kind)).size !== rows.length) ctx.addIssue({ code: "custom", message: "Aynı aşama birden fazla kez gönderildi." });
+});
+
+const showcaseBase = z.object({
+  kind: z.enum(SHOWCASE_KINDS),
+  title: z.string().trim().min(1, "Başlık gerekli.").max(200, "Başlık en fazla 200 karakter."),
+  body: optionalText(3000),
+  url: httpsUrl,
+  imageUrl: httpsUrl,
+  sortOrder: z.coerce.number().int("Sıra tam sayı olmalı.").min(0).max(1000),
+  isVisible: z.boolean(),
+}).strict();
+export const showcaseSchema = showcaseBase;
+/** Tür sonradan değiştirilemez (kayıt başka bölüme taşınmaz). */
+export const showcaseUpdateSchema = showcaseBase.omit({ kind: true });

@@ -74,7 +74,7 @@ export function SettingsForm({ eventId, fields }: { eventId: string; fields: Set
   );
 }
 
-export type ThemeValues = { palette: string; font: string; homeLayout: string; heroTitle: string | null; logoUrl: string | null; coverUrl: string | null };
+export type ThemeValues = { palette: string; font: string; homeLayout: string; heroTitle: string | null; logoUrl: string | null; coverUrl: string | null; backgroundUrl: string | null };
 
 export function ThemeForm({ eventId, v }: { eventId: string; v: ThemeValues }) {
   const [state, onSubmit, pending] = useKeepForm(updateThemeAction);
@@ -89,6 +89,7 @@ export function ThemeForm({ eventId, v }: { eventId: string; v: ThemeValues }) {
       <Field id="heroTitle" name="heroTitle" label="Sayfa başlığı (boşsa etkinlik adı)" defaultValue={v.heroTitle ?? ""} maxLength={80} />
       <Field id="logoUrl" name="logoUrl" type="url" label="Logo adresi (https://…)" defaultValue={v.logoUrl ?? ""} />
       <Field id="coverUrl" name="coverUrl" type="url" label="Kapak görseli adresi (https://…)" defaultValue={v.coverUrl ?? ""} />
+      <Field id="backgroundUrl" name="backgroundUrl" type="url" label="Arka plan görseli adresi (https://…)" defaultValue={v.backgroundUrl ?? ""} />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={submit}>{pending ? "Kaydediliyor…" : "Temayı kaydet"}</button>
     </form>

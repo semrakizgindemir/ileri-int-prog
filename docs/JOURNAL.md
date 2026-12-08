@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 2 / dilim 2 (aşamalar, vitrin, tema geçmişi) — Faz 2 bitti
+- Yapıldı: `event_stages`, `event_showcase_items`, `event_theme_versions` (append-only), arka plan alanı, ayar sayfaları sekmeli, herkese açık sayfada takvim/sponsor/eğitmen/organizatör/SSS. 74 birim/entegrasyon + 17 e2e test.
+- PDF'in tam metni okundu (`docs/Game_Jam_Donem_Projesi.pdf`); PDF 02 eksikleri kapandı. Transkript/GitHub notları KRITIK-NOTLAR'da PDF ifadesiyle.
+- Sırada: Faz 3 (başvuru, seçim, kabul) — en riskli faz. Önce dilimlere bölünüp tasarım onayı alınacak (dosya yükleme güvenliği, mükerrer başvuru, eşzamanlı kabul).
+
 ## 2026-12-08 — Faz 2 / dilim 1 (etkinlik, tema, ayarlar)
 - Yapıldı: `events` genişletildi (tarihler, kurallar, DB CHECK'leri), `event_settings` + katalog, `event_themes`, yönetim sayfaları (`/panel/yonetim/etkinlikler`, `/panel/etkinlik/[slug]/ayarlar`), herkese açık `/etkinlik/[slug]`, ana sayfa DB'den. 66 birim/entegrasyon + 15 e2e test.
 - Karar/ders: React 19 `<form action>` hata sonrası formu sıfırlıyor → `useKeepForm` ile `onSubmit` gönderimi. Palet seçicileri `:root[...]` değil `[data-palette]` olmalı (alt ağaç teması için). Yerel e2e koşularında hız sınırı sayaçları birikiyor → e2e `globalSetup` sıfırlıyor.

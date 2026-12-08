@@ -45,11 +45,11 @@ Kararlar:
 - [x] Profil düzenleme, hesap etkinleştirme/pasifleştirme, şifre sıfırlama
 - [x] **Testler:** kabul 05, 07 (geçici şifre tekrar kullanılamaz, yetkisiz etkinliğe erişim engellenir)
 
-## Faz 2 — Etkinlik, tema, yapılandırma (PDF 02, 20 · ~6 puan) 🟡 dilim 1 bitti
-- [x] `events` (taslak/yayın/arşiv, yıl, kurallar, tarihler), kontenjanlar (programcı/tasarımcı); [ ] aşamalar
+## Faz 2 — Etkinlik, tema, yapılandırma (PDF 02, 20 · ~6 puan) ✅ (dilim 1–2)
+- [x] `events` (taslak/yayın/arşiv, yıl, kurallar, tarihler), kontenjanlar (programcı/tasarımcı); [x] aşamalar+görünürlük
 - [x] Etkinlik başına tema tokenları (logo, kapak, renk, font, ana sayfa düzeni) → CSS değişkenleri
 - [x] Yönetim paneli (katalog: kontenjan, eşik, devam oranı; ücret/kriter ilgili fazda): tüm "sabit olmaması gereken" ayarlar (kontenjan, eşik, ücret, kriter…) tek `settings` mekanizması
-- [x] Geri sayım, taslak ön izleme; [ ] sponsor, eğitmen, SSS (dilim 2)
+- [x] Geri sayım, taslak ön izleme; [x] sponsor, eğitmen, organizatör, SSS; tema geçmişi
 - [x] Landing'deki sahte veriyi (`landing-data.ts`) DB'ye bağla
 
 ## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz)
