@@ -2,6 +2,7 @@
 // Çalıştırma: npm run db:seed   (idempotent: tekrar çalıştırmak mükerrer kayıt üretmez)
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { departments, faculties } from "@/modules/applications/schema";
 import { events } from "@/modules/events/schema";
 import { assignMember, completeWithToken, createUser, issueToken, loadActor } from "@/modules/identity/service";
 import { users } from "@/modules/identity/schema";
@@ -33,10 +34,26 @@ const PEOPLE: { email: string; fullName: string; admin?: boolean; roles: [string
   { email: "egitmen@demo.example", fullName: "Ece Eğitmen", roles: [["game-jam-2027", "instructor"]] },
   { email: "juri@demo.example", fullName: "Jale Jüri", roles: [["game-jam-2027", "jury"]] },
   { email: "katilimci@demo.example", fullName: "Kaan Katılımcı", roles: [["game-jam-2027", "participant"], ["game-jam-2026", "participant"]] },
+  { email: "aday@demo.example", fullName: "Ada Aday", roles: [] }, // başvuru akışı için aktif, doğrulanmış hesap; etkinlik rolü yok
   { email: "yabanci@demo.example", fullName: "Yasin Yabancı", roles: [] }, // hiçbir etkinlikte rolü yok (erişim testleri için)
 ];
 
+// Örnek fakülte/bölüm listesi (yönetim ekranından düzenlenir). Gerçek liste canlıya geçerken yönetimce girilir.
+const FACULTIES: Record<string, string[]> = {
+  "Mühendislik Fakültesi": ["Bilgisayar Mühendisliği", "Elektrik-Elektronik Mühendisliği", "Endüstri Mühendisliği", "Yazılım Mühendisliği"],
+  "Fen-Edebiyat Fakültesi": ["Matematik", "Fizik", "İstatistik"],
+  "Güzel Sanatlar Fakültesi": ["Grafik Tasarım", "Resim"],
+};
+
 async function main() {
+  let fi = 0;
+  for (const [fname, deps] of Object.entries(FACULTIES)) {
+    await db().insert(faculties).values({ name: fname, sortOrder: fi++ }).onConflictDoNothing();
+    const fid = (await db().select().from(faculties).where(eq(faculties.name, fname)))[0]!.id;
+    let di = 0;
+    for (const d of deps) await db().insert(departments).values({ facultyId: fid, name: d, sortOrder: di++ }).onConflictDoNothing();
+  }
+
   const eventId = new Map<string, string>();
   for (const e of EVENTS) {
     await db().insert(events).values(e).onConflictDoUpdate({ target: events.slug, set: e }); // idempotent: tarihler güncel kalır

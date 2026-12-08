@@ -7,7 +7,7 @@ import { toPublicError } from "@/lib/errors";
 import { enqueueEmail, processOutbox } from "../notifications/service";
 import { clearSessionCookie, getCurrentUser, getSessionToken, requestContext, requireUser, setSessionCookie } from "./context";
 import { safeNext } from "./redirect";
-import { assignMemberByEmail, changePassword, createUserByAdmin, removeMember, setUserActive, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
+import { registerStudent, assignMemberByEmail, changePassword, createUserByAdmin, removeMember, setUserActive, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -123,4 +123,18 @@ export async function removeMemberAction(formData: FormData): Promise<void> {
   const { actor } = await requireUser();
   await removeMember(actor, String(formData.get("membershipId") ?? ""));
   revalidatePath("/panel/etkinlik/[slug]/uyeler", "page");
+}
+
+/** Hesap var da olsa yok da olsa AYNI yanıt (yalnızca alan adı kuralı ve hız sınırı farklı yanıt verir). */
+export async function registerAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  try {
+    const found = await registerStudent({ email: String(formData.get("email") ?? ""), fullName: String(formData.get("fullName") ?? "") }, await requestContext());
+    if (found) {
+      await enqueueEmail({ to: found.user.email, template: "activation", payload: { userId: found.user.id } });
+      after(() => processOutbox());
+    }
+  } catch (e) {
+    return fail(e);
+  }
+  return { ok: "BAÜN e-posta adresine bir etkinleştirme bağlantısı gönderdik. Gelen kutunu kontrol et; bağlantıyla parolanı belirleyip hesabını etkinleştir." };
 }

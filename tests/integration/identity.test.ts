@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import {
   assignMember, assignMemberByEmail, changePassword, completeWithToken, createUser, createUserByAdmin, issueToken, listEventMembers, listUsers, loadActor, login, logout,
-  removeMember, requestPasswordReset, setUserActive, updateProfile,
+  registerStudent, removeMember, requestPasswordReset, setUserActive, updateProfile,
 } from "@/modules/identity/service";
 import { validateSession } from "@/modules/identity/session";
 import { can } from "@/modules/identity/authorization";
@@ -283,5 +283,43 @@ describe("yönetim: kullanıcı ve üye listeleri", () => {
     expect((await code(listEventMembers(ad, e1.id)))?.code).toBe("not_found");
     expect((await code(assignMemberByEmail(ad, { email: org2.email, eventId: e1.id, role: "jury" })))?.code).toBe("forbidden");
     expect((await code(assignMemberByEmail(a1, { email: "yok@example.edu.tr", eventId: e1.id, role: "jury" })))?.code).toBe("not_found");
+  });
+});
+
+describe("öğrenci kaydı (PDF 03: yalnızca BAÜN e-postası)", () => {
+  it("izinli alan adıyla hesap açılır; hesap aktivasyonla (e-posta doğrulaması) doğrulanmış olur", async () => {
+    const r = await registerStudent({ email: "Ayse@Ogr.example.edu.tr", fullName: "Ayşe Yılmaz" }, ctx);
+    expect(r?.user.email).toBe("ayse@ogr.example.edu.tr");
+    const before = (await db().execute(sql`select email_verified_at, password_hash from users`)).rows[0] as { email_verified_at: unknown; password_hash: unknown };
+    expect(before.email_verified_at).toBeNull();
+    expect(before.password_hash).toBeNull(); // doğrulanmadan giriş yapılamaz
+    await completeWithToken("activation", await issueToken(r!.user.id, "activation"), PASSWORD);
+    const after = (await db().execute(sql`select email_verified_at from users`)).rows[0] as { email_verified_at: unknown };
+    expect(after.email_verified_at).not.toBeNull();
+  });
+
+  it("izinli olmayan alan adı reddedilir (benzer alan adları dahil)", async () => {
+    for (const email of ["x@gmail.com", "x@example.edu.tr.evil.com", "x@evilexample.edu.tr"]) {
+      expect((await code(registerStudent({ email, fullName: "Ali Veli" }, ctx)))?.code, email).toBe("validation");
+    }
+    expect((await db().execute(sql`select count(*)::int as n from users`)).rows[0]).toMatchObject({ n: 0 });
+  });
+
+  it("hesap var/yok aynı sonucu verir; aktivasyon bekleyene bağlantı yenilenir, aktif hesaba hiçbir şey gönderilmez", async () => {
+    const fresh = await registerStudent({ email: "yeni@example.edu.tr", fullName: "Yeni Kişi" }, ctx);
+    expect(fresh).not.toBeNull();
+    expect(await registerStudent({ email: "yeni@example.edu.tr", fullName: "Yeni Kişi" }, ctx)).not.toBeNull(); // henüz aktive değil: yenile
+    await completeWithToken("activation", await issueToken(fresh!.user.id, "activation"), PASSWORD);
+    expect(await registerStudent({ email: "yeni@example.edu.tr", fullName: "Yeni Kişi" }, ctx)).toBeNull(); // aktif: gönderilmez
+    const admin = await makeUser("admin@example.edu.tr", { admin: true });
+    expect(await registerStudent({ email: admin.email, fullName: "Başka Biri" }, ctx)).toBeNull();
+  });
+
+  it("eşzamanlı aynı kayıt tek hesap açar; e-posta başına 3, IP başına 10 sınırı", async () => {
+    const rs = await Promise.all(Array.from({ length: 5 }, () => registerStudent({ email: "ayni@example.edu.tr", fullName: "Aynı Kişi" }, ctx)));
+    expect((await db().execute(sql`select count(*)::int as n from users`)).rows[0]).toMatchObject({ n: 1 });
+    expect(rs.filter((r) => r !== null).length).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < 10; i++) await registerStudent({ email: `k${i}@example.edu.tr`, fullName: "Kişi Kişi" }, { ip: "10.9.9.9" }).catch(() => null);
+    expect((await code(registerStudent({ email: "son@example.edu.tr", fullName: "Son Kişi" }, { ip: "10.9.9.9" })))?.code).toBe("rate_limited");
   });
 });

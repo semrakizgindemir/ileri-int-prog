@@ -36,9 +36,10 @@ export const getCurrentUser = cache(async () => {
   return loaded ? { ...loaded, sessionId: session.sessionId } : null;
 });
 
-export async function requireUser() {
+/** Oturumsuzsa girişe yönlendirir; `next` verilirse girişten sonra oraya dönülür (açık yönlendirme `safeNext` ile engellenir). */
+export async function requireUser(next?: string) {
   const current = await getCurrentUser();
-  if (!current) redirect("/giris");
+  if (!current) redirect(next ? `/giris?next=${encodeURIComponent(next)}` : "/giris");
   return current;
 }
 

@@ -61,6 +61,13 @@ export async function openFile(actor: Actor, fileId: string, storage: FileStorag
   return { file, data };
 }
 
+/** Başka modülün (başvuru) dosyayı kullanmadan önce sahiplik/amaç/etkinlik doğrulaması. Başkasının veya yanlış amaçlı dosya = 404. */
+export async function assertOwnedFile(actor: Actor, fileId: unknown, want: { purpose: Purpose; eventId: string }) {
+  const file = typeof fileId === "string" && /^[0-9a-f-]{36}$/i.test(fileId) ? await repo.findActive(fileId) : undefined;
+  if (!file || file.ownerUserId !== actor.userId || file.purpose !== want.purpose || file.eventId !== want.eventId) throw notFound("Yüklenen dosya bulunamadı.");
+  return file;
+}
+
 export async function deleteFile(actor: Actor, fileId: string, storage: FileStorage = getStorage()) {
   const { file } = await loadAuthorized(actor, fileId);
   await db().transaction(async (tx) => {

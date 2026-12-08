@@ -7,7 +7,7 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 |---|---|---|---|---|
 | 01 | Kullanıcı ve yetki yönetimi | identity | 1 | 🟡 hesap açma/pasifleştirme, çoklu rol, etkinlik bazlı yetki tamam; roller etkinlik ekranlarına bağlandıkça ✅ |
 | 02 | Etkinlik ve görsel tema | events | 2 | ✅ etkinlik, durum, tarihler, aşamalar+görünürlük, kontenjan, tema (logo/kapak/arka plan/renk/font/düzen), tema geçmişi, sponsor/eğitmen/organizatör/SSS, geri sayım, taslak ön izleme |
-| 03 | Başvuru formu ve doğrulama | applications, files | 3 | ⬜ |
+| 03 | Başvuru formu ve doğrulama | applications, files | 3 | 🟡 (çekirdek ✅; dinamik alan ayarı + fakülte/bölüm yönetimi dilim 3.2b) |
 | 04 | Aday değerlendirme ve seçim | selection | 3 | ⬜ |
 | 05 | Kabul ve katılım onayı | admissions, notifications (outbox) | 3 | ⬜ |
 | 06 | Eğitim kampı yönetimi | training | 4 | ⬜ |

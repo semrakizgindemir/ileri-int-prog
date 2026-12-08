@@ -31,7 +31,7 @@ jobs:
       SMTP_HOST: localhost
       SMTP_PORT: "1025"
       SMTP_FROM: ci@example.test
-      ALLOWED_EMAIL_DOMAIN: baun.edu.tr
+      ALLOWED_EMAIL_DOMAIN: baun.edu.tr,demo.example # demo.example: yalnızca sentetik e2e/seed hesapları
       UPLOAD_DIR: ./storage
     steps:
       - uses: actions/checkout@v5

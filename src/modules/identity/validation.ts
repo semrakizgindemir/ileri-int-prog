@@ -18,3 +18,11 @@ export const profileSchema = z
   .strict();
 
 export const roleSchema = z.enum(["organizer", "instructor", "assistant_instructor", "jury", "participant", "applicant"]);
+
+/** ALLOWED_EMAIL_DOMAIN virgülle ayrılmış alan adları (örn. "baun.edu.tr"); alt alan adları (ogr.baun.edu.tr) da kabul edilir. */
+export function isAllowedStudentEmail(email: string, domainsCsv: string): boolean {
+  const at = email.lastIndexOf("@");
+  if (at < 1) return false;
+  const host = email.slice(at + 1).toLowerCase();
+  return domainsCsv.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean).some((d) => host === d || host.endsWith(`.${d}`));
+}

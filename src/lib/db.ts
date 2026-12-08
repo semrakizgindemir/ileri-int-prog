@@ -17,3 +17,9 @@ function pgCode(err: unknown): string | undefined {
 }
 export const isUniqueViolation = (err: unknown) => pgCode(err) === "23505";
 export const isForeignKeyViolation = (err: unknown) => pgCode(err) === "23503";
+
+/** İhlal edilen UNIQUE kısıtının adı (hangi kuralın bozulduğunu kullanıcıya doğru söylemek için). */
+export const uniqueConstraint = (err: unknown): string | undefined => {
+  const e = err as { constraint?: string; cause?: { constraint?: string } } | null;
+  return e?.cause?.constraint ?? e?.constraint;
+};

@@ -5,7 +5,7 @@ import Countdown from "@/components/landing/Countdown";
 import { formatDateTR } from "@/lib/datetime";
 import { getPublicShowcase, getPublicStages } from "@/modules/events/content-service";
 import { SHOWCASE_LABELS, STAGE_LABELS } from "@/modules/events/labels";
-import { getTheme, getViewableEvent } from "@/modules/events/service";
+import { getApplicationWindow, getTheme, getViewableEvent } from "@/modules/events/service";
 import { getCurrentUser } from "@/modules/identity/context";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
   const actor = (await getCurrentUser())?.actor ?? null;
   const e = await getViewableEvent(actor, slug); // taslak: yalnızca yöneticiler; diğerleri 404
   if (!e) notFound();
-  const [theme, stages, showcase] = await Promise.all([getTheme(e.id), getPublicStages(e.id), getPublicShowcase(e.id)]);
+  const [theme, stages, showcase, win] = await Promise.all([getTheme(e.id), getPublicStages(e.id), getPublicShowcase(e.id), getApplicationWindow(e.id)]);
   const compact = theme.homeLayout === "compact";
   return (
     // Etkinliğin kendi paleti yalnızca bu alt ağaca uygulanır; başka etkinlik/sayfa etkilenmez.
@@ -55,6 +55,11 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
 
         {e.status === "published" && e.startsAt && e.startsAt > new Date() && (
           <div className={`mt-8 flex ${compact ? "" : "justify-center"}`}><Countdown target={e.startsAt.toISOString()} /></div>
+        )}
+        {win.open && (
+          <div className={`mt-8 flex ${compact ? "" : "justify-center"}`}>
+            <Link href={`/etkinlik/${e.slug}/basvuru`} className="px-btn bg-band px-9 py-3 text-2xl text-on-band">BAŞVUR <span className="blink">▶</span></Link>
+          </div>
         )}
         {e.status === "archived" && <p className="mt-8 inline-block border-[3px] border-[var(--border)] bg-surface px-4 py-2 font-mono text-sm font-bold">ARŞİV — etkinlik tamamlandı</p>}
 

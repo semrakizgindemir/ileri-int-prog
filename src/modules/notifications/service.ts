@@ -8,8 +8,8 @@ import { smtpTransport, type MailTransport } from "./transport";
 const MAX_ATTEMPTS = 5;
 const STUCK_AFTER_MIN = 10; // 'sending'de takılan (çöken) kayıtlar yeniden alınır
 
-export async function enqueueEmail(v: { to: string; template: string; payload?: Record<string, unknown> }, clock: Clock = systemClock) {
-  await db().insert(emailOutbox).values({ toEmail: v.to, template: v.template, payload: v.payload ?? {}, nextAttemptAt: clock.now() });
+export async function enqueueEmail(v: { to: string; template: string; payload?: Record<string, unknown> }, clock: Clock = systemClock, x: Pick<ReturnType<typeof db>, "insert"> = db()) {
+  await x.insert(emailOutbox).values({ toEmail: v.to, template: v.template, payload: v.payload ?? {}, nextAttemptAt: clock.now() });
 }
 
 type Claimed = { id: string; to_email: string; template: string; payload: Record<string, unknown>; attempts: number };

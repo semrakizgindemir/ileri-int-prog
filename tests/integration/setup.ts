@@ -9,7 +9,7 @@ process.env.GAME_ORIGIN ??= "http://localhost:3001";
 process.env.SMTP_HOST ??= "localhost";
 process.env.SMTP_PORT ??= "1025";
 process.env.SMTP_FROM ??= "test@example.test";
-process.env.ALLOWED_EMAIL_DOMAIN ??= "baun.edu.tr";
+process.env.ALLOWED_EMAIL_DOMAIN = "example.edu.tr"; // testler yalnızca sentetik alan adı kullanır (gerçek BAÜN adreslerine asla)
 process.env.UPLOAD_DIR ??= "./storage-test";
 
 // Her testten önce tüm tablolar boşaltılır: testler birbirine bağımlı değildir.

@@ -6,12 +6,12 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 
 | # | Beklenen davranış | Modül | Durum | Test dosyası |
 |---|---|---|---|---|
-| 01 | Mükerrer başvuru engellenir | applications | ⬜ | |
+| 01 | Mükerrer başvuru engellenir | applications | ✅ | `tests/integration/applications.test.ts` (çift tıklama + aynı öğrenci no; DB UNIQUE), `tests/e2e/applications.spec.ts` |
 | 02 | Son kontenjan için iki eş zamanlı kabul kotayı aşmaz | admissions | ⬜ | |
 | 03 | Önceki ret tanınır ve önceliklendirilir | selection | ⬜ | |
 | 04 | E-posta hatasında kabul kaydı korunur ve tekrar gönderilir | admissions, notifications | ⬜ | |
 | 05 | Geçici kimlik bilgisi yeniden kullanılamaz | identity | ✅ | `tests/integration/identity.test.ts` (kabul 05; paralel tüketim dahil) |
-| 06 | Başkasının transkriptine erişim engellenir | files, identity | ⬜ | |
+| 06 | Başkasının transkriptine erişim engellenir | files, identity | ✅ | `tests/integration/files.test.ts` (servis), `tests/e2e/applications.spec.ts` (HTTP: sahip/organizatör 200, yabancı/oturumsuz 404, başlıklar) |
 | 07 | Yetkisiz etkinliğe erişim engellenir | identity | ✅ | `tests/integration/identity.test.ts`, `tests/e2e/auth.spec.ts` (404, var olmayandan ayırt edilemez) |
 | 08 | Süresi dolmuş QR ile yoklama reddedilir | attendance | ⬜ | |
 | 09 | Mükerrer yoklama reddedilir | attendance | ⬜ | |
@@ -24,7 +24,7 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 16 | Onaylı hakediş korunur | payroll | ⬜ | |
 | 17 | Süre düzeltmesi denetlenir (kayıt altına alınır) | payroll, audit | ⬜ | |
 | 18 | Başka kişinin ücreti okunamaz | payroll | ⬜ | |
-| 19 | Zararlı/izinsiz dosya reddedilir | files | 🟡 | `src/modules/files/inspect.test.ts`, `files.test.ts` (içerik denetimi ✅); yükleme ucu dilim 3.2'de |
+| 19 | Zararlı/izinsiz dosya reddedilir | files | ✅ | `inspect.test.ts`, `files.test.ts`, `applications.spec.ts` (HTTP: exe, PDF-JS, çift uzantı, 11 MB, CSRF, oturumsuz) |
 | 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
 | 21 | GitHub kesintisinde sistem çalışır | selection, jam | ⬜ | |
 | 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |

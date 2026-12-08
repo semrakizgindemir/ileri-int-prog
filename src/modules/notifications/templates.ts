@@ -20,7 +20,20 @@ const tokenMail = (purpose: "activation" | "password_reset", path: string, subje
     };
   };
 
+/** Başvuru alındı bildirimi: yalnızca etkinlik adı ve bağlantı; kişisel veri (öğrenci no, not ortalaması…) e-postaya girmez. */
+const applicationReceived: Renderer = async (payload) => {
+  const user = await getUserForMail(String(payload.userId ?? ""));
+  if (!user) return null;
+  const name = String(payload.eventName ?? "etkinlik").slice(0, 100);
+  const slug = encodeURIComponent(String(payload.eventSlug ?? ""));
+  return {
+    subject: `Başvurun alındı — ${name}`,
+    text: `Merhaba ${user.fullName},\n\n${name} için başvurun alındı. Son başvuru tarihine kadar başvurunu güncelleyebilir, durumunu şuradan takip edebilirsin:\n\n${env().APP_URL}/etkinlik/${slug}/basvuru\n\nBAÜN Game Jam`,
+  };
+};
+
 export const renderers: Record<string, Renderer> = {
+  application_received: applicationReceived,
   password_reset: tokenMail("password_reset", "sifre-sifirla", "Parola sıfırlama", "Parolanı sıfırlamak için aşağıdaki bağlantıyı kullan:", "1 saat"),
   activation: tokenMail("activation", "aktivasyon", "Hesabını etkinleştir", "Hesabın oluşturuldu. Parolanı belirleyip etkinleştirmek için aşağıdaki bağlantıyı kullan:", "72 saat"),
 };

@@ -12,6 +12,11 @@ Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çal�
 - PDF'in tam metni okundu (`docs/Game_Jam_Donem_Projesi.pdf`); PDF 02 eksikleri kapandı. Transkript/GitHub notları KRITIK-NOTLAR'da PDF ifadesiyle.
 - Sırada: Faz 3 (başvuru, seçim, kabul) — en riskli faz. Önce dilimlere bölünüp tasarım onayı alınacak (dosya yükleme güvenliği, mükerrer başvuru, eşzamanlı kabul).
 
+## 2026-12-08 — Faz 3 / dilim 2 (kayıt + başvuru)
+- Yapıldı: BAÜN e-posta alan adıyla kayıt (etkinleştirme e-postası, hesap var/yok aynı yanıt), `applications` modülü (şema+CHECK+kısmi UNIQUE, servis, `/etkinlik/[slug]/basvuru`, transkript yükleme ucu `/api/events/[slug]/transcript`), başvuru penceresi sunucu saatiyle, süre içinde güncelleme, outbox e-postası aynı transaction'da. 122 birim/entegrasyon + 20 e2e test; kabul 01, 06, 19 ✅.
+- Ders: e2e'nin açtığı etkinlikler ana sayfadaki "güncel etkinlik"i bozdu; denetim günlüğü değişmez olduğundan silinemez → `globalSetup` arşive alıyor.
+- Sırada: dilim 3.2b (dinamik alan ayarı, fakülte/bölüm yönetimi, yetim dosya temizliği) → 3.3 değerlendirme (GitHub/portfolyo skorlaması dahil) → 3.4 kabul.
+
 ## 2026-12-08 — DevOps: yerel testler ve CI
 - Yapıldı: testler `.env`'i okuyor ve test veritabanını kendisi oluşturuyor; `db:seed` `.env` olmadan çalışıyor; CI'a üretim derlemesinde e2e, migrasyon uyum kontrolü ve üretim bağımlılığı taraması eklendi; `.nvmrc`.
 - Düzeltildi: üretimde çıkışta `__Host-session` çerezi tarayıcıda kalıyordu (`delete()` Secure eklemiyor).

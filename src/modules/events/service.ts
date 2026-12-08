@@ -129,6 +129,25 @@ export async function restoreTheme(actor: Actor, eventId: string, versionId: num
   return updateTheme(actor, eventId, { palette: v.palette, font: v.font, homeLayout: v.homeLayout, heroTitle: v.heroTitle ?? "", logoUrl: v.logoUrl ?? "", coverUrl: v.coverUrl ?? "", backgroundUrl: v.backgroundUrl ?? "" }, "event.theme_restore");
 }
 
+// ---------------------------------------------------------------- başvuru penceresi
+export type ApplicationWindow = { open: boolean; reason: "open" | "not_published" | "not_started" | "closed"; opensAt: Date | null; closesAt: Date | null };
+
+/**
+ * Başvuru ne zaman açık? Yayında olmalı; başvuru aşamasının başlangıcı (varsa) geçmiş, "son başvuru" henüz geçmemiş olmalı.
+ * Sunucu saatiyle (Clock) hesaplanır: istemcinin saatine güvenilmez.
+ */
+export async function getApplicationWindow(eventId: string, clock: Clock = systemClock): Promise<ApplicationWindow> {
+  const e = await repo.findById(eventId);
+  const stage = (await repo.listStages(eventId)).find((s) => s.kind === "application");
+  const opensAt = stage?.startsAt ?? null;
+  const closesAt = e?.applicationDeadline ?? null;
+  const now = clock.now();
+  if (!e || e.status !== "published" || !closesAt) return { open: false, reason: "not_published", opensAt, closesAt };
+  if (opensAt && now < opensAt) return { open: false, reason: "not_started", opensAt, closesAt };
+  if (now > closesAt) return { open: false, reason: "closed", opensAt, closesAt };
+  return { open: true, reason: "open", opensAt, closesAt };
+}
+
 // ---------------------------------------------------------------- ana sayfa verisi (herkese açık; taslak asla dönmez)
 export async function getLandingData(clock: Clock = systemClock) {
   const now = clock.now();

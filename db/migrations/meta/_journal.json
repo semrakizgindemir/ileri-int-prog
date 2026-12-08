@@ -43,6 +43,13 @@
       "when": 1796720584174,
       "tag": "0005_files",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796720918821,
+      "tag": "0006_applications",
+      "breakpoints": true
     }
   ]
 }

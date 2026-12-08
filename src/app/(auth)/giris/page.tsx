@@ -24,6 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {ok === "parola" && <p role="status" className="mb-5 border-[3px] border-accent bg-surface-2 px-3 py-2 text-sm font-medium">Parolan kaydedildi. Şimdi giriş yapabilirsin.</p>}
           <LoginForm next={next} />
           <Link href="/sifre-sifirla" className="mt-5 inline-block text-sm font-medium underline underline-offset-4 hover:text-accent">Parolamı unuttum</Link>
+          <Link href="/kayit" className="mt-5 ml-6 inline-block text-sm font-medium underline underline-offset-4 hover:text-accent">Hesabın yok mu? Kayıt ol</Link>
         </div>
       </div>
     </main>

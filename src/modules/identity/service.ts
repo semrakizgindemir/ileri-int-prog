@@ -8,7 +8,8 @@ import * as repo from "./repo";
 import { createSession, revokeAllSessions, revokeSessionByToken } from "./session";
 import { looksLikeToken, newToken, sha256 } from "./tokens";
 import { burnVerificationTime, hashPassword, verifyPassword } from "./password";
-import { emailSchema, loginSchema, passwordSchema, profileSchema, roleSchema } from "./validation";
+import { env } from "@/lib/env";
+import { emailSchema, isAllowedStudentEmail, loginSchema, passwordSchema, profileSchema, roleSchema } from "./validation";
 
 const GENERIC_LOGIN_ERROR = "E-posta veya parola hatalı.";
 const GENERIC_TOKEN_ERROR = "Bağlantı geçersiz veya süresi dolmuş.";
@@ -73,6 +74,32 @@ export async function createUser(input: { email: string; fullName: string; isSys
     return user;
   } catch (e) {
     if (isUniqueViolation(e)) throw conflict("Bu e-posta ile kayıtlı bir hesap var."); // veritabanı kısıtı son söz
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- öğrenci kaydı (BAÜN e-postası; doğrulama = aktivasyon bağlantısı)
+/**
+ * Kayıt yalnızca izinli alan adlarındaki e-postalarla yapılır; hesap, e-postadaki bağlantı kullanılınca (parola belirlenince)
+ * doğrulanmış olur. Hesap var/yok AYNI sonucu verir (null): hesap sızıntısı yok. Aktivasyonu bekleyen hesap için bağlantı yenilenir.
+ */
+export async function registerStudent(input: { email: string; fullName: string }, ctx: RequestContext, clock: Clock = systemClock) {
+  const email = emailSchema.safeParse(input.email);
+  const name = profileSchema.shape.fullName.safeParse(input.fullName);
+  if (!email.success) throw validationError("E-posta adresi geçersiz.");
+  if (!name.success) throw validationError(name.error.issues[0]!.message);
+  if (!isAllowedStudentEmail(email.data, env().ALLOWED_EMAIL_DOMAIN)) throw validationError("Kayıt yalnızca BAÜN e-posta adresleriyle yapılabilir.");
+  if (!(await hit(`register:ip:${ctx.ip ?? "unknown"}`, 10, 3600, clock)).allowed) throw rateLimited();
+  if (!(await hit(`register:email:${email.data}`, 3, 3600, clock)).allowed) return null; // sessizce yut
+
+  const existing = await repo.findUserByEmail(email.data);
+  if (existing) return existing.isActive && !existing.passwordHash ? { user: { id: existing.id, email: existing.email } } : null;
+  try {
+    const user = await repo.insertUser({ email: email.data, fullName: name.data });
+    await recordAudit({ actorUserId: user.id, action: "user.register", resourceType: "user", resourceId: user.id });
+    return { user: { id: user.id, email: user.email } };
+  } catch (e) {
+    if (isUniqueViolation(e)) return null; // eşzamanlı kayıt: kazanan gönderir
     throw e;
   }
 }
@@ -182,6 +209,16 @@ export async function removeMember(actor: Actor, membershipId: string) {
     await repo.deleteMembership(m.id, tx);
     await recordAudit({ actorUserId: actor.userId, action: "member.remove", resourceType: "event_membership", resourceId: m.id, eventId: m.eventId, metadata: { role: m.role, userId: m.userId } }, tx);
   });
+}
+
+/** Başvuru yapma uygunluğu: aktif + e-postası doğrulanmış (aktivasyonla) + alan adı HÂLÂ izinli (yapılandırma değişmiş olabilir). */
+export async function getStudentEligibility(userId: string) {
+  const u = await repo.findUserById(userId);
+  if (!u) return { eligible: false as const, reason: "no_user" as const };
+  if (!u.isActive) return { eligible: false as const, reason: "inactive" as const };
+  if (!u.emailVerifiedAt) return { eligible: false as const, reason: "email_unverified" as const };
+  if (!isAllowedStudentEmail(u.email, env().ALLOWED_EMAIL_DOMAIN)) return { eligible: false as const, reason: "domain" as const };
+  return { eligible: true as const, email: u.email, fullName: u.fullName };
 }
 
 /** E-posta şablonları için asgari alıcı bilgisi; pasif/olmayan kullanıcıya e-posta gönderilmez. */
