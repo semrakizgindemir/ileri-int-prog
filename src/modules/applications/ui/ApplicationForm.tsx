@@ -14,11 +14,15 @@ export type ApplicationValues = {
   githubUsername: string; portfolioUrl: string; experience: string; technologies: string; motivation: string;
 };
 
+export type RequiredFields = {
+  githubUsername: boolean; portfolioUrl: boolean; experience: boolean; technologies: boolean; motivation: boolean;
+};
+
 const submit = "px-btn bg-band px-6 py-3 text-lg text-on-band disabled:opacity-60";
 
 export default function ApplicationForm(props: {
   eventId: string; slug: string; faculties: FacultyOption[]; initial: ApplicationValues; maxMb: number;
-  transcript: { id: string; name: string } | null; editing: boolean;
+  transcript: { id: string; name: string } | null; editing: boolean; requiredFields: RequiredFields;
 }) {
   const [state, onSubmit, pending] = useKeepForm(saveApplicationAction);
   const [facultyId, setFacultyId] = useState(props.initial.facultyId);
@@ -81,14 +85,14 @@ export default function ApplicationForm(props: {
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 font-pixel text-xl font-bold">İsteğe bağlı</legend>
+        <legend className="mb-2 font-pixel text-xl font-bold">Ek bilgiler</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="githubUsername" name="githubUsername" label="GitHub kullanıcı adı veya adresi" defaultValue={v.githubUsername} />
-          <Field id="portfolioUrl" name="portfolioUrl" type="url" label="Portfolyo (https://…)" defaultValue={v.portfolioUrl} />
+          <Field id="githubUsername" name="githubUsername" label={`GitHub kullanıcı adı veya adresi${props.requiredFields.githubUsername ? " *" : ""}`} defaultValue={v.githubUsername} required={props.requiredFields.githubUsername} />
+          <Field id="portfolioUrl" name="portfolioUrl" type="url" label={`Portfolyo (https://…)${props.requiredFields.portfolioUrl ? " *" : ""}`} defaultValue={v.portfolioUrl} required={props.requiredFields.portfolioUrl} />
         </div>
-        <TextArea id="experience" name="experience" label="Önceki oyun geliştirme deneyimi" defaultValue={v.experience} maxLength={2000} />
-        <Field id="technologies" name="technologies" label="Bildiğin teknoloji ve araçlar" defaultValue={v.technologies} maxLength={500} />
-        <TextArea id="motivation" name="motivation" label="Katılım motivasyonu" defaultValue={v.motivation} maxLength={3000} />
+        <TextArea id="experience" name="experience" label={`Önceki oyun geliştirme deneyimi${props.requiredFields.experience ? " *" : ""}`} defaultValue={v.experience} maxLength={2000} required={props.requiredFields.experience} />
+        <Field id="technologies" name="technologies" label={`Bildiğin teknoloji ve araçlar${props.requiredFields.technologies ? " *" : ""}`} defaultValue={v.technologies} maxLength={500} required={props.requiredFields.technologies} />
+        <TextArea id="motivation" name="motivation" label={`Katılım motivasyonu${props.requiredFields.motivation ? " *" : ""}`} defaultValue={v.motivation} maxLength={3000} required={props.requiredFields.motivation} />
       </fieldset>
 
       <FormMessage {...state} />

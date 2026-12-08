@@ -7,9 +7,9 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | # | Beklenen davranış | Modül | Durum | Test dosyası |
 |---|---|---|---|---|
 | 01 | Mükerrer başvuru engellenir | applications | ✅ | `tests/integration/applications.test.ts` (çift tıklama + aynı öğrenci no; DB UNIQUE), `tests/e2e/applications.spec.ts` |
-| 02 | Son kontenjan için iki eş zamanlı kabul kotayı aşmaz | admissions | ⬜ | |
-| 03 | Önceki ret tanınır ve önceliklendirilir | selection | ⬜ | |
-| 04 | E-posta hatasında kabul kaydı korunur ve tekrar gönderilir | admissions, notifications | ⬜ | |
+| 02 | Son kontenjan için iki eş zamanlı kabul kotayı aşmaz | admissions | ✅ | `tests/integration/admissions.test.ts` (kabul 02; kategori bazlı `pg_advisory_xact_lock`) |
+| 03 | Önceki ret tanınır ve önceliklendirilir | selection | ✅ | `tests/integration/selection.test.ts` (kabul 03; önceki etkinlik reddi tespiti + bonus + sıralama) |
+| 04 | E-posta hatasında kabul kaydı korunur ve tekrar gönderilir | admissions, notifications | ✅ | `tests/integration/admissions.test.ts` (kabul 04; aynı transaction outbox + yeniden deneme) |
 | 05 | Geçici kimlik bilgisi yeniden kullanılamaz | identity | ✅ | `tests/integration/identity.test.ts` (kabul 05; paralel tüketim dahil) |
 | 06 | Başkasının transkriptine erişim engellenir | files, identity | ✅ | `tests/integration/files.test.ts` (servis), `tests/e2e/applications.spec.ts` (HTTP: sahip/organizatör 200, yabancı/oturumsuz 404, başlıklar) |
 | 07 | Yetkisiz etkinliğe erişim engellenir | identity | ✅ | `tests/integration/identity.test.ts`, `tests/e2e/auth.spec.ts` (404, var olmayandan ayırt edilemez) |
@@ -26,7 +26,7 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 18 | Başka kişinin ücreti okunamaz | payroll | ⬜ | |
 | 19 | Zararlı/izinsiz dosya reddedilir | files | ✅ | `inspect.test.ts`, `files.test.ts`, `applications.spec.ts` (HTTP: exe, PDF-JS, çift uzantı, 11 MB, CSRF, oturumsuz) |
 | 20 | Yeni görsel tema eski etkinliği etkilemez | events, archive | 🟡 | `events.test.ts` (tema etkinliğe özel), `event-content.test.ts` (geçmiş değişmez, geri yükleme), `events.spec.ts`; arşiv sayfası Faz 8'de |
-| 21 | GitHub kesintisinde sistem çalışır | selection, jam | ⬜ | |
+| 21 | GitHub kesintisinde sistem çalışır | selection, jam | ✅ | `tests/integration/selection.test.ts` (kabul 21; hata kaydı + yeniden deneme + ana akış düşmez) |
 | 22 | İptal edilen belge geçersizdir | certificates | ⬜ | |
 | 23 | HTML5 oyun izole ortamda çalışır | submissions | ⬜ | |
 | 24 | Eş zamanlı oylar tutarlı kalır | judging | ⬜ | |

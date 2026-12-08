@@ -4,6 +4,7 @@ export type Role = "organizer" | "instructor" | "assistant_instructor" | "jury" 
 export type Action =
   | "user.manage"        // hesap açma/pasifleştirme — yalnızca sistem yöneticisi
   | "event.create"       // yeni etkinlik açma — yalnızca sistem yöneticisi
+  | "catalog.manage"     // fakülte/bölüm listesi yönetimi — yalnızca sistem yöneticisi
   | "profile.update"     // profili güncelleme — kendi profili
   | "event.panel.access" // etkinliğin iç paneline girme — etkinlikte rolü olan
   | "event.manage"       // etkinlik ayarları
@@ -35,6 +36,7 @@ export function can(actor: Actor | null, action: Action, resource: Resource = {}
   switch (action) {
     case "user.manage":
     case "event.create":
+    case "catalog.manage":
       return false;
     case "profile.update":
       return resource.ownerUserId !== undefined && resource.ownerUserId === actor.userId;

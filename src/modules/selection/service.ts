@@ -1,0 +1,405 @@
+import "server-only";
+import { db, isUniqueViolation } from "@/lib/db";
+import { conflict, notFound, validationError } from "@/lib/errors";
+import { recordAudit } from "../audit/service";
+import { getSetting } from "../events/service";
+import { can, type Actor } from "../identity/authorization";
+import { fetchGithubProfile, type FetchLike } from "./github";
+import * as repo from "./repo";
+import { computeFinalScore, computeWeightedEvaluation, csvCell, type ScoreBreakdown } from "./scoring";
+import { criterionSchema, evaluationSchema, manualDecisionSchema, studentStatusSchema } from "./validation";
+
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+function assertReviewer(actor: Actor, eventId: string) {
+  if (!can(actor, "application.review", { eventId })) throw notFound();
+}
+
+// ---------------------------------------------------------------- kriterler
+export async function listCriteria(actor: Actor, eventId: string) {
+  assertReviewer(actor, eventId);
+  return repo.listCriteria(eventId);
+}
+
+export async function createCriterion(actor: Actor, eventId: string, input: unknown) {
+  assertReviewer(actor, eventId);
+  const p = criterionSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  try {
+    return await db().transaction(async (tx) => {
+      const row = await repo.insertCriterion({ eventId, ...p.data }, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "selection.criterion_create", resourceType: "selection_criterion", resourceId: row.id, eventId, metadata: { name: row.name, weight: row.weight } }, tx);
+      return row;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu isimde bir kriter zaten var.");
+    throw e;
+  }
+}
+
+export async function deleteCriterion(actor: Actor, eventId: string, criterionId: string) {
+  assertReviewer(actor, eventId);
+  if (!isUuid(criterionId)) throw notFound();
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.deleteCriterion(eventId, criterionId, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "selection.criterion_delete", resourceType: "selection_criterion", resourceId: r.id, eventId }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
+// ---------------------------------------------------------------- transkript / öğrenci durumu incelemesi
+export async function verifyStudentStatus(actor: Actor, eventId: string, applicationId: string, input: unknown) {
+  assertReviewer(actor, eventId);
+  if (!isUuid(applicationId)) throw notFound();
+  const p = studentStatusSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const row = await db().transaction(async (tx) => {
+    const r = await repo.updateStudentStatus(eventId, applicationId, p.data.studentStatus, tx);
+    if (r) await recordAudit({ actorUserId: actor.userId, action: "application.student_status", resourceType: "application", resourceId: r.id, eventId, metadata: { studentStatus: p.data.studentStatus } }, tx);
+    return r;
+  });
+  if (!row) throw notFound();
+  return row;
+}
+
+// ---------------------------------------------------------------- bağımsız organizatör puanı + özel not
+export async function saveEvaluation(actor: Actor, eventId: string, applicationId: string, input: unknown) {
+  assertReviewer(actor, eventId);
+  if (!isUuid(applicationId)) throw notFound();
+  const app = await repo.findEventApplication(eventId, applicationId);
+  if (!app) throw notFound();
+  const p = evaluationSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const criteria = await repo.listCriteria(eventId);
+  const calc = computeWeightedEvaluation(criteria, p.data.scores);
+  if (!calc.ok) throw validationError(calc.error);
+
+  return db().transaction(async (tx) => {
+    const row = await repo.upsertEvaluation(
+      {
+        applicationId: app.app.id,
+        evaluatorUserId: actor.userId,
+        scores: calc.normalized,
+        totalScore: calc.total.toFixed(2),
+        privateNote: p.data.privateNote,
+      },
+      tx,
+    );
+    await recordAudit({ actorUserId: actor.userId, action: "selection.evaluate", resourceType: "application", resourceId: app.app.id, eventId, metadata: { totalScore: calc.total } }, tx);
+    return row;
+  });
+}
+
+// ---------------------------------------------------------------- GitHub API değerlendirmesi (kabul 21)
+export async function refreshGithubSnapshot(
+  actor: Actor,
+  eventId: string,
+  applicationId: string,
+  opts: { fetchFn?: FetchLike; timeoutMs?: number } = {},
+) {
+  assertReviewer(actor, eventId);
+  if (!isUuid(applicationId)) throw notFound();
+  const app = await repo.findEventApplication(eventId, applicationId);
+  if (!app) throw notFound();
+  if (!app.app.githubUsername) throw validationError("Bu başvuruda GitHub kullanıcı adı yok.");
+
+  const res = await fetchGithubProfile(app.app.githubUsername, opts);
+  const snap = await repo.upsertGithubSnapshot({
+    applicationId: app.app.id,
+    username: app.app.githubUsername,
+    status: res.status,
+    publicRepos: res.status === "ok" ? res.publicRepos : null,
+    followers: res.status === "ok" ? res.followers : null,
+    totalStars: res.status === "ok" ? res.totalStars : null,
+    topLanguages: res.status === "ok" ? res.topLanguages : null,
+    computedScore: res.status === "ok" ? res.computedScore : null,
+    errorMessage: res.status === "ok" ? null : res.errorMessage,
+  });
+  await recordAudit({ actorUserId: actor.userId, action: "selection.github_refresh", resourceType: "application", resourceId: app.app.id, eventId, metadata: { status: res.status } });
+  return snap;
+}
+
+// ---------------------------------------------------------------- inceleme listesi & detay
+export type ReviewFilters = {
+  category?: string;
+  status?: string;
+  studentStatus?: string;
+  facultyId?: string;
+  grade?: string;
+  q?: string;
+};
+
+export type ApplicationReviewSummary = {
+  id: string;
+  userId: string;
+  fullName: string;
+  email: string;
+  studentNo: string;
+  phone: string;
+  facultyId: string;
+  facultyName: string;
+  departmentName: string;
+  grade: number;
+  gpa: string;
+  category: string;
+  status: string;
+  studentStatus: string;
+  transcriptFileId: string;
+  githubUsername: string | null;
+  portfolioUrl: string | null;
+  experience: string | null;
+  technologies: string | null;
+  motivation: string | null;
+  createdAt: Date;
+  hasPreviousRejection: boolean;
+  evaluationCount: number;
+  myEvaluation: { scores: Record<string, number>; totalScore: number; privateNote: string | null } | null;
+  evaluations: Array<{ evaluatorUserId: string; evaluatorName: string; totalScore: number; privateNote: string | null; updatedAt: Date }>;
+  github: {
+    status: string;
+    publicRepos: number | null;
+    followers: number | null;
+    totalStars: number | null;
+    topLanguages: string[] | null;
+    computedScore: number | null;
+    errorMessage: string | null;
+    fetchedAt: Date;
+  } | null;
+  score: ScoreBreakdown;
+  decision: { decision: string; rankOrder: number | null; isManual: boolean; reason: string | null; decidedAt: Date } | null;
+};
+
+async function loadScoringSettings(eventId: string) {
+  const [minScore, grade23Bonus, prevRejectedBonus, githubWeight, quotaProgrammer, quotaDesigner] = await Promise.all([
+    getSetting(eventId, "selection.min_score"),
+    getSetting(eventId, "selection.priority_grade_2_3_bonus"),
+    getSetting(eventId, "selection.priority_prev_rejected_bonus"),
+    getSetting(eventId, "selection.github_weight"),
+    getSetting(eventId, "quota.programmer"),
+    getSetting(eventId, "quota.designer"),
+  ]);
+  return { minScore, grade23Bonus, prevRejectedBonus, githubWeight, quotaProgrammer, quotaDesigner };
+}
+
+export async function listApplicationsForReview(actor: Actor, eventId: string, filters: ReviewFilters = {}): Promise<ApplicationReviewSummary[]> {
+  assertReviewer(actor, eventId);
+  const rows = await repo.listEventApplications(eventId);
+  if (rows.length === 0) return [];
+  const appIds = rows.map((r) => r.app.id);
+  const [evals, snaps, decisions, prevRej, cfg] = await Promise.all([
+    repo.listEvaluationsForApps(appIds),
+    repo.listGithubSnapshots(appIds),
+    repo.listDecisions(eventId),
+    repo.findPreviouslyRejected(eventId, rows.map((r) => r.app.userId), rows.map((r) => r.app.studentNo)),
+    loadScoringSettings(eventId),
+  ]);
+
+  const evalMap = new Map<string, typeof evals>();
+  for (const e of evals) {
+    const arr = evalMap.get(e.eval.applicationId) ?? [];
+    arr.push(e);
+    evalMap.set(e.eval.applicationId, arr);
+  }
+  const snapMap = new Map(snaps.map((s) => [s.applicationId, s]));
+  const decMap = new Map(decisions.map((d) => [d.applicationId, d]));
+
+  let items: ApplicationReviewSummary[] = rows.map(({ app, facultyName, departmentName, email }) => {
+    const appEvals = evalMap.get(app.id) ?? [];
+    const mine = appEvals.find((e) => e.eval.evaluatorUserId === actor.userId);
+    const snap = snapMap.get(app.id) ?? null;
+    const dec = decMap.get(app.id) ?? null;
+    const hasPreviousRejection = prevRej.byUser.has(app.userId) || prevRej.byNo.has(app.studentNo);
+    const score = computeFinalScore({
+      evaluatorTotals: appEvals.map((e) => Number(e.eval.totalScore)),
+      githubScore: snap?.status === "ok" ? snap.computedScore : null,
+      githubWeight: cfg.githubWeight,
+      grade: app.grade,
+      grade23Bonus: cfg.grade23Bonus,
+      hasPreviousRejection,
+      prevRejectedBonus: cfg.prevRejectedBonus,
+    });
+    return {
+      id: app.id,
+      userId: app.userId,
+      fullName: app.fullName,
+      email,
+      studentNo: app.studentNo,
+      phone: app.phone,
+      facultyId: app.facultyId,
+      facultyName,
+      departmentName,
+      grade: app.grade,
+      gpa: app.gpa,
+      category: app.category,
+      status: app.status,
+      studentStatus: app.studentStatus,
+      transcriptFileId: app.transcriptFileId,
+      githubUsername: app.githubUsername,
+      portfolioUrl: app.portfolioUrl,
+      experience: app.experience,
+      technologies: app.technologies,
+      motivation: app.motivation,
+      createdAt: app.createdAt,
+      hasPreviousRejection,
+      evaluationCount: appEvals.length,
+      myEvaluation: mine ? { scores: mine.eval.scores, totalScore: Number(mine.eval.totalScore), privateNote: mine.eval.privateNote } : null,
+      evaluations: appEvals.map((e) => ({
+        evaluatorUserId: e.eval.evaluatorUserId,
+        evaluatorName: e.evaluatorName,
+        totalScore: Number(e.eval.totalScore),
+        privateNote: e.eval.privateNote,
+        updatedAt: e.eval.updatedAt,
+      })),
+      github: snap
+        ? {
+            status: snap.status,
+            publicRepos: snap.publicRepos,
+            followers: snap.followers,
+            totalStars: snap.totalStars,
+            topLanguages: snap.topLanguages,
+            computedScore: snap.computedScore,
+            errorMessage: snap.errorMessage,
+            fetchedAt: snap.fetchedAt,
+          }
+        : null,
+      score,
+      decision: dec ? { decision: dec.decision, rankOrder: dec.rankOrder, isManual: dec.isManual, reason: dec.reason, decidedAt: dec.decidedAt } : null,
+    };
+  });
+
+  if (filters.category) items = items.filter((i) => i.category === filters.category);
+  if (filters.status) items = items.filter((i) => i.status === filters.status);
+  if (filters.studentStatus) items = items.filter((i) => i.studentStatus === filters.studentStatus);
+  if (filters.facultyId) items = items.filter((i) => i.facultyId === filters.facultyId);
+  if (filters.grade) items = items.filter((i) => String(i.grade) === filters.grade);
+  if (filters.q?.trim()) {
+    const q = filters.q.trim().toLocaleLowerCase("tr-TR");
+    items = items.filter((i) => i.fullName.toLocaleLowerCase("tr-TR").includes(q) || i.studentNo.includes(q) || i.email.toLowerCase().includes(q));
+  }
+
+  return items.sort(compareCandidates);
+}
+
+export async function getApplicationForReview(actor: Actor, eventId: string, applicationId: string) {
+  assertReviewer(actor, eventId);
+  if (!isUuid(applicationId)) throw notFound();
+  const all = await listApplicationsForReview(actor, eventId);
+  const found = all.find((i) => i.id === applicationId);
+  if (!found) throw notFound();
+  return found;
+}
+
+function compareCandidates(a: ApplicationReviewSummary, b: ApplicationReviewSummary) {
+  if (b.score.finalScore !== a.score.finalScore) return b.score.finalScore - a.score.finalScore;
+  if (a.hasPreviousRejection !== b.hasPreviousRejection) return a.hasPreviousRejection ? -1 : 1;
+  const a23 = a.grade === 2 || a.grade === 3 ? 1 : 0;
+  const b23 = b.grade === 2 || b.grade === 3 ? 1 : 0;
+  if (b23 !== a23) return b23 - a23;
+  if (Number(b.gpa) !== Number(a.gpa)) return Number(b.gpa) - Number(a.gpa);
+  return a.createdAt.getTime() - b.createdAt.getTime();
+}
+
+// ---------------------------------------------------------------- otomatik sıralama ve asil/yedek ataması
+export async function autoAssignSelection(actor: Actor, eventId: string) {
+  assertReviewer(actor, eventId);
+  const [items, cfg] = await Promise.all([listApplicationsForReview(actor, eventId), loadScoringSettings(eventId)]);
+  const quotas = { programmer: cfg.quotaProgrammer, designer: cfg.quotaDesigner } as const;
+
+  const updates: Array<{ appId: string; decision: "accepted" | "waitlisted" | "rejected"; rankOrder: number | null }> = [];
+
+  for (const cat of ["programmer", "designer"] as const) {
+    const catItems = items.filter((i) => i.category === cat && i.status !== "withdrawn");
+    const manualAccepted = catItems.filter((i) => i.decision?.isManual && i.decision.decision === "accepted").length;
+    let remainingQuota = Math.max(0, quotas[cat] - manualAccepted);
+    let acceptRank = manualAccepted;
+    let waitlistRank = 0;
+
+    for (const item of catItems) {
+      if (item.decision?.isManual) continue; // gerekçeli manuel karar korunur
+      const eligible = item.studentStatus !== "rejected" && item.score.finalScore >= cfg.minScore;
+      if (eligible && remainingQuota > 0) {
+        remainingQuota--;
+        acceptRank++;
+        updates.push({ appId: item.id, decision: "accepted", rankOrder: acceptRank });
+      } else if (eligible) {
+        waitlistRank++;
+        updates.push({ appId: item.id, decision: "waitlisted", rankOrder: waitlistRank });
+      } else {
+        updates.push({ appId: item.id, decision: "rejected", rankOrder: null });
+      }
+    }
+  }
+
+  await db().transaction(async (tx) => {
+    for (const u of updates) {
+      await repo.upsertDecision({ applicationId: u.appId, eventId, decision: u.decision, rankOrder: u.rankOrder, isManual: false, reason: null, decidedBy: actor.userId }, tx);
+      await repo.updateApplicationStatus(eventId, u.appId, u.decision, tx);
+    }
+    await recordAudit({ actorUserId: actor.userId, action: "selection.auto_assign", resourceType: "event", resourceId: eventId, eventId, metadata: { count: updates.length } }, tx);
+  });
+
+  return {
+    accepted: updates.filter((u) => u.decision === "accepted").length,
+    waitlisted: updates.filter((u) => u.decision === "waitlisted").length,
+    rejected: updates.filter((u) => u.decision === "rejected").length,
+  };
+}
+
+// ---------------------------------------------------------------- gerekçeli manuel seçim
+export async function setManualDecision(actor: Actor, eventId: string, applicationId: string, input: unknown) {
+  assertReviewer(actor, eventId);
+  if (!isUuid(applicationId)) throw notFound();
+  const app = await repo.findEventApplication(eventId, applicationId);
+  if (!app) throw notFound();
+  const p = manualDecisionSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+
+  return db().transaction(async (tx) => {
+    const dec = await repo.upsertDecision(
+      {
+        applicationId: app.app.id,
+        eventId,
+        decision: p.data.decision,
+        rankOrder: p.data.decision === "rejected" ? null : (p.data.rankOrder ?? null),
+        isManual: true,
+        reason: p.data.reason,
+        decidedBy: actor.userId,
+      },
+      tx,
+    );
+    await repo.updateApplicationStatus(eventId, app.app.id, p.data.decision, tx);
+    await recordAudit(
+      { actorUserId: actor.userId, action: "selection.manual_decision", resourceType: "application", resourceId: app.app.id, eventId, metadata: { decision: p.data.decision } },
+      tx,
+    );
+    return dec;
+  });
+}
+
+// ---------------------------------------------------------------- dışa aktarma (CSV)
+export async function exportSelectionCsv(actor: Actor, eventId: string) {
+  assertReviewer(actor, eventId);
+  const items = await listApplicationsForReview(actor, eventId);
+  const header = [
+    "Ad Soyad", "E-posta", "Öğrenci No", "Fakülte", "Bölüm", "Sınıf", "GNO", "Kategori",
+    "Öğrenci Durumu", "Önceki Ret", "Değerlendirici Ort.", "GitHub Puanı", "Sınıf Bonusu", "Önceki Ret Bonusu",
+    "Toplam Puan", "Karar", "Sıra", "Manuel mi", "Gerekçe",
+  ];
+  const lines = [
+    header.map(csvCell).join(","),
+    ...items.map((i) =>
+      [
+        i.fullName, i.email, i.studentNo, i.facultyName, i.departmentName, i.grade, i.gpa, i.category,
+        i.studentStatus, i.hasPreviousRejection ? "Evet" : "Hayır", i.score.evaluatorAvg ?? "", i.score.githubScore ?? "",
+        i.score.gradeBonus, i.score.prevRejectedBonus, i.score.finalScore, i.decision?.decision ?? i.status,
+        i.decision?.rankOrder ?? "", i.decision?.isManual ? "Evet" : "Hayır", i.decision?.reason ?? "",
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+  ];
+  await recordAudit({ actorUserId: actor.userId, action: "selection.export", resourceType: "event", resourceId: eventId, eventId, metadata: { count: items.length } });
+  return `\uFEFF${lines.join("\r\n")}`;
+}

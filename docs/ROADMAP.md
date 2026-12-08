@@ -52,15 +52,15 @@ Kararlar:
 - [x] Geri sayım, taslak ön izleme; [x] sponsor, eğitmen, organizatör, SSS; tema geçmişi
 - [x] Landing'deki sahte veriyi (`landing-data.ts`) DB'ye bağla
 
-## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz)
-- [ ] Dinamik başvuru formu (zorunlu/isteğe bağlı alanlar yönetimden), Zod ortak doğrulama
-- [ ] Yalnız BAÜN öğrencisi: e-posta alan adı + **e-posta doğrulama**; OBS yok → "öğrenci durumu" için belgeyle/transkriptle doğrulama akışı (varsayım yapılmaz)
-- [x] Dosya altyapısı (`files`: depolama arayüzü, magic-byte denetimi, kota, yetkili indirme, denetim); [ ] transkript yükleme ucu (dilim 3.2)
-- [ ] Mükerrer başvuru: **DB UNIQUE(event, user)** + hızlı çift tıklama testi
-- [ ] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
-- [ ] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, dışa aktarma, GitHub API
-- [ ] Kabul: otomatik hesap + e-posta, onay/ret, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + kilit), e-posta kuyruğu + yeniden deneme
-- [ ] **Testler:** kabul 01–04, 06, 19, 21
+## Faz 3 — Başvuru ve seçim (PDF 03, 04, 05 · ~10 puan, en riskli faz) ✅
+- [x] Dinamik başvuru formu (zorunlu/isteğe bağlı alanlar yönetimden), fakülte/bölüm kataloğu, Zod ortak doğrulama
+- [x] Yalnız BAÜN öğrencisi: e-posta alan adı + **e-posta doğrulama**; OBS yok → "öğrenci durumu" için belgeyle/transkriptle doğrulama akışı
+- [x] Dosya altyapısı (`files`: depolama arayüzü, magic-byte denetimi, kota, yetkili indirme, denetim) + transkript yükleme ucu + yetim dosya temizliği
+- [x] Mükerrer başvuru: **DB UNIQUE(event, user)** + hızlı çift tıklama testi
+- [x] Süre içinde güncelleme, sonuç takibi, başvuru e-postası
+- [x] Değerlendirme: filtre, bağımsız organizatör puanları, özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf önceliği, önceki ret önceliği, asil/yedek liste, manuel gerekçeli seçim, güvenli CSV dışa aktarma, GitHub API (kesintiye dayanıklı)
+- [x] Kabul: onay/ret + otomatik katılımcı rolü, son tarih, süresi dolan davet → yedek adaya geçiş, **eş zamanlı kabulde kontenjan aşılmaz** (transaction + `pg_advisory_xact_lock`), e-posta kuyruğu + yeniden deneme
+- [x] **Testler:** kabul 01–04, 06, 19, 21 ✅
 
 ## Faz 4 — Eğitim kampı, yoklama, ücret (PDF 06, 07, 08, 09 · ~10 puan)
 - [ ] Eğitim takvimi, çoklu eğitmen/yardımcı, materyal paylaşımı, soru-cevap, değerlendirme

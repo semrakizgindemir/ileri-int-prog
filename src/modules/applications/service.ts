@@ -1,16 +1,17 @@
 import "server-only";
-import { db, isUniqueViolation, uniqueConstraint } from "@/lib/db";
+import { db, isForeignKeyViolation, isUniqueViolation, uniqueConstraint } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { getApplicationWindow, getEventsByIds, getSetting } from "../events/service";
-import { assertOwnedFile, deleteFile, storeUpload } from "../files/service";
-import type { Actor } from "../identity/authorization";
+import { assertOwnedFile, deleteFile, listActiveFilesOlderThan, purgeSystemFile, storeUpload } from "../files/service";
+import type { FileStorage } from "../files/storage";
+import { can, type Actor } from "../identity/authorization";
 import { getStudentEligibility } from "../identity/service";
 import { hit } from "../identity/rate-limit";
 import { enqueueEmail } from "../notifications/service";
 import * as repo from "./repo";
-import { applicationSchema } from "./validation";
+import { applicationSchema, departmentSchema, facultySchema } from "./validation";
 
 const DENIED: Record<string, string> = {
   inactive: "Hesabın pasif.",
@@ -62,9 +63,47 @@ const UNIQUE_MESSAGES: Record<string, string> = {
 };
 const mapUnique = (e: unknown) => conflict(UNIQUE_MESSAGES[uniqueConstraint(e) ?? ""] ?? "Başvuru kaydedilemedi: mükerrer kayıt.");
 
-async function parseAndCheck(actor: Actor, eventId: string, input: unknown) {
+export type RequiredApplicationFields = {
+  githubUsername: boolean;
+  portfolioUrl: boolean;
+  experience: boolean;
+  technologies: boolean;
+  motivation: boolean;
+};
+
+const REQUIRED_FIELD_LABELS: Record<keyof RequiredApplicationFields, string> = {
+  githubUsername: "GitHub kullanıcı adı",
+  portfolioUrl: "Portfolyo adresi",
+  experience: "Önceki oyun geliştirme deneyimi",
+  technologies: "Teknoloji ve araçlar",
+  motivation: "Katılım motivasyonu",
+};
+
+/** Etkinlik ayarlarından hangi isteğe bağlı alanların zorunlu olduğunu okur (PDF 03 + 20). */
+export async function getRequiredFields(eventId: string): Promise<RequiredApplicationFields> {
+  const [github, portfolio, experience, technologies, motivation] = await Promise.all([
+    getSetting(eventId, "application.require_github"),
+    getSetting(eventId, "application.require_portfolio"),
+    getSetting(eventId, "application.require_experience"),
+    getSetting(eventId, "application.require_technologies"),
+    getSetting(eventId, "application.require_motivation"),
+  ]);
+  return {
+    githubUsername: github === 1,
+    portfolioUrl: portfolio === 1,
+    experience: experience === 1,
+    technologies: technologies === 1,
+    motivation: motivation === 1,
+  };
+}
+
+async function parseAndCheck(_actor: Actor, eventId: string, input: unknown) {
   const p = applicationSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const req = await getRequiredFields(eventId);
+  for (const k of Object.keys(REQUIRED_FIELD_LABELS) as Array<keyof RequiredApplicationFields>) {
+    if (req[k] && !p.data[k]) throw validationError(`${REQUIRED_FIELD_LABELS[k]} bu etkinlik için zorunlu.`);
+  }
   const dep = await repo.findDepartment(p.data.departmentId);
   if (!dep || dep.facultyId !== p.data.facultyId) throw validationError("Seçilen bölüm, fakülteye ait değil."); // listeye bağlı: serbest metin yok
   return p.data;
@@ -121,4 +160,89 @@ export async function updateApplication(actor: Actor, eventId: string, input: un
     throw e;
   }
   if (fileChanged) await deleteFile(actor, mine.transcriptFileId).catch(() => undefined); // eski transkript depodan silinir
+}
+
+// ---------------------------------------------------------------- fakülte / bölüm kataloğu (sistem yöneticisi)
+export async function createFaculty(actor: Actor, input: unknown) {
+  if (!can(actor, "catalog.manage")) throw forbidden();
+  const p = facultySchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  try {
+    return await db().transaction(async (tx) => {
+      const row = await repo.insertFaculty(p.data, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "catalog.faculty_create", resourceType: "faculty", resourceId: row.id, metadata: { name: row.name } }, tx);
+      return row;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu isimde bir fakülte zaten var.");
+    throw e;
+  }
+}
+
+export async function deleteFaculty(actor: Actor, facultyId: string) {
+  if (!can(actor, "catalog.manage")) throw forbidden();
+  if (!/^[0-9a-f-]{36}$/i.test(facultyId)) throw notFound();
+  try {
+    const row = await db().transaction(async (tx) => {
+      const r = await repo.deleteFaculty(facultyId, tx);
+      if (r) await recordAudit({ actorUserId: actor.userId, action: "catalog.faculty_delete", resourceType: "faculty", resourceId: r.id, metadata: { name: r.name } }, tx);
+      return r;
+    });
+    if (!row) throw notFound();
+    return row;
+  } catch (e) {
+    if (isForeignKeyViolation(e)) throw conflict("Bu fakülteye bağlı bölüm veya başvuru olduğu için silinemez.");
+    throw e;
+  }
+}
+
+export async function createDepartment(actor: Actor, input: unknown) {
+  if (!can(actor, "catalog.manage")) throw forbidden();
+  const p = departmentSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  if (!(await repo.findFaculty(p.data.facultyId))) throw notFound("Fakülte bulunamadı.");
+  try {
+    return await db().transaction(async (tx) => {
+      const row = await repo.insertDepartment(p.data, tx);
+      await recordAudit({ actorUserId: actor.userId, action: "catalog.department_create", resourceType: "department", resourceId: row.id, metadata: { name: row.name } }, tx);
+      return row;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu fakültede aynı isimde bir bölüm zaten var.");
+    throw e;
+  }
+}
+
+export async function deleteDepartment(actor: Actor, departmentId: string) {
+  if (!can(actor, "catalog.manage")) throw forbidden();
+  if (!/^[0-9a-f-]{36}$/i.test(departmentId)) throw notFound();
+  try {
+    const row = await db().transaction(async (tx) => {
+      const r = await repo.deleteDepartment(departmentId, tx);
+      if (r) await recordAudit({ actorUserId: actor.userId, action: "catalog.department_delete", resourceType: "department", resourceId: r.id, metadata: { name: r.name } }, tx);
+      return r;
+    });
+    if (!row) throw notFound();
+    return row;
+  } catch (e) {
+    if (isForeignKeyViolation(e)) throw conflict("Bu bölüme bağlı başvuru olduğu için silinemez.");
+    throw e;
+  }
+}
+
+// ---------------------------------------------------------------- yetim transkript temizliği (cron)
+/** Hiçbir başvuruya bağlanmamış ve bekleme süresini aşmış transkript yüklemelerini temizler. */
+export async function cleanupOrphanTranscripts(opts: { olderThanMs?: number; clock?: Clock; storage?: FileStorage } = {}) {
+  const olderThanMs = opts.olderThanMs ?? 24 * 60 * 60 * 1000;
+  const clock = opts.clock ?? systemClock;
+  const cutoff = new Date(clock.now().getTime() - olderThanMs);
+  const candidates = await listActiveFilesOlderThan("transcript", cutoff);
+  if (candidates.length === 0) return { checked: 0, deleted: 0 };
+  const referenced = await repo.referencedTranscriptIds(candidates.map((f) => f.id));
+  let deleted = 0;
+  for (const f of candidates) {
+    if (referenced.has(f.id)) continue;
+    if (await purgeSystemFile(f.id, "orphan_transcript", opts.storage)) deleted++;
+  }
+  return { checked: candidates.length, deleted };
 }

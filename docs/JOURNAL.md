@@ -2,6 +2,13 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-08 — Faz 3 / dilim 3.2b, 3.3, 3.4 — Faz 3 bitti
+- Yapıldı (3.2b): dinamik zorunlu başvuru alanları (`application.require_*`), fakülte/bölüm yönetim paneli (`/panel/yonetim/fakulteler`, `catalog.manage`), yetim transkript temizliği + `/api/cron/cleanup`.
+- Yapıldı (3.3 `selection`): `selection_criteria`, `application_evaluations` (bağımsız organizatör puanları + özel notlar), `github_snapshots` (zaman aşımı + yeniden deneme + kesintide hata kaydı), `selection_decisions` (gerekçeli manuel seçim DB CHECK), 2.–3. sınıf ve önceki ret önceliği, otomatik asil/yedek atama, CSV formül-enjeksiyon korumalı dışa aktarma, inceleme ekranları (`/panel/etkinlik/[slug]/basvurular`).
+- Yapıldı (3.4 `admissions`): `admission_offers`, kategori bazlı `pg_advisory_xact_lock` ile eş zamanlı kontenjan kilidi, aynı transaction'da `email_outbox` daveti, aday onay/ret (`/etkinlik/[slug]/basvuru`), onayda otomatik `participant` rolü, süre dolumu ve yedek aday daveti (`/panel/etkinlik/[slug]/kabul`).
+- Testler: 136 birim/entegrasyon testi geçiyor; kabul 01, 02, 03, 04, 05, 06, 07, 19, 21 ✅ (toplam 9/24 kabul testi geçti).
+- Sırada: Faz 4 — Eğitim kampı, yoklama (QR), eğitmen ücretleri/hakediş, yaratıcı girdiler (kabul 08, 09, 16, 17, 18).
+
 ## 2026-12-08 — Faz 3 / dilim 1 (dosya altyapısı)
 - Yapıldı: `files` modülü — depolama arayüzü (yerel disk), magic-byte + etkin içerik + ad denetimi, kota (danışma kilidi), yetkili indirme ucu, denetim, `application.review` yetkisi. 93 birim/entegrasyon test.
 - Karar: depolama arayüzü arkasında; Blob/R2 canlıya geçerken takılır. Yükleme ucu `applications` modülünde olacak (etkinlik/başvuru penceresi bilgisi orada).

@@ -40,3 +40,14 @@ export const applicationSchema = z.object({
 }).strict();
 
 export type ApplicationInput = z.output<typeof applicationSchema>;
+
+export const facultySchema = z.object({
+  name: z.string().trim().min(2, "Fakülte adı en az 2 karakter olmalı.").max(120),
+  sortOrder: z.coerce.number().int().min(0).max(1000).default(0),
+}).strict();
+
+export const departmentSchema = z.object({
+  facultyId: z.uuid("Fakülte seçin."),
+  name: z.string().trim().min(2, "Bölüm adı en az 2 karakter olmalı.").max(120),
+  sortOrder: z.coerce.number().int().min(0).max(1000).default(0),
+}).strict();

@@ -7,9 +7,9 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 |---|---|---|---|---|
 | 01 | Kullanıcı ve yetki yönetimi | identity | 1 | 🟡 hesap açma/pasifleştirme, çoklu rol, etkinlik bazlı yetki tamam; roller etkinlik ekranlarına bağlandıkça ✅ |
 | 02 | Etkinlik ve görsel tema | events | 2 | ✅ etkinlik, durum, tarihler, aşamalar+görünürlük, kontenjan, tema (logo/kapak/arka plan/renk/font/düzen), tema geçmişi, sponsor/eğitmen/organizatör/SSS, geri sayım, taslak ön izleme |
-| 03 | Başvuru formu ve doğrulama | applications, files | 3 | 🟡 (çekirdek ✅; dinamik alan ayarı + fakülte/bölüm yönetimi dilim 3.2b) |
-| 04 | Aday değerlendirme ve seçim | selection | 3 | ⬜ |
-| 05 | Kabul ve katılım onayı | admissions, notifications (outbox) | 3 | ⬜ |
+| 03 | Başvuru formu ve doğrulama | applications, files | 3 | ✅ BAÜN e-posta doğrulamalı kayıt, dinamik zorunlu alanlar, fakülte/bölüm yönetimi, transkript ≤10 MB, mükerrer engeli (DB UNIQUE), süre içi güncelleme, yetim dosya temizliği |
+| 04 | Aday değerlendirme ve seçim | selection | 3 | ✅ filtreleme, transkript inceleme, bağımsız organizatör puanları + özel notlar, dinamik kriter/ağırlık, 2.–3. sınıf ve önceki ret önceliği, GitHub API (kesintide çalışır), asil/yedek, gerekçeli manuel seçim, güvenli CSV |
+| 05 | Kabul ve katılım onayı | admissions, notifications (outbox) | 3 | ✅ eş zamanlı kontenjan kilidi (`pg_advisory_xact_lock`), outbox e-posta + yeniden deneme, onay/ret, otomatik `participant` rolü, süre dolumu + yedekten çağırma |
 | 06 | Eğitim kampı yönetimi | training | 4 | ⬜ |
 | 07 | Eğitmen ve yardımcı eğitmen ücretleri | payroll | 4 | ⬜ |
 | 08 | Yoklama ve devam zorunluluğu | attendance | 4 | ⬜ |

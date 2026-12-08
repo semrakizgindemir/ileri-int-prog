@@ -6,7 +6,7 @@ import { toPublicError } from "@/lib/errors";
 import { requireUser } from "../identity/context";
 import { getEventsByIds } from "../events/service";
 import { processOutbox } from "../notifications/service";
-import { saveApplication } from "./service";
+import { createDepartment, createFaculty, deleteDepartment, deleteFaculty, saveApplication } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -26,6 +26,58 @@ export async function saveApplicationAction(_prev: FormState, f: FormData): Prom
     const slug = (await getEventsByIds([eventId]))[0]?.slug;
     if (slug) revalidatePath(`/etkinlik/${slug}/basvuru`);
     return { ok: created ? "Başvurun alındı. Onay e-postası gönderiliyor." : "Başvurun güncellendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function createFacultyAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    await createFaculty(actor, { name: str(f, "name"), sortOrder: str(f, "sortOrder") || "0" });
+    revalidatePath("/panel/yonetim/fakulteler");
+    return { ok: "Fakülte eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function deleteFacultyAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    await deleteFaculty(actor, str(f, "facultyId"));
+    revalidatePath("/panel/yonetim/fakulteler");
+    return { ok: "Fakülte silindi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function createDepartmentAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    await createDepartment(actor, { facultyId: str(f, "facultyId"), name: str(f, "name"), sortOrder: str(f, "sortOrder") || "0" });
+    revalidatePath("/panel/yonetim/fakulteler");
+    return { ok: "Bölüm eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) console.error("action failed", e);
+    return { error: message };
+  }
+}
+
+export async function deleteDepartmentAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    await deleteDepartment(actor, str(f, "departmentId"));
+    revalidatePath("/panel/yonetim/fakulteler");
+    return { ok: "Bölüm silindi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) console.error("action failed", e);

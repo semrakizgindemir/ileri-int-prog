@@ -30,6 +30,7 @@ export default async function PanelPage() {
       {actor.isSystemAdmin && <p className="mt-2 inline-block border-[3px] border-[var(--border)] bg-surface-2 px-3 py-1 text-sm font-bold">Sistem yöneticisi</p>}
       {actor.isSystemAdmin && <Link href="/panel/yonetim/kullanicilar" className="px-btn mt-4 inline-flex px-4 py-2">Kullanıcıları yönet</Link>}
       {actor.isSystemAdmin && <Link href="/panel/yonetim/etkinlikler" className="px-btn mt-4 ml-3 inline-flex px-4 py-2">Etkinlikleri yönet</Link>}
+      {actor.isSystemAdmin && <Link href="/panel/yonetim/fakulteler" className="px-btn mt-4 ml-3 inline-flex px-4 py-2">Fakülteler</Link>}
 
       <h2 className="mb-3 mt-8 text-xl font-bold">Etkinliklerin</h2>
       {actor.memberships.length === 0 ? (

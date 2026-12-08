@@ -32,8 +32,22 @@ const applicationReceived: Renderer = async (payload) => {
   };
 };
 
+/** Kabul daveti bildirimi: kişisel veri içermez; aday onay/ret için kendi başvuru sayfasına yönlendirilir. */
+const admissionOffer: Renderer = async (payload) => {
+  const user = await getUserForMail(String(payload.userId ?? ""));
+  if (!user) return null;
+  const name = String(payload.eventName ?? "etkinlik").slice(0, 100);
+  const slug = encodeURIComponent(String(payload.eventSlug ?? ""));
+  const deadline = String(payload.deadlineText ?? "").slice(0, 80);
+  return {
+    subject: `Katılım daveti — ${name}`,
+    text: `Merhaba ${user.fullName},\n\n${name} için kabul edildin! Katılımını ${deadline ? `${deadline} tarihine kadar ` : ""}aşağıdaki sayfadan onaylayabilir veya reddedebilirsin:\n\n${env().APP_URL}/etkinlik/${slug}/basvuru\n\nSüre içinde onaylanmayan davetler otomatik olarak yedek adaya devredilir.\n\nBAÜN Game Jam`,
+  };
+};
+
 export const renderers: Record<string, Renderer> = {
   application_received: applicationReceived,
+  admission_offer: admissionOffer,
   password_reset: tokenMail("password_reset", "sifre-sifirla", "Parola sıfırlama", "Parolanı sıfırlamak için aşağıdaki bağlantıyı kullan:", "1 saat"),
   activation: tokenMail("activation", "aktivasyon", "Hesabını etkinleştir", "Hesabın oluşturuldu. Parolanı belirleyip etkinleştirmek için aşağıdaki bağlantıyı kullan:", "72 saat"),
 };

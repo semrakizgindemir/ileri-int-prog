@@ -63,7 +63,10 @@ export async function updateEvent(actor: Actor, eventId: string, input: unknown)
 }
 
 // ---------------------------------------------------------------- ayarlar (kontenjan, eşik, … — kodda sabit değer yok)
-export type SettingView = { key: SettingKey; group: string; label: string; value: number; isDefault: boolean };
+export type SettingView = {
+  key: SettingKey; group: string; label: string; value: number; isDefault: boolean;
+  options?: ReadonlyArray<readonly [string, string]>;
+};
 
 export async function getSettings(actor: Actor, eventId: string): Promise<SettingView[]> {
   if (!can(actor, "event.manage", { eventId })) throw notFound();
@@ -71,7 +74,8 @@ export async function getSettings(actor: Actor, eventId: string): Promise<Settin
   return (Object.keys(SETTINGS) as SettingKey[]).map((key) => {
     const def = SETTINGS[key];
     const parsed = stored.has(key) ? def.schema.safeParse(stored.get(key)) : null;
-    return { key, group: def.group, label: def.label, value: parsed?.success ? parsed.data : def.default, isDefault: !parsed?.success };
+    const options = "options" in def ? def.options : undefined;
+    return { key, group: def.group, label: def.label, value: parsed?.success ? parsed.data : def.default, isDefault: !parsed?.success, options };
   });
 }
 
