@@ -57,6 +57,13 @@ describe("kabul ve katılım onayı (PDF 05)", () => {
 
     const cnt = (await db().execute(sql`select count(*)::int as n from admission_offers where event_id = ${ev.id} and status in ('pending', 'confirmed')`)).rows[0] as { n: number };
     expect(cnt.n).toBe(1);
+
+    // Servisi atlayan ham SQL INSERT bile DB kapasite tetikleyicisiyle reddedilir
+    const a3 = await apply("ham-sql@example.edu.tr", "202450003");
+    await expect(
+      db().execute(sql`insert into admission_offers (event_id, application_id, user_id, category, status, expires_at, invited_by)
+        values (${ev.id}, ${a3.app.id}, ${a3.u.id}, 'programmer', 'pending', now() + interval '1 day', ${org.userId})`),
+    ).rejects.toThrow();
   });
 
   it("kabul 04: e-posta hatasında kabul kaydı korunur ve outbox ile tekrar gönderilir", async () => {

@@ -7,6 +7,7 @@ import { recordAudit } from "../audit/service";
 import { getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { signQrToken, verifyQrToken } from "./qr";
+import { computeAttendanceRate } from "./rate";
 import * as repo from "./repo";
 import { ATTENDANCE_STATUSES } from "./schema";
 
@@ -101,16 +102,17 @@ export async function getAttendanceReport(actor: Actor, eventId: string) {
 
   const rows = participants.map((p) => {
     const recs = byUser.get(p.userId) ?? [];
-    const attended = recs.filter((r) => r.status === "present" || r.status === "late" || r.status === "excused").length;
-    const rate = totalSessions === 0 ? 100 : Math.round((attended / totalSessions) * 100);
+    const calc = computeAttendanceRate({ totalSessions, statuses: recs.map((r) => r.status) });
+    const rate = calc.rate ?? 100;
     return {
       userId: p.userId,
       fullName: p.fullName,
       email: p.email,
-      attended,
-      totalSessions,
+      attended: calc.attended,
+      excused: calc.excused,
+      totalSessions: calc.effectiveTotal,
       rate,
-      belowThreshold: totalSessions > 0 && rate < minRate,
+      belowThreshold: calc.rate !== null && calc.rate < minRate,
     };
   });
 

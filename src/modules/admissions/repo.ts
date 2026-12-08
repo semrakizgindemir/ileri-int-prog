@@ -106,6 +106,7 @@ export const listUninvitedByStatus = async (eventId: string, status: "accepted" 
     .select({
       applicationId: applications.id,
       category: applications.category,
+      grade: applications.grade,
       rankOrder: selectionDecisions.rankOrder,
       createdAt: applications.createdAt,
     })
@@ -122,4 +123,10 @@ export const listUninvitedByStatus = async (eventId: string, status: "accepted" 
     )
     .orderBy(sql`${selectionDecisions.rankOrder} asc nulls last`, asc(applications.createdAt));
   return rows;
+};
+
+export const findGradesForOffers = async (applicationIds: string[], x: Executor = db()) => {
+  if (applicationIds.length === 0) return new Map<string, number>();
+  const rows = await x.select({ id: applications.id, grade: applications.grade }).from(applications).where(inArray(applications.id, applicationIds));
+  return new Map(rows.map((r) => [r.id, r.grade]));
 };

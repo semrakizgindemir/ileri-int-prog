@@ -129,12 +129,20 @@ describe("aday değerlendirme ve seçim (PDF 04)", () => {
     expect(list[0]!.score.finalScore).toBeGreaterThanOrEqual(80);
     await expect(autoAssignSelection(org1, ev.id)).resolves.toMatchObject({ accepted: 1 });
 
-    // API düzeldiğinde yeniden çekilebilir
-    const okFetch = async (url: string) =>
-      new Response(
-        JSON.stringify(url.includes("/repos") ? [{ stargazers_count: 5, language: "TypeScript", fork: false }] : { public_repos: 6, followers: 3 }),
+    // API düzeldiğinde yeniden çekilebilir (yıldızsız, aktiflik/dil/yaş/README temelli)
+    const okFetch = async (url: string) => {
+      if (url.includes("/readme")) return new Response("ok", { status: 200 });
+      if (url.includes("/repos")) {
+        return new Response(
+          JSON.stringify([{ name: "game-proto", language: "TypeScript", fork: false, archived: false, pushed_at: new Date().toISOString() }]),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ public_repos: 6, created_at: "2024-01-01T00:00:00Z" }),
         { status: 200, headers: { "content-type": "application/json" } },
       );
+    };
     const snapOk = await refreshGithubSnapshot(org1, ev.id, app.id, { fetchFn: okFetch });
     expect(snapOk.status).toBe("ok");
     expect(snapOk.computedScore).toBeGreaterThan(0);
@@ -169,5 +177,19 @@ describe("aday değerlendirme ve seçim (PDF 04)", () => {
     // CSV dışa aktarma formül enjeksiyonunu temizler
     const csv = await exportSelectionCsv(org1, ev.id);
     expect(csv).toContain("\"'=SUM(A1)\"");
+  });
+
+  it("uzatmalı öğrenci varsayılan kuralda elenir; değerlendirici kendi puanını vermeden başkasınınkini göremez", async () => {
+    const { org1, org2, ev, fac, c1, c2 } = await setupEvent();
+    const { app: extApp } = await applyStudent(ev.id, fac, "uzatmali@example.edu.tr", { fullName: "Uzatmalı Aday", studentNo: "202000501", grade: "5" });
+
+    // org1 puanlar; org2 henüz puanlamadığı için evaluations listesi boş döner (bağımsız puanlama gizliliği)
+    await saveEvaluation(org1, ev.id, extApp.id, { scores: { [c1.id]: 95, [c2.id]: 95 }, privateNote: "Gizli" });
+    const org2View = await listApplicationsForReview(org2, ev.id);
+    expect(org2View[0]!.evaluations).toHaveLength(0);
+
+    // Varsayılan selection.extended_rule = 'exclude' olduğundan grade=5 otomatik elenir
+    const res = await autoAssignSelection(org1, ev.id);
+    expect(res).toEqual({ accepted: 0, waitlisted: 0, rejected: 1 });
   });
 });

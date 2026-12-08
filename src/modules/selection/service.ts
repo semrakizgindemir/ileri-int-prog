@@ -1,12 +1,14 @@
 import "server-only";
+import { toCsv } from "@/lib/csv";
 import { db, isUniqueViolation } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
+import { placeFairCandidates, toClassBucket, type FairCandidate } from "./algorithm";
 import { fetchGithubProfile, type FetchLike } from "./github";
 import * as repo from "./repo";
-import { computeFinalScore, computeWeightedEvaluation, csvCell, type ScoreBreakdown } from "./scoring";
+import { computeFinalScore, computeWeightedEvaluation, type ScoreBreakdown } from "./scoring";
 import { criterionSchema, evaluationSchema, manualDecisionSchema, studentStatusSchema } from "./validation";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
@@ -111,8 +113,8 @@ export async function refreshGithubSnapshot(
     username: app.app.githubUsername,
     status: res.status,
     publicRepos: res.status === "ok" ? res.publicRepos : null,
-    followers: res.status === "ok" ? res.followers : null,
-    totalStars: res.status === "ok" ? res.totalStars : null,
+    followers: res.status === "ok" ? res.activeRepos : null,
+    totalStars: res.status === "ok" ? Math.round(res.readmeRatio * 100) : null,
     topLanguages: res.status === "ok" ? res.topLanguages : null,
     computedScore: res.status === "ok" ? res.computedScore : null,
     errorMessage: res.status === "ok" ? null : res.errorMessage,
@@ -172,15 +174,41 @@ export type ApplicationReviewSummary = {
 };
 
 async function loadScoringSettings(eventId: string) {
-  const [minScore, grade23Bonus, prevRejectedBonus, githubWeight, quotaProgrammer, quotaDesigner] = await Promise.all([
+  const [
+    minScore,
+    grade23Bonus,
+    prevRejectedBonus,
+    githubWeight,
+    quotaProgrammer,
+    quotaDesigner,
+    classBalanceAlpha,
+    waitlistPercent,
+    extendedRule,
+    extendedPenalty,
+  ] = await Promise.all([
     getSetting(eventId, "selection.min_score"),
     getSetting(eventId, "selection.priority_grade_2_3_bonus"),
     getSetting(eventId, "selection.priority_prev_rejected_bonus"),
     getSetting(eventId, "selection.github_weight"),
     getSetting(eventId, "quota.programmer"),
     getSetting(eventId, "quota.designer"),
+    getSetting(eventId, "selection.class_balance_alpha"),
+    getSetting(eventId, "selection.waitlist_percent"),
+    getSetting(eventId, "selection.extended_rule"),
+    getSetting(eventId, "selection.extended_penalty"),
   ]);
-  return { minScore, grade23Bonus, prevRejectedBonus, githubWeight, quotaProgrammer, quotaDesigner };
+  return {
+    minScore,
+    grade23Bonus,
+    prevRejectedBonus,
+    githubWeight,
+    quotaProgrammer,
+    quotaDesigner,
+    classBalanceAlpha: classBalanceAlpha / 100,
+    waitlistPercent,
+    extendedRule,
+    extendedPenalty,
+  };
 }
 
 export async function listApplicationsForReview(actor: Actor, eventId: string, filters: ReviewFilters = {}): Promise<ApplicationReviewSummary[]> {
@@ -219,6 +247,8 @@ export async function listApplicationsForReview(actor: Actor, eventId: string, f
       grade23Bonus: cfg.grade23Bonus,
       hasPreviousRejection,
       prevRejectedBonus: cfg.prevRejectedBonus,
+      extendedRule: cfg.extendedRule,
+      extendedPenalty: cfg.extendedPenalty,
     });
     return {
       id: app.id,
@@ -245,13 +275,16 @@ export async function listApplicationsForReview(actor: Actor, eventId: string, f
       hasPreviousRejection,
       evaluationCount: appEvals.length,
       myEvaluation: mine ? { scores: mine.eval.scores, totalScore: Number(mine.eval.totalScore), privateNote: mine.eval.privateNote } : null,
-      evaluations: appEvals.map((e) => ({
-        evaluatorUserId: e.eval.evaluatorUserId,
-        evaluatorName: e.evaluatorName,
-        totalScore: Number(e.eval.totalScore),
-        privateNote: e.eval.privateNote,
-        updatedAt: e.eval.updatedAt,
-      })),
+      // Bağımsız puanlama gizliliği (02-dilim-3.3 §3): değerlendirici kendi puanını vermeden diğerlerininkini göremez
+      evaluations: mine
+        ? appEvals.map((e) => ({
+            evaluatorUserId: e.eval.evaluatorUserId,
+            evaluatorName: e.evaluatorName,
+            totalScore: Number(e.eval.totalScore),
+            privateNote: e.eval.privateNote,
+            updatedAt: e.eval.updatedAt,
+          }))
+        : [],
       github: snap
         ? {
             status: snap.status,
@@ -301,7 +334,7 @@ function compareCandidates(a: ApplicationReviewSummary, b: ApplicationReviewSumm
   return a.createdAt.getTime() - b.createdAt.getTime();
 }
 
-// ---------------------------------------------------------------- otomatik sıralama ve asil/yedek ataması
+// ---------------------------------------------------------------- otomatik sınıf-adil sıralama ve asil/yedek ataması
 export async function autoAssignSelection(actor: Actor, eventId: string) {
   assertReviewer(actor, eventId);
   const [items, cfg] = await Promise.all([listApplicationsForReview(actor, eventId), loadScoringSettings(eventId)]);
@@ -312,24 +345,36 @@ export async function autoAssignSelection(actor: Actor, eventId: string) {
   for (const cat of ["programmer", "designer"] as const) {
     const catItems = items.filter((i) => i.category === cat && i.status !== "withdrawn");
     const manualAccepted = catItems.filter((i) => i.decision?.isManual && i.decision.decision === "accepted").length;
-    let remainingQuota = Math.max(0, quotas[cat] - manualAccepted);
-    let acceptRank = manualAccepted;
-    let waitlistRank = 0;
+    const remainingQuota = Math.max(0, quotas[cat] - manualAccepted);
+    const waitlistSize = Math.ceil((quotas[cat] * cfg.waitlistPercent) / 100);
 
+    const eligible: FairCandidate[] = [];
     for (const item of catItems) {
       if (item.decision?.isManual) continue; // gerekçeli manuel karar korunur
-      const eligible = item.studentStatus !== "rejected" && item.score.finalScore >= cfg.minScore;
-      if (eligible && remainingQuota > 0) {
-        remainingQuota--;
-        acceptRank++;
-        updates.push({ appId: item.id, decision: "accepted", rankOrder: acceptRank });
-      } else if (eligible) {
-        waitlistRank++;
-        updates.push({ appId: item.id, decision: "waitlisted", rankOrder: waitlistRank });
+      const excludedByExtended = cfg.extendedRule === "exclude" && item.grade >= 5;
+      const isEligible = !excludedByExtended && item.studentStatus !== "rejected" && item.score.finalScore >= cfg.minScore;
+      if (isEligible) {
+        eligible.push({
+          id: item.id,
+          bucket: toClassBucket(item.grade),
+          total: item.score.finalScore,
+          gpa: Number(item.gpa),
+          createdAtMs: item.createdAt.getTime(),
+        });
       } else {
         updates.push({ appId: item.id, decision: "rejected", rankOrder: null });
       }
     }
+
+    const placed = placeFairCandidates(eligible, {
+      quota: remainingQuota,
+      waitlistSize,
+      alpha: cfg.classBalanceAlpha,
+    });
+
+    for (const a of placed.asil) updates.push({ appId: a.id, decision: "accepted", rankOrder: manualAccepted + a.rank });
+    for (const w of placed.yedek) updates.push({ appId: w.id, decision: "waitlisted", rankOrder: w.waitlistRank });
+    for (const r of placed.secilmedi) updates.push({ appId: r.id, decision: "rejected", rankOrder: null });
   }
 
   await db().transaction(async (tx) => {
@@ -378,28 +423,32 @@ export async function setManualDecision(actor: Actor, eventId: string, applicati
   });
 }
 
-// ---------------------------------------------------------------- dışa aktarma (CSV)
+// ---------------------------------------------------------------- dışa aktarma (CSV — TR Excel ; + formül enjeksiyonu koruması)
 export async function exportSelectionCsv(actor: Actor, eventId: string) {
   assertReviewer(actor, eventId);
   const items = await listApplicationsForReview(actor, eventId);
-  const header = [
-    "Ad Soyad", "E-posta", "Öğrenci No", "Fakülte", "Bölüm", "Sınıf", "GNO", "Kategori",
-    "Öğrenci Durumu", "Önceki Ret", "Değerlendirici Ort.", "GitHub Puanı", "Sınıf Bonusu", "Önceki Ret Bonusu",
-    "Toplam Puan", "Karar", "Sıra", "Manuel mi", "Gerekçe",
-  ];
-  const lines = [
-    header.map(csvCell).join(","),
-    ...items.map((i) =>
-      [
-        i.fullName, i.email, i.studentNo, i.facultyName, i.departmentName, i.grade, i.gpa, i.category,
-        i.studentStatus, i.hasPreviousRejection ? "Evet" : "Hayır", i.score.evaluatorAvg ?? "", i.score.githubScore ?? "",
-        i.score.gradeBonus, i.score.prevRejectedBonus, i.score.finalScore, i.decision?.decision ?? i.status,
-        i.decision?.rankOrder ?? "", i.decision?.isManual ? "Evet" : "Hayır", i.decision?.reason ?? "",
-      ]
-        .map(csvCell)
-        .join(","),
-    ),
-  ];
+  const csv = toCsv(items, [
+    { header: "Ad Soyad", value: (i) => i.fullName },
+    { header: "E-posta", value: (i) => i.email },
+    { header: "Öğrenci No", value: (i) => i.studentNo },
+    { header: "Fakülte", value: (i) => i.facultyName },
+    { header: "Bölüm", value: (i) => i.departmentName },
+    { header: "Sınıf", value: (i) => i.grade },
+    { header: "GNO", value: (i) => i.gpa },
+    { header: "Kategori", value: (i) => i.category },
+    { header: "Öğrenci Durumu", value: (i) => i.studentStatus },
+    { header: "Önceki Ret", value: (i) => (i.hasPreviousRejection ? "Evet" : "Hayır") },
+    { header: "Değerlendirici Ort.", value: (i) => i.score.evaluatorAvg ?? "" },
+    { header: "GitHub Puanı", value: (i) => i.score.githubScore ?? "" },
+    { header: "Sınıf Bonusu", value: (i) => i.score.gradeBonus },
+    { header: "Önceki Ret Bonusu", value: (i) => i.score.prevRejectedBonus },
+    { header: "Uzatmalı Kesinti", value: (i) => i.score.extendedPenalty },
+    { header: "Toplam Puan", value: (i) => i.score.finalScore },
+    { header: "Karar", value: (i) => i.decision?.decision ?? i.status },
+    { header: "Sıra", value: (i) => i.decision?.rankOrder ?? "" },
+    { header: "Manuel mi", value: (i) => (i.decision?.isManual ? "Evet" : "Hayır") },
+    { header: "Gerekçe", value: (i) => i.decision?.reason ?? "" },
+  ]);
   await recordAudit({ actorUserId: actor.userId, action: "selection.export", resourceType: "event", resourceId: eventId, eventId, metadata: { count: items.length } });
-  return `\uFEFF${lines.join("\r\n")}`;
+  return csv;
 }

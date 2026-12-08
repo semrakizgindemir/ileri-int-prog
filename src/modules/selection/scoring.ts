@@ -22,19 +22,23 @@ export function computeWeightedEvaluation(
   return { ok: true, total, normalized };
 }
 
+export { csvCell } from "@/lib/csv";
+
 export type ScoreBreakdown = {
   evaluatorAvg: number | null;
   githubScore: number | null;
   gradeBonus: number;
   prevRejectedBonus: number;
+  extendedPenalty: number;
   finalScore: number;
 };
 
 /**
  * Adayın toplam sıralama puanını hesaplar:
  * - Organizatör bağımsız puanlarının ortalaması
- * - Ayarlanan GitHub ağırlığı > 0 ve GitHub puanı mevcutsa ağırlıklı karışım
+ * - Ayarlanan GitHub ağırlığı > 0 ve GitHub puanı mevcutsa ağırlıklı karışım (eksikse cezalandırmaz)
  * - 2.–3. sınıf bonusu + önceki etkinlikte ret almış aday bonusu (PDF 04, kabul 03)
+ * - Uzatmalı öğrenci (grade >= 5) kuralı penalty ise kesinti uygulanır
  */
 export function computeFinalScore(input: {
   evaluatorTotals: readonly number[];
@@ -44,6 +48,8 @@ export function computeFinalScore(input: {
   grade23Bonus: number;
   hasPreviousRejection: boolean;
   prevRejectedBonus: number;
+  extendedRule?: "exclude" | "penalty" | "flag";
+  extendedPenalty?: number;
 }): ScoreBreakdown {
   const evaluatorAvg =
     input.evaluatorTotals.length > 0
@@ -58,14 +64,8 @@ export function computeFinalScore(input: {
 
   const gradeBonus = input.grade === 2 || input.grade === 3 ? input.grade23Bonus : 0;
   const prevRejectedBonus = input.hasPreviousRejection ? input.prevRejectedBonus : 0;
-  const finalScore = Math.round(Math.min(100, Math.max(0, base + gradeBonus + prevRejectedBonus)) * 100) / 100;
+  const extendedPenalty = input.grade >= 5 && input.extendedRule === "penalty" ? (input.extendedPenalty ?? 0) : 0;
+  const finalScore = Math.round(Math.min(100, Math.max(0, base + gradeBonus + prevRejectedBonus - extendedPenalty)) * 100) / 100;
 
-  return { evaluatorAvg, githubScore: input.githubScore, gradeBonus, prevRejectedBonus, finalScore };
-}
-
-/** CSV formül enjeksiyonuna karşı koruma (=, +, -, @, tab, cr ile başlayan değerleri nötralize eder). */
-export function csvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? "" : String(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
+  return { evaluatorAvg, githubScore: input.githubScore, gradeBonus, prevRejectedBonus, extendedPenalty, finalScore };
 }

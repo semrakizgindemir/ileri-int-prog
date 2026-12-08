@@ -9,6 +9,7 @@ import { recordAudit } from "../audit/service";
 import { getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { enqueueEmail } from "../notifications/service";
+import { toClassBucket } from "../selection/algorithm";
 import * as repo from "./repo";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
@@ -136,11 +137,15 @@ export async function respondToOffer(actor: Actor, eventId: string, decision: "c
   });
 }
 
-/** Süresi dolan davetleri kapatır ve her kategorideki boş kontenjan kadar sıradaki yedek adayı davet eder. */
+/** Süresi dolan davetleri kapatır ve her kategorideki boş kontenjan kadar sıradaki yedek adayı davet eder (aynı sınıf öncelikli veya puan sırası). */
 export async function expireAndPromoteWaitlist(actor: Actor, eventId: string, clock: Clock = systemClock) {
   assertManager(actor, eventId);
   const now = clock.now();
   const expiredRows = await repo.expirePendingForEvent(eventId, now);
+  const [promoMode, gradeMap] = await Promise.all([
+    getSetting(eventId, "admissions.promotion_mode"),
+    repo.findGradesForOffers(expiredRows.map((o) => o.applicationId)),
+  ]);
   let promoted = 0;
 
   for (const cat of ["programmer", "designer"] as const) {
@@ -148,10 +153,22 @@ export async function expireAndPromoteWaitlist(actor: Actor, eventId: string, cl
     const occupied = await repo.countOccupied(eventId, cat);
     const slots = Math.max(0, quota - occupied);
     if (slots === 0) continue;
-    const waitlisted = await repo.listUninvitedByStatus(eventId, "waitlisted", cat);
-    for (const w of waitlisted.slice(0, slots)) {
+    const waitlisted = [...(await repo.listUninvitedByStatus(eventId, "waitlisted", cat))];
+    const freedBuckets = expiredRows
+      .filter((o) => o.category === cat)
+      .map((o) => toClassBucket(gradeMap.get(o.applicationId) ?? 1));
+
+    for (let i = 0; i < slots && waitlisted.length > 0; i++) {
+      let pickIdx = 0;
+      const preferredBucket = promoMode === "same_class_first" ? freedBuckets[i] : undefined;
+      if (preferredBucket !== undefined) {
+        const sameIdx = waitlisted.findIndex((w) => toClassBucket(w.grade) === preferredBucket);
+        if (sameIdx >= 0) pickIdx = sameIdx;
+      }
+      const [chosen] = waitlisted.splice(pickIdx, 1);
+      if (!chosen) break;
       try {
-        await issueOffer(actor, eventId, w.applicationId, clock);
+        await issueOffer(actor, eventId, chosen.applicationId, clock);
         promoted++;
       } catch {
         break;

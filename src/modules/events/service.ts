@@ -5,7 +5,7 @@ import { recordAudit } from "../audit/service";
 import { can, type Actor } from "../identity/authorization";
 import { countMembers } from "../identity/service";
 import * as repo from "./repo";
-import { isSettingKey, SETTINGS, type SettingKey } from "./settings-catalog";
+import { isSettingKey, SETTINGS, type SettingKey, type SettingValue } from "./settings-catalog";
 import { createEventSchema, eventInfoSchema, themeSchema } from "./validation";
 
 export const getEventBySlug = (slug: string) => repo.findBySlug(slug);
@@ -64,7 +64,7 @@ export async function updateEvent(actor: Actor, eventId: string, input: unknown)
 
 // ---------------------------------------------------------------- ayarlar (kontenjan, eşik, … — kodda sabit değer yok)
 export type SettingView = {
-  key: SettingKey; group: string; label: string; value: number; isDefault: boolean;
+  key: SettingKey; group: string; label: string; value: number | string; isDefault: boolean;
   options?: ReadonlyArray<readonly [string, string]>;
 };
 
@@ -80,15 +80,15 @@ export async function getSettings(actor: Actor, eventId: string): Promise<Settin
 }
 
 /** Diğer modüllerin (başvuru, seçim, yoklama…) okuma noktası. Kayıt yoksa/bozuksa katalog varsayılanı. */
-export async function getSetting<K extends SettingKey>(eventId: string, key: K): Promise<number> {
+export async function getSetting<K extends SettingKey>(eventId: string, key: K): Promise<SettingValue<K>> {
   const row = await repo.getSetting(eventId, key);
   const parsed = row ? SETTINGS[key].schema.safeParse(row.value) : null;
-  return parsed?.success ? parsed.data : SETTINGS[key].default;
+  return (parsed?.success ? parsed.data : SETTINGS[key].default) as SettingValue<K>;
 }
 
 export async function updateSettings(actor: Actor, eventId: string, values: Record<string, unknown>) {
   if (!can(actor, "event.manage", { eventId })) throw notFound();
-  const clean: Array<[SettingKey, number]> = [];
+  const clean: Array<[SettingKey, number | string]> = [];
   for (const [key, raw] of Object.entries(values)) {
     if (!isSettingKey(key)) throw validationError("Bilinmeyen ayar.");
     const p = SETTINGS[key].schema.safeParse(raw);

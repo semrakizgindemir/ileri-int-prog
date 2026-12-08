@@ -1,7 +1,10 @@
 import "server-only";
+import { eq } from "drizzle-orm";
 import { db, isForeignKeyViolation, isUniqueViolation, uniqueConstraint } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, validationError } from "@/lib/errors";
+import { APPLICATION_TRANSITIONS } from "@/lib/state-machine";
+import { applications } from "./schema";
 import { recordAudit } from "../audit/service";
 import { getApplicationWindow, getEventsByIds, getSetting } from "../events/service";
 import { assertOwnedFile, deleteFile, listActiveFilesOlderThan, purgeSystemFile, storeUpload } from "../files/service";
@@ -160,6 +163,22 @@ export async function updateApplication(actor: Actor, eventId: string, input: un
     throw e;
   }
   if (fileChanged) await deleteFile(actor, mine.transcriptFileId).catch(() => undefined); // eski transkript depodan silinir
+}
+
+/** Başvuruyu geri çekme (PDF 03, 01-dilim-3.2b §E). Durum makinesiyle korunur. */
+export async function withdrawApplication(actor: Actor, eventId: string, clock: Clock = systemClock) {
+  return db().transaction(async (tx) => {
+    const mine = await repo.findMine(eventId, actor.userId, tx);
+    if (!mine) throw notFound("Başvuru bulunamadı.");
+    APPLICATION_TRANSITIONS.assertTransition(
+      mine.status as keyof typeof APPLICATION_TRANSITIONS.table,
+      "withdrawn",
+      "Bu başvuru artık geri çekilemez.",
+    );
+    const [row] = await tx.update(applications).set({ status: "withdrawn", updatedAt: clock.now() }).where(eq(applications.id, mine.id)).returning();
+    await recordAudit({ actorUserId: actor.userId, action: "application.withdraw", resourceType: "application", resourceId: mine.id, eventId }, tx);
+    return row!;
+  });
 }
 
 // ---------------------------------------------------------------- fakülte / bölüm kataloğu (sistem yöneticisi)

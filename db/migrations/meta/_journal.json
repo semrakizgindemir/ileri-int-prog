@@ -71,6 +71,13 @@
       "when": 1796727235627,
       "tag": "0009_faz4_camp",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796742886288,
+      "tag": "0010_plan_guards",
+      "breakpoints": true
     }
   ]
 }

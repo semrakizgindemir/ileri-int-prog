@@ -123,12 +123,14 @@ describe("eğitmen ücretleri ve hakediş (PDF 07)", () => {
 
     await approvePayrollEntry(org, ev.id, entry.id);
 
-    // Kabul 16: Onaylı hakediş doğrudan değiştirilemez
+    // Kabul 16: Onaylı hakediş doğrudan değiştirilemez (hem servis hem ham SQL tetikleyici)
     expect((await code(upsertPayrollEntry(org, ev.id, { sessionId: session.id, userId: inst1.userId, role: "instructor", actualMinutes: 180 })))?.code).toBe("conflict");
+    await expect(db().execute(sql`update payroll_entries set gross_amount = 9999 where id = ${entry.id}`)).rejects.toThrow();
 
-    // Kabul 17: Düzeltme ayrı kayıt ve audit_log ile denetlenir
+    // Kabul 17: Düzeltme ayrı kayıt ve audit_log ile denetlenir; düzeltme satırı silinemez/değiştirilemez
     const adj = await addPayrollAdjustment(org, ev.id, entry.id, { deltaMinutes: 30, reason: "Soru-cevap oturumu 30 dk uzadı" });
     expect(Number(adj.deltaAmount)).toBe(300);
+    await expect(db().execute(sql`delete from payroll_adjustments where id = ${adj.id}`)).rejects.toThrow();
 
     const after = await getPayrollEntry(org, ev.id, entry.id);
     expect(Number(after.entry.grossAmount)).toBe(1200); // asıl kayıt değişmedi

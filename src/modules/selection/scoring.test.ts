@@ -28,7 +28,7 @@ describe("selection scoring", () => {
       hasPreviousRejection: true,
       prevRejectedBonus: 10,
     });
-    expect(res).toEqual({ evaluatorAvg: 70, githubScore: 90, gradeBonus: 5, prevRejectedBonus: 10, finalScore: 89 });
+    expect(res).toEqual({ evaluatorAvg: 70, githubScore: 90, gradeBonus: 5, prevRejectedBonus: 10, extendedPenalty: 0, finalScore: 89 });
   });
 
   it("CSV hücrelerinde formül enjeksiyonunu engeller", () => {

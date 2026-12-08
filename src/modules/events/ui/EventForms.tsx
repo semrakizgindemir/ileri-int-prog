@@ -53,7 +53,7 @@ export function EventInfoForm({ v }: { v: EventInfoValues }) {
 }
 
 export type SettingField = {
-  key: string; group: string; label: string; value: number; isDefault: boolean;
+  key: string; group: string; label: string; value: number | string; isDefault: boolean;
   options?: ReadonlyArray<readonly [string, string]>;
 };
 
