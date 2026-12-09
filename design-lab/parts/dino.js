@@ -1,8 +1,8 @@
 /* Piksel dinozor (önden görünüm) — iki sayfada ortak. Kare kare çizim: drawDino(ctx, opts) */
 const PALS = {
-  magma:  { name: "Magma",  bg: "#2a0a0c", surface: "#3a1114", surface2: "#4a171a", fg: "#f3e9dc", muted: "#cdb7a8", red: "#8f1d1d", ember: "#ff6b2c", line: "#6b2327", sky: ["#12030a", "#4a0f14", "#a3301a"], sun: "#ff6b2c", sun2: "#ffb36b", fog: "#4a1417", ground: "#1c0608", grid: "#c0392b" },
-  desert: { name: "Kızıl çöl", bg: "#3a1410", surface: "#4a1c16", surface2: "#5a2820", fg: "#f4e2c6", muted: "#d2b896", red: "#b23a2a", ember: "#ffb454", line: "#7a3a2c", sky: ["#200a08", "#6a2418", "#d4803c"], sun: "#ffb454", sun2: "#ffe0a0", fog: "#6a2a1c", ground: "#2a0e0a", grid: "#e07a3a" },
-  poster: { name: "Poster-gece-kızıl", bg: "#0b1829", surface: "#12263f", surface2: "#1a3354", fg: "#eaf2ff", muted: "#9fb3d1", red: "#c93a36", ember: "#ff7a59", line: "#355a8a", sky: ["#050b15", "#17355b", "#a8403f"], sun: "#ff7a59", sun2: "#ffc0a0", fog: "#1f3d63", ground: "#07111f", grid: "#5fd0b0" },
+  sis:      { name: "Sis", bg: "#0d1a1a", surface: "#142524", surface2: "#1c3230", fg: "#eef2e6", muted: "#b4c4bc", red: "#2b5c54", ember: "#f2b84b", line: "#6a9a8e", sky: ["#0b1a1c", "#27504a", "#9dbbb0"], sun: "#f4e3b0", sun2: "#fff6d6", fog: "#a9c2b8", ground: "#0f2220", grid: "#7fb0a0", tree: "#5aa377", leaf: ["#e8b04a", "#c9792b", "#8c4a22"], turb: "#d3dfd8", rain: 0.0, mist: 0.9, leaves: 0.45, trees: "pine" },
+  yagmur:   { name: "Yağmur", bg: "#0b1220", surface: "#111d33", surface2: "#18284a", fg: "#e9f0fa", muted: "#a8b8d0", red: "#27508a", ember: "#ffc857", line: "#6f93c4", sky: ["#060b16", "#1a2f52", "#6a88b4"], sun: "#cfe0f5", sun2: "#ffffff", fog: "#7f9cc0", ground: "#0a1424", grid: "#6f93c4", tree: "#4f9aa3", leaf: ["#ffc857", "#d98a3a", "#8f5a2a"], turb: "#c3d1e6", rain: 1.0, mist: 0.55, leaves: 0.25, trees: "pine" },
+  sonbahar: { name: "Sonbahar", bg: "#1c1410", surface: "#2a1e16", surface2: "#3a291d", fg: "#f3e8d6", muted: "#cdbba0", red: "#7a4320", ember: "#e8892d", line: "#a98660", sky: ["#1a1210", "#5a4636", "#d9b58a"], sun: "#f0c98a", sun2: "#fbe9c4", fog: "#b49a80", ground: "#1a120e", grid: "#c9915a", tree: "#d0762a", leaf: ["#e8892d", "#c24e1c", "#8a3a16"], turb: "#e2d6c4", rain: 0.15, mist: 0.45, leaves: 1.0, trees: "round" },
 };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -76,7 +76,7 @@ function drawDino(ctx, o) {
 
 /* Küçük maskot: <canvas data-mascot="idle|run|roar|jump"> */
 function mountMascot(cv, state = "idle", u = 3) {
-  const ctx = cv.getContext("2d"), pal = () => PALS[cv.dataset.pal || document.documentElement.dataset.pal || "magma"];
+  const ctx = cv.getContext("2d"), pal = () => PALS[cv.dataset.pal || document.documentElement.dataset.pal || "sis"];
   let t0 = performance.now(), raf = 0;
   const frame = (now) => {
     const view = document.documentElement.dataset.dino || "side", w = (view === "side" ? SIDE_W : SPR_W) * u + 4, h = (view === "side" ? SIDE_TOTAL : TOTAL_ROWS) * u + 8;

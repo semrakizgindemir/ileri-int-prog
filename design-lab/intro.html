@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr" data-pal="magma" data-dino="side">
+<html lang="tr" data-pal="sis" data-dino="side">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Açılış sahnesi — Tasarım v2 prototipi</title>
@@ -80,6 +80,7 @@ header.nav { position: sticky; top: 0; z-index: 20; display: flex; justify-conte
 .hero h1 span { display: block; }
 .hero h1 span:nth-child(2) { margin-left: clamp(0rem, 5vw, 4.5rem); color: var(--ember); }
 .hero h1 span:nth-child(3) { margin-left: clamp(0rem, 10vw, 9rem); }
+.hero .label, .hero .cd { text-shadow: 0 1px 8px rgba(0,0,0,.85); }
 .hero p.lead { font-size: 1.15rem; max-width: 42ch; margin: 0; color: var(--fg); text-shadow: 0 1px 10px rgba(0,0,0,.7); }
 .cd { font-family: var(--font-mono); font-size: .85rem; letter-spacing: .06em; margin: 1rem 0 1.25rem; color: var(--fg); opacity: .85; }
 .cd b { color: var(--fg); font-size: 1.25rem; }
@@ -194,18 +195,18 @@ footer { border-top: 3px solid var(--line); padding: 2rem 1.5rem 6rem; text-alig
 <button id="skip" hidden>ATLA ▸ (Esc)</button>
 <div id="chip" hidden>Hareket azaltma açık: animasyon atlandı</div>
 <div id="ui">
-  <div class="g"><b>PALET</b><button data-pal="magma" aria-pressed="true">Magma</button><button data-pal="desert" aria-pressed="false">Kızıl çöl</button><button data-pal="poster" aria-pressed="false">Poster-gece</button></div>
+  <div class="g"><b>PALET</b><button data-pal="sis" aria-pressed="true">Sis</button><button data-pal="yagmur" aria-pressed="false">Yağmur</button><button data-pal="sonbahar" aria-pressed="false">Sonbahar</button></div>
   <div class="g"><b>DİNO</b><button data-dino="side" aria-pressed="true">Yandan (poster)</button><button data-dino="front" aria-pressed="false">Önden</button></div>
-  <div class="g"><b>YIKIM</b><button data-wall="glass" aria-pressed="true">Cam ekran</button><button data-wall="blocks" aria-pressed="false">Piksel blok</button><button id="snd" aria-pressed="false">Ses: kapalı</button><button id="replay">▶ Yeniden oynat</button></div>
+  <div class="g"><b>YIKIM</b><button data-wall="mist" aria-pressed="true">Sis dağılır</button><button data-wall="glass" aria-pressed="false">Cam ekran</button><button data-wall="blocks" aria-pressed="false">Piksel blok</button><button id="snd" aria-pressed="false">Ses: kapalı</button><button id="replay">▶ Yeniden oynat</button></div>
   <div class="g"><b>t</b><input id="seek" type="range" min="0" max="6.4" step="0.01" value="0" aria-label="Sahne zamanı"><span id="tv">0.00</span></div>
 </div>
 
 <script>
 /* Piksel dinozor (önden görünüm) — iki sayfada ortak. Kare kare çizim: drawDino(ctx, opts) */
 const PALS = {
-  magma:  { name: "Magma",  bg: "#2a0a0c", surface: "#3a1114", surface2: "#4a171a", fg: "#f3e9dc", muted: "#cdb7a8", red: "#8f1d1d", ember: "#ff6b2c", line: "#6b2327", sky: ["#12030a", "#4a0f14", "#a3301a"], sun: "#ff6b2c", sun2: "#ffb36b", fog: "#4a1417", ground: "#1c0608", grid: "#c0392b" },
-  desert: { name: "Kızıl çöl", bg: "#3a1410", surface: "#4a1c16", surface2: "#5a2820", fg: "#f4e2c6", muted: "#d2b896", red: "#b23a2a", ember: "#ffb454", line: "#7a3a2c", sky: ["#200a08", "#6a2418", "#d4803c"], sun: "#ffb454", sun2: "#ffe0a0", fog: "#6a2a1c", ground: "#2a0e0a", grid: "#e07a3a" },
-  poster: { name: "Poster-gece-kızıl", bg: "#0b1829", surface: "#12263f", surface2: "#1a3354", fg: "#eaf2ff", muted: "#9fb3d1", red: "#c93a36", ember: "#ff7a59", line: "#355a8a", sky: ["#050b15", "#17355b", "#a8403f"], sun: "#ff7a59", sun2: "#ffc0a0", fog: "#1f3d63", ground: "#07111f", grid: "#5fd0b0" },
+  sis:      { name: "Sis", bg: "#0d1a1a", surface: "#142524", surface2: "#1c3230", fg: "#eef2e6", muted: "#b4c4bc", red: "#2b5c54", ember: "#f2b84b", line: "#6a9a8e", sky: ["#0b1a1c", "#27504a", "#9dbbb0"], sun: "#f4e3b0", sun2: "#fff6d6", fog: "#a9c2b8", ground: "#0f2220", grid: "#7fb0a0", tree: "#5aa377", leaf: ["#e8b04a", "#c9792b", "#8c4a22"], turb: "#d3dfd8", rain: 0.0, mist: 0.9, leaves: 0.45, trees: "pine" },
+  yagmur:   { name: "Yağmur", bg: "#0b1220", surface: "#111d33", surface2: "#18284a", fg: "#e9f0fa", muted: "#a8b8d0", red: "#27508a", ember: "#ffc857", line: "#6f93c4", sky: ["#060b16", "#1a2f52", "#6a88b4"], sun: "#cfe0f5", sun2: "#ffffff", fog: "#7f9cc0", ground: "#0a1424", grid: "#6f93c4", tree: "#4f9aa3", leaf: ["#ffc857", "#d98a3a", "#8f5a2a"], turb: "#c3d1e6", rain: 1.0, mist: 0.55, leaves: 0.25, trees: "pine" },
+  sonbahar: { name: "Sonbahar", bg: "#1c1410", surface: "#2a1e16", surface2: "#3a291d", fg: "#f3e8d6", muted: "#cdbba0", red: "#7a4320", ember: "#e8892d", line: "#a98660", sky: ["#1a1210", "#5a4636", "#d9b58a"], sun: "#f0c98a", sun2: "#fbe9c4", fog: "#b49a80", ground: "#1a120e", grid: "#c9915a", tree: "#d0762a", leaf: ["#e8892d", "#c24e1c", "#8a3a16"], turb: "#e2d6c4", rain: 0.15, mist: 0.45, leaves: 1.0, trees: "round" },
 };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -279,7 +280,7 @@ function drawDino(ctx, o) {
 
 /* Küçük maskot: <canvas data-mascot="idle|run|roar|jump"> */
 function mountMascot(cv, state = "idle", u = 3) {
-  const ctx = cv.getContext("2d"), pal = () => PALS[cv.dataset.pal || document.documentElement.dataset.pal || "magma"];
+  const ctx = cv.getContext("2d"), pal = () => PALS[cv.dataset.pal || document.documentElement.dataset.pal || "sis"];
   let t0 = performance.now(), raf = 0;
   const frame = (now) => {
     const view = document.documentElement.dataset.dino || "side", w = (view === "side" ? SIDE_W : SPR_W) * u + 4, h = (view === "side" ? SIDE_TOTAL : TOTAL_ROWS) * u + 8;
@@ -296,10 +297,10 @@ function mountMascot(cv, state = "idle", u = 3) {
 
 const Q = new URLSearchParams(location.search);
 const T_ROAR = 3.0, T_CRACK = 3.3, T_BREAK = 3.8, HAND = 1.6, T_END = T_BREAK + 2.6, STEP_HZ = 2.3;
-const S = { pal: Q.get("pal") || "magma", wall: Q.get("wall") || "glass", dino: Q.get("dino") || "side", t: 0, playing: false };
+const S = { pal: Q.get("pal") || "sis", wall: Q.get("wall") || "mist", dino: Q.get("dino") || "side", t: 0, playing: false };
 const fx = document.getElementById("fx"), ctx = fx.getContext("2d"), site = document.getElementById("site");
 const seekEl = document.getElementById("seek"), tv = document.getElementById("tv"), skipBtn = document.getElementById("skip");
-let W = 0, H = 0, dpr = 1, snap = null, snapKey = "", model = null, modelKey = "", raf = 0, last = 0;
+let mistModel = null, mistKey = ""; let W = 0, H = 0, dpr = 1, snap = null, snapKey = "", model = null, modelKey = "", raf = 0, last = 0;
 if (Q.get("ui") === "0") document.getElementById("ui").style.display = "none";
 
 function applyPal() {
@@ -335,7 +336,7 @@ function scene(c, t, cracks) {
   // gökyüzü
   let g = c.createLinearGradient(0, 0, 0, h0); g.addColorStop(0, pal.sky[0]); g.addColorStop(0.55, pal.sky[1]); g.addColorStop(1, pal.sky[2]);
   c.fillStyle = g; c.fillRect(-80, -80, W + 160, h0 + 80);
-  const r = rng(11); for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * h0 * 0.7, tw = 0.5 + 0.5 * Math.sin(t * (1 + r() * 3) + i); c.fillStyle = `rgba(255,235,220,${0.15 + 0.35 * tw})`; c.fillRect(x, y, 3, 3); }
+  const r = rng(11); for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * h0 * 0.7, tw = 0.5 + 0.5 * Math.sin(t * (1 + r() * 3) + i); c.fillStyle = `rgba(255,235,220,${(0.15 + 0.35 * tw) * (1 - pal.mist * 0.7)})`; c.fillRect(x, y, 3, 3); }
   // piksel güneş (çizgili)
   const b = Math.max(6, Math.round(H / 72)), R = H * 0.17, scx = W / 2, scy = h0 - H * 0.12;
   for (let y = -R; y <= R; y += b) for (let x = -R; x <= R; x += b) {
@@ -343,16 +344,18 @@ function scene(c, t, cracks) {
     if (y > 0 && row % 4 < Math.floor((y / R) * 3.2)) continue;
     c.fillStyle = mix(pal.sun2, pal.sun, clamp((y + R) / (2 * R))); c.fillRect(Math.round(scx + x), Math.round(scy + y), b + 0.5, b + 0.5);
   }
-  // dağlar + kaktüsler
-  ridge(c, h0, H * 0.1, mix(pal.sky[1], pal.fog, 0.55), 3, Math.max(14, W / 50));
-  ridge(c, h0 + 2, H * 0.055, mix(pal.ground, pal.fog, 0.35), 5, Math.max(10, W / 80));
-  const rc = rng(21); for (let i = 0; i < 6; i++) cactus(c, Math.round(rc() * W), h0 + 3, Math.max(3, H / 190), pal.ground);
+  // ormanlı tepeler + rüzgâr türbinleri + sis
+  const pz = Math.max(10, Math.round(W / 70));
+  pineRidge(c, W, h0, H * 0.1, mix(pal.sky[1], pal.fog, 0.5), 3, pz, 0);
+  for (let i = 0; i < 5; i++) turbine(c, W * (0.08 + 0.2 * i + 0.05 * hsh(i, 4)), h0 - H * 0.015, H * (0.2 - 0.02 * (i % 3)), t * 0.8 + i * 1.7, mix(pal.turb, pal.fog, 0.35));
+  c.globalAlpha = 0.55; drawFog(c, W, h0 - H * 0.14, H * 0.2, pal, pal.mist, 8, 1, t * 14); c.globalAlpha = 1;
+  pineRidge(c, W, h0 + 2, H * 0.06, mix(pal.ground, pal.fog, 0.3), 5, Math.round(pz * 0.8), 0);
   // zemin
   g = c.createLinearGradient(0, h0, 0, H); g.addColorStop(0, mix(pal.ground, pal.fog, 0.5)); g.addColorStop(0.35, pal.ground); g.addColorStop(1, mix(pal.ground, "#000000", 0.5));
   c.fillStyle = g; c.fillRect(-80, h0, W + 160, H - h0 + 80);
   c.strokeStyle = pal.grid; c.lineWidth = 2;
-  for (let i = -12; i <= 12; i++) { c.globalAlpha = 0.28; c.beginPath(); c.moveTo(W / 2 + i * W * 0.045, h0); c.lineTo(W / 2 + i * W * 0.24, H + 40); c.stroke(); }
-  for (let k = 1; k <= 16; k++) { const d = Math.pow(k / 16, 2.3), y = h0 + (H - h0) * d; c.globalAlpha = 0.12 + 0.28 * d; c.beginPath(); c.moveTo(-40, y); c.lineTo(W + 40, y); c.stroke(); }
+  for (let i = -12; i <= 12; i++) { c.globalAlpha = 0.16; c.beginPath(); c.moveTo(W / 2 + i * W * 0.045, h0); c.lineTo(W / 2 + i * W * 0.24, H + 40); c.stroke(); }
+  for (let k = 1; k <= 16; k++) { const d = Math.pow(k / 16, 2.3), y = h0 + (H - h0) * d; c.globalAlpha = 0.08 + 0.2 * d; c.beginPath(); c.moveTo(-40, y); c.lineTo(W + 40, y); c.stroke(); }
   c.globalAlpha = 1;
   // ufuk sisi
   g = c.createLinearGradient(0, h0 - H * 0.1, 0, h0 + H * 0.08); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.55, mix(pal.fog, pal.sky[2], 0.4)); g.addColorStop(1, "rgba(0,0,0,0)");
@@ -370,9 +373,9 @@ function scene(c, t, cracks) {
   const roaring = t >= T_ROAR, step = roaring ? Math.round(T_ROAR * STEP_HZ) : t * STEP_HZ;
   c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.ellipse(cx, Math.min(feetY, H + 60), (side() ? 9 : 8) * u, 1.4 * u, 0, 0, 7); c.fill();
   drawDino(c, { view: S.dino, cx, feetY, u, step, open: roaring ? clamp((t - T_ROAR) / 0.15) : 0, pal, fog: clamp((z - 1) / 14, 0, 0.85), bob: roaring ? 0 : 1 });
-  // közler
-  const re = rng(5); for (let i = 0; i < 70; i++) { const x0 = re() * W, sp = 18 + re() * 50, y = (re() * H * 1.2 - sp * t + H * 3) % (H * 1.2), sw = Math.sin(t * 1.5 + i) * 14, sz = 2 + Math.floor(re() * 3), tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i)); c.globalAlpha = 0.65 * tw; c.fillStyle = pal.ember; c.fillRect(x0 + sw, y, sz, sz); }
-  c.globalAlpha = 1;
+  // yağmur, sonbahar yaprakları, ön sis
+  c.globalAlpha = 0.22 * pal.mist; drawFog(c, W, h0 + H * 0.02, H * 0.22, pal, pal.mist, 10, 3, t * 30); c.globalAlpha = 1;
+  rain(c, W, H, t, pal.rain, mix(pal.fg, pal.fog, 0.4)); leaves(c, W, H, t, pal.leaves, pal.leaf, W * 0.12);
   // şok dalgası + flaş
   if (t >= T_ROAR) { const tr = t - T_ROAR; if (tr < 1) { c.strokeStyle = pal.ember; c.globalAlpha = 1 - tr; c.lineWidth = 10; c.beginPath(); c.arc(...impact(), tr * W * 0.9, 0, 7); c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(...impact(), tr * W * 0.75, 0, 7); c.stroke(); c.globalAlpha = 1; }
     c.fillStyle = `rgba(255,240,220,${0.5 * Math.exp(-tr * 7)})`; c.fillRect(-80, -80, W + 160, H + 160); }
@@ -410,6 +413,19 @@ function getBlocks() {
   model = { tiles, s }; return model;
 }
 
+function getMist() {
+  const key = `m${W}x${H}`; if (mistModel && mistKey === key) return mistModel; mistKey = key;
+  const r = rng(13), s = Math.max(20, Math.round(W / 64)), cols = Math.ceil(W / s), rows = Math.ceil(H / s), tiles = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) tiles.push({ x: i * s, y: j * s, s, delay: (i / cols) * 0.5 + r() * 0.3, life: 0.35 + r() * 0.45, vx: (0.35 + r() * 0.7) * W * 0.5, vy: -(r() * 30) });
+  mistModel = { tiles }; return mistModel;
+}
+function mistDraw(c, tt) {
+  const m = getMist(), pal = PALS[S.pal];
+  for (const b of m.tiles) { const s = tt - b.delay; let dx = 0, dy = 0, al = 1; if (s > 0) { dx = b.vx * s * s * 1.6; dy = b.vy * s; al = 1 - clamp(s / b.life); } if (al <= 0) continue; c.globalAlpha = al; c.drawImage(snap, b.x * dpr, b.y * dpr, b.s * dpr, b.s * dpr, Math.round(b.x + dx), Math.round(b.y + dy), b.s + 0.5, b.s + 0.5); }
+  const a = clamp(1 - tt / 1.6) * 0.85, dn = Math.min(1, pal.mist + 0.2);
+  if (a > 0) { c.globalAlpha = a; drawFog(c, W, H * 0.30, H * 0.5, pal, dn, 10, 7, -tt * W * 0.9); c.globalAlpha = a * 0.7; drawFog(c, W, H * 0.62, H * 0.3, pal, dn, 14, 9, -tt * W * 0.6); }
+  c.globalAlpha = 1;
+}
 function ensureSnap() {
   const key = `${S.pal}|${S.wall}|${S.dino}|${W}x${H}|${dpr}`; if (snap && snapKey === key) return; snapKey = key;
   snap = document.createElement("canvas"); snap.width = W * dpr; snap.height = H * dpr;
@@ -423,6 +439,7 @@ function shatter(c, t) {
       c.save(); c.translate(sh.mx + dx, sh.my + dy); c.rotate(rot); c.translate(-sh.mx, -sh.my); c.globalAlpha = al; c.beginPath(); c.moveTo(...sh.tri[0]); c.lineTo(...sh.tri[1]); c.lineTo(...sh.tri[2]); c.closePath(); c.clip();
       c.drawImage(snap, 0, 0, W, H); c.restore();
       c.save(); c.translate(sh.mx + dx, sh.my + dy); c.rotate(rot); c.translate(-sh.mx, -sh.my); c.globalAlpha = al * 0.55; c.strokeStyle = "#fff"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...sh.tri[0]); c.lineTo(...sh.tri[1]); c.lineTo(...sh.tri[2]); c.closePath(); c.stroke(); c.restore(); }
+  } else if (S.wall === "mist") { mistDraw(c, tt);
   } else { const m = getBlocks();
     for (const b of m.tiles) { const s = tt - b.delay; let dx = 0, dy = 0, rot = 0, al = 1; if (s > 0) { dx = b.vx * s; dy = b.vy * s + 0.5 * G * s * s; rot = b.rot * s; al = clamp(1 - (s - 1.4) / 0.7); }
       if (al <= 0 || b.y + dy > H + 200) continue;
@@ -458,7 +475,7 @@ function audioEvents(a, b) {
   if (!Snd.on) return;
   for (let k = 1; k / STEP_HZ <= T_ROAR; k++) { const tk = k / STEP_HZ; if (a < tk && b >= tk) Snd.thump(Math.min(0.9, 0.06 + 0.8 * Math.pow(tk / T_ROAR, 2))); }
   if (a < T_ROAR && b >= T_ROAR) Snd.roar();
-  if (a < T_BREAK && b >= T_BREAK) (S.wall === "glass" ? Snd.glass() : Snd.crumble());
+  if (a < T_BREAK && b >= T_BREAK) (S.wall === "glass" ? Snd.glass() : S.wall === "mist" ? Snd.wind() : Snd.crumble());
 }
 
 /* ---------- Oynatma ---------- */
@@ -467,7 +484,7 @@ function play(from = 0) { cancelAnimationFrame(raf); G.stop(); G.hold = true; G.
 function seek(t) { cancelAnimationFrame(raf); G.stop(); S.playing = false; S.t = t; skipBtn.hidden = true; G.reset(1); G.setMode(t >= T_BREAK ? "demo" : "off"); G.hold = t < T_BREAK + HAND; if (t > T_BREAK) G.advance(t - T_BREAK); render(t); }
 function skip() { cancelAnimationFrame(raf); G.stop(); S.playing = false; S.t = T_END; skipBtn.hidden = true; G.reset(Date.now() & 0xffff); G.hold = false; G.setMode(reduce ? "idle" : "demo"); render(T_END); G.ensureLoop(); }
 window.__seek = seek; window.__play = play; window.__set = (o) => { Object.assign(S, o); applyPal(); snap = null; };
-function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; fx.width = W * dpr; fx.height = H * dpr; fx.style.width = W + "px"; fx.style.height = H + "px"; snap = null; model = null; G.layout(); render(S.t); }
+function resize() { dpr = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; fx.width = W * dpr; fx.height = H * dpr; fx.style.width = W + "px"; fx.style.height = H + "px"; snap = null; model = null; mistModel = null; G.layout(); render(S.t); }
 addEventListener("resize", () => { resize(); TR.layout(); drawRidges(); });
 fx.addEventListener("click", () => { if (S.t >= 1 && S.t < T_END) skip(); });
 skipBtn.addEventListener("click", skip);
@@ -495,8 +512,55 @@ function sprite(c, rows, x, bottom, u, col, outline) {
       const xa = Math.round(x + k * u - e), ya = Math.round(top + y * u - e), xb = Math.round(x + (k + 1) * u + e), yb = Math.round(top + (y + 1) * u + e);
       c.fillStyle = pass ? outline : col; c.fillRect(xa, ya, xb - xa, yb - ya); } }
 }
-const CACTUS_S = ["..#..", "..#..", "#.#.#", "#.#.#", "#####", "..#..", "..#..", "..#..", "..#..", "..#.."];
-const CACTUS_L = ["...##...", "...##...", ".#.##.#.", ".#.##.#.", ".#.##.#.", ".######.", "..####..", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##..."];
+const TREES = {
+  pine: [["..#..", "..#..", ".###.", ".###.", "#####", ".###.", "#####", "..#..", "..#..", "..#.."],
+    ["....#....", "....#....", "...###...", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#######.", "#########", "....#....", "....#....", "....#....", "....#....", "....#...."]],
+  round: [["..####..", ".######.", "########", "########", "########", ".######.", "...##...", "...##...", "...##...", "...##..."],
+    ["...####...", "..######..", ".########.", "##########", "##########", "##########", ".########.", "..######..", "....##....", "....##....", "....##....", "....##....", "....##....", "....##....", "....##...."]],
+};
+const treeSet = () => TREES[PALS[S.pal].trees];
+/* 8-bit atmosfer: Bayer dither'lı sis, çam tepeleri, rüzgâr türbini, yağmur, yaprak */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], fogCache = {};
+function fogLayer(Wd, hgt, color, dens, px, seed) {
+  const key = [Wd, hgt, color, dens, px, seed].join("|"); if (fogCache[key]) return fogCache[key];
+  const cols = Math.ceil(Wd / px / 8) * 8, rows = Math.max(1, Math.ceil(hgt / px)), cv = document.createElement("canvas"); cv.width = cols * px; cv.height = rows * px;
+  const c = cv.getContext("2d"), m = cols / 8; c.fillStyle = color;
+  const vn = (x, y) => { const gx = x / 8, ix = Math.floor(gx), fx = gx - ix, gy = y / 4, iy = Math.floor(gy), fy = gy - iy, h = (i, j) => hsh(((i % m) + m) % m + j * 977, seed), sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    return (h(ix, iy) * (1 - sx) + h(ix + 1, iy) * sx) * (1 - sy) + (h(ix, iy + 1) * (1 - sx) + h(ix + 1, iy + 1) * sx) * sy; };
+  for (let j = 0; j < rows; j++) { const prof = Math.sin(Math.PI * (j + 0.5) / rows); for (let i = 0; i < cols; i++) if (BAYER[(j % 4) * 4 + (i % 4)] / 16 < dens * prof * (0.35 + 0.9 * vn(i, j))) c.fillRect(i * px, j * px, px, px); }
+  if (Object.keys(fogCache).length > 40) for (const k of Object.keys(fogCache).slice(0, 20)) delete fogCache[k];
+  return fogCache[key] = cv;
+}
+function drawFog(c, Wd, y, hgt, pal, dens, px, seed, off) { const l = fogLayer(Wd, hgt, pal.fog, dens, px, seed), lw = l.width, x0 = -(((off % lw) + lw) % lw); for (let x = x0; x < Wd; x += lw) c.drawImage(l, Math.round(x), Math.round(y)); }
+function pineRidge(c, Wd, base, hmax, color, seed, sz, off) {
+  c.fillStyle = color; const i0 = Math.floor(off / sz), x0 = -(off - i0 * sz) - sz;
+  for (let k = 0; x0 + k * sz < Wd + sz * 2; k++) {
+    const i = i0 + k; if (hsh(i, seed) < 0.1) continue;
+    const h = hmax * (0.4 + 0.6 * hsh(i, seed + 1)), cx = x0 + k * sz + sz / 2, lw = sz * (1 + 0.5 * hsh(i, seed + 2)), n = 5, lh = h * 0.85 / n;
+    c.fillRect(Math.round(cx - sz * 0.07), Math.round(base - h * 0.2), Math.max(2, Math.round(sz * 0.14)), Math.ceil(h * 0.2) + 1);
+    for (let l = 0; l < n; l++) { const w = lw * (0.28 + 0.72 * (l + 1) / n); c.fillRect(Math.round(cx - w / 2), Math.round(base - h + l * lh), Math.round(w), Math.ceil(lh) + 1); }
+  }
+  c.fillRect(0, Math.round(base - 3), Wd, 4);
+}
+function turbine(c, x, base, h, ang, color) {
+  const p = Math.max(2, Math.round(h / 40)), hubY = base - h, L = h * 0.55, n = Math.round(L / p); c.fillStyle = color;
+  c.fillRect(Math.round(x - p / 2), Math.round(hubY), p, Math.ceil(h));
+  for (let b = 0; b < 3; b++) { const a = ang + b * 2 * Math.PI / 3; for (let s = 1; s <= n; s++) { const w = Math.max(1, Math.round(p * (1.3 - s / n))); c.fillRect(Math.round(x + Math.cos(a) * s * p - w / 2), Math.round(hubY + Math.sin(a) * s * p - w / 2), w, w); } }
+  c.fillRect(Math.round(x - p), Math.round(hubY - p), p * 2, p * 2);
+}
+function rain(c, Wd, Hd, t, amt, color) {
+  if (amt <= 0) return; const n = Math.round(130 * amt), len = Math.max(3, Math.round(Hd / 220)); c.fillStyle = color; c.globalAlpha = 0.3 + 0.3 * amt;
+  for (let i = 0; i < n; i++) { const sp = Hd * (0.9 + hsh(i, 3) * 0.5), y = ((hsh(i, 2) * Hd * 1.2 + t * sp) % (Hd * 1.2)) - Hd * 0.1, x = (((hsh(i, 1) * (Wd + Hd * 0.3) - y * 0.25) % Wd) + Wd) % Wd;
+    for (let k = 0; k < 3; k++) c.fillRect(Math.round(x - k * 2), Math.round(y + k * len), 2, len); }
+  c.globalAlpha = 1;
+}
+function leaves(c, Wd, Hd, t, amt, cols, speed) {
+  const n = Math.round(46 * amt), span = Wd * 1.3;
+  for (let i = 0; i < n; i++) { const sz = hsh(i, 5) < 0.5 ? 3 : 4, x = ((((hsh(i, 1) * span - t * speed * (0.6 + hsh(i, 2) * 0.8)) % span) + span) % span) - Wd * 0.15, y = (hsh(i, 3) * Hd + t * Hd * (0.04 + 0.05 * hsh(i, 6))) % Hd + Math.sin(t * 1.4 + i) * Hd * 0.015;
+    c.fillStyle = cols[i % 3]; c.globalAlpha = 0.9; c.fillRect(Math.round(x), Math.round(y), sz, sz); if (hsh(i, 7) < 0.4) c.fillRect(Math.round(x) + sz, Math.round(y) + sz, sz - 1, sz - 1); }
+  c.globalAlpha = 1;
+}
+Snd.wind = function () { if (!this.on) return; const c = this.ctx, t0 = c.currentTime, n = this.noise(1.6), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(300, t0); f.frequency.exponentialRampToValueAtTime(1800, t0 + 0.9); f.frequency.exponentialRampToValueAtTime(400, t0 + 1.6); this.env(g, t0, 0.35, 1.6); n.connect(f).connect(g).connect(c.destination); n.start(t0); };
 const safeLS = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 Snd.blip = function (f0, f1, dur, type = "square", vol = 0.12) { if (!this.on) return; const c = this.ctx, t0 = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); this.env(g, t0, vol, dur); o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02); };
 
@@ -504,7 +568,7 @@ Snd.blip = function (f0, f1, dur, type = "square", vol = 0.12) { if (!this.on) r
 const hero = document.getElementById("hero"), gcv = document.getElementById("game"), gctx = gcv.getContext("2d");
 const hudHi = document.getElementById("hi"), hudSc = document.getElementById("sc"), overEl = document.getElementById("over"), hintEl = document.getElementById("hint"), pauseBtn = document.getElementById("gpause");
 const pad5 = n => String(Math.max(0, Math.floor(n))).padStart(5, "0");
-const G = { mode: "off", hold: true, W: 0, H: 0, d: 1, u: 5, hz: 0, gy: 0, px: 0, dist: 0, v: 0, y: 0, vy: 0, ground: true, step: 0, obs: [], spawnAt: 0, score: 0, lastMs: 0, hi: +(safeLS.get("baun-hi") || 0), dust: [], r: rng(1), paused: false, inView: true, keysOk: true, down: false, raf: 0, last: 0, bg: null, deadAt: 0, shownScore: -1 };
+const G = { mode: "off", hold: true, W: 0, H: 0, d: 1, u: 5, hz: 0, gy: 0, px: 0, dist: 0, v: 0, y: 0, vy: 0, ground: true, step: 0, obs: [], spawnAt: 0, score: 0, lastMs: 0, hi: +(safeLS.get("baun-hi") || 0), dust: [], r: rng(1), paused: false, inView: true, keysOk: true, down: false, raf: 0, last: 0, time: 0, bg: null, deadAt: 0, shownScore: -1 };
 G.consts = function () { const u = this.u; return { g: 555 * u, v0: 194 * u, V0: 62 * u, VMAX: 150 * u, VDEMO: 82 * u, ACC: 1.6 * u }; };
 G.layout = function () {
   const r = hero.getBoundingClientRect(); this.W = Math.round(r.width); this.H = Math.round(r.height); const d = this.d = Math.min(devicePixelRatio || 1, 2);
@@ -517,7 +581,7 @@ G.buildBg = function () {
   const W = this.W, H = this.H, hz = this.hz, pal = PALS[S.pal], bg = this.bg = document.createElement("canvas"); bg.width = W * this.d; bg.height = H * this.d;
   const c = bg.getContext("2d"); c.setTransform(this.d, 0, 0, this.d, 0, 0);
   let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, pal.sky[0]); g.addColorStop(0.55, pal.sky[1]); g.addColorStop(1, pal.sky[2]); c.fillStyle = g; c.fillRect(0, 0, W, hz + 1);
-  const r = rng(11); for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,235,220,${0.2 + 0.35 * r()})`; c.fillRect(Math.round(r() * W), Math.round(r() * hz * 0.7), 3, 3); }
+  const r = rng(11); for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,235,220,${(0.2 + 0.35 * r()) * (1 - pal.mist * 0.7)})`; c.fillRect(Math.round(r() * W), Math.round(r() * hz * 0.7), 3, 3); }
   const b = Math.max(5, Math.round(H / 80)), R = H * 0.16, scx = W * (W < 900 ? 0.72 : 0.3), scy = hz - H * 0.1;
   for (let y = -R; y <= R; y += b) for (let x = -R; x <= R; x += b) { if (Math.hypot(x + b / 2, y + b / 2) > R) continue; const row = Math.floor((y + R) / b); if (y > 0 && row % 4 < Math.floor((y / R) * 3.2)) continue; c.fillStyle = mix(pal.sun2, pal.sun, clamp((y + R) / (2 * R))); c.fillRect(Math.round(scx + x), Math.round(scy + y), b + 0.5, b + 0.5); }
   g = c.createLinearGradient(0, hz, 0, H); g.addColorStop(0, mix(pal.ground, pal.fog, 0.5)); g.addColorStop(0.3, pal.ground); g.addColorStop(1, mix(pal.ground, "#000000", 0.35)); c.fillStyle = g; c.fillRect(0, hz, W, H - hz);
@@ -530,13 +594,13 @@ G.reset = function (seed) {
 G.setMode = function (m) { this.mode = m; hintEl.hidden = m !== "demo" && m !== "idle" || this.hold; overEl.hidden = m !== "over"; };
 G.jump = function () { if (!this.ground) return; this.vy = this.consts().v0; this.ground = false; Snd.blip(420, 820, 0.14); };
 G.spawn = function () {
-  const u = this.u, r = this.r, tall = r() < 0.45, n = tall ? 1 + (r() < 0.35 ? 1 : 0) : 1 + Math.floor(r() * 3), spr = tall ? CACTUS_L : CACTUS_S, sw = spr[0].length * u, w = n * sw + (n - 1) * u;
+  const u = this.u, r = this.r, tall = r() < 0.45, n = tall ? 1 + (r() < 0.35 ? 1 : 0) : 1 + Math.floor(r() * (treeSet()[0][0].length > 6 ? 2 : 3)), spr = treeSet()[tall ? 1 : 0], sw = spr[0].length * u, w = n * sw + (n - 1) * u;
   this.obs.push({ x: this.spawnAt, w, sw, n, spr, h: spr.length * u }); this.spawnAt += w + this.v * 0.8 + (24 + r() * 70) * u;
 };
 G.update = function (dt) {
   if (this.mode !== "demo" && this.mode !== "play") return;
   const k = this.consts(), u = this.u, play = this.mode === "play";
-  this.v = Math.min(play ? k.VMAX : k.VDEMO, this.v + k.ACC * dt); this.dist += this.v * dt;
+  this.time += dt; this.v = Math.min(play ? k.VMAX : k.VDEMO, this.v + k.ACC * dt); this.dist += this.v * dt;
   while (this.spawnAt < this.dist + this.W + 140 * u) this.spawn();
   this.obs = this.obs.filter(o => o.x + o.w > this.dist - 60);
   if (!this.ground) { this.vy -= k.g * dt * (this.down ? 2.3 : 1); this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.ground = true; for (let i = 0; i < 6; i++) this.dust.push({ x: this.px - 3 * u + i * u * 0.8, y: this.gy, vx: -(10 + this.r() * 40) * u * 0.2, vy: -(6 + this.r() * 14) * u * 0.2, life: 0.35 + this.r() * 0.2, max: 0.5, s: u * (0.6 + this.r() * 0.6) }); Snd.blip(180, 90, 0.06, "triangle", 0.08); } }
@@ -556,23 +620,27 @@ G.draw = function () {
   const c = gctx, W = this.W, H = this.H, u = this.u, pal = PALS[S.pal]; if (!this.bg) return;
   c.setTransform(this.d, 0, 0, this.d, 0, 0); c.clearRect(0, 0, W, H); c.drawImage(this.bg, 0, 0, W, H);
   const dist = this.dist, hz = this.hz, gy = this.gy;
-  ridgeS(c, W, hz, H * 0.1, mix(pal.sky[1], pal.fog, 0.55), 3, Math.max(14, W / 50), dist * 0.06);
-  ridgeS(c, W, hz + 2, H * 0.055, mix(pal.ground, pal.fog, 0.35), 5, Math.max(10, W / 80), dist * 0.14);
-  const tile = 260, u2 = Math.max(2, Math.round(u * 0.6)), off = dist * 0.3, t0 = Math.floor(off / tile);
-  for (let t = t0; t * tile - off < W + tile; t++) if (hsh(t, 21) < 0.6) sprite(c, hsh(t, 22) < 0.5 ? CACTUS_S : CACTUS_L, t * tile - off + hsh(t, 23) * 120, hz + 4, u2, mix(pal.ground, pal.fog, 0.25), mix("#000000", pal.bg, 0.4));
+  const pz = Math.max(10, Math.round(W / 70)), tm = this.time;
+  pineRidge(c, W, hz, H * 0.1, mix(pal.sky[1], pal.fog, 0.5), 3, pz, dist * 0.05);
+  const TS = Math.round(W * 0.32), toff = dist * 0.04, ti0 = Math.floor(toff / TS);
+  for (let k = ti0; k * TS - toff < W + TS; k++) if (hsh(k, 41) < 0.75) turbine(c, k * TS - toff + hsh(k, 42) * TS * 0.6, hz - H * 0.015, H * (0.17 + 0.06 * hsh(k, 43)), tm * 0.9 + k * 1.9, mix(pal.turb, pal.fog, 0.35));
+  c.globalAlpha = 0.5; drawFog(c, W, hz - H * 0.13, H * 0.2, pal, pal.mist, 8, 1, tm * 14 + dist * 0.03); c.globalAlpha = 1;
+  pineRidge(c, W, hz + 2, H * 0.06, mix(pal.ground, pal.fog, 0.3), 5, Math.round(pz * 0.8), dist * 0.12);
   // zemin: derinliğe göre hızlanan kırıntılar + şerit çizgisi
   const f0 = (gy - hz) / (H - hz);
   for (let k = 1; k <= 7; k++) { const f = Math.pow(k / 7, 1.5), y = hz + (H - hz) * f, sp = this.v * (f / f0), span = W * 1.4;
     for (let i = 0; i < 7; i++) { const x = (((hsh(k * 31 + i, 9) * span - dist * (sp / Math.max(this.v, 1))) % span) + span) % span - W * 0.2; if (x > W) continue; c.globalAlpha = 0.18 + 0.4 * f; c.fillStyle = pal.grid; c.fillRect(Math.round(x), Math.round(y), Math.round((6 + 22 * f) * (u / 5)), Math.max(2, Math.round(f * u * 0.8))); } }
   c.globalAlpha = 0.35; c.fillStyle = pal.fg; c.fillRect(0, Math.round(gy + 2), W, Math.max(2, Math.round(u * 0.5))); c.globalAlpha = 1;
   // engeller
-  const oc = mix(pal.ember, pal.bg, 0.2), ol = mix("#000000", pal.bg, 0.5);
+  const oc = pal.tree, ol = mix("#000000", pal.bg, 0.5);
   for (const o of this.obs) { const sx = o.x - this.dist; if (sx > W + 20 || sx + o.w < -20) continue; for (let i = 0; i < o.n; i++) sprite(c, o.spr, sx + i * (o.sw + u), gy, u, oc, ol); }
   // toz
   for (const p of this.dust) { c.globalAlpha = clamp(p.life / p.max) * 0.6; c.fillStyle = mix(pal.fog, pal.fg, 0.4); c.fillRect(Math.round(p.x), Math.round(p.y - p.s), Math.ceil(p.s), Math.ceil(p.s)); } c.globalAlpha = 1;
   // oyuncu
   if (!this.hold) { c.fillStyle = "rgba(0,0,0,0.4)"; const sh = 1 - clamp(this.y / (34 * u)) * 0.5; c.beginPath(); c.ellipse(this.px, gy + 1, 9 * u * sh, 1.2 * u * sh, 0, 0, 7); c.fill();
     drawDino(c, { view: "side", cx: this.px, feetY: gy - this.y, u, step: this.ground ? this.step : 0.5, open: this.mode === "over" ? 1 : 0, pal, fog: 0, bob: this.ground && this.mode !== "over" && this.mode !== "idle" ? 0.5 : 0 }); }
+  c.globalAlpha = 0.22 * pal.mist; drawFog(c, W, hz + H * 0.02, H * 0.22, pal, pal.mist, 10, 3, tm * 30 + dist * 0.25); c.globalAlpha = 1;
+  rain(c, W, H, tm, pal.rain, mix(pal.fg, pal.fog, 0.4)); leaves(c, W, H, tm, pal.leaves, pal.leaf, W * 0.1);
   // HUD
   const sc = Math.floor(this.score); if (sc !== this.shownScore || !hudHi.textContent) { this.shownScore = sc; hudHi.textContent = "HI " + pad5(this.hi); hudSc.textContent = pad5(sc); }
 };
@@ -629,18 +697,22 @@ TR.layout = function () {
 TR.progress = function () { if (reduce) return 1; const tot = trkSec.offsetHeight - innerHeight; return tot > 0 ? clamp(-trkSec.getBoundingClientRect().top / tot) : 1; };
 TR.draw = function () {
   if (!this.W) return; const c = this.ctx, { W, H, u, gy } = this, pal = PALS[S.pal], q = clamp((this.p - 0.05) / 0.85), pos = 0.04 + 0.84 * q, off = pos * W * 0.6; c.clearRect(0, 0, W, H);
-  ridgeS(c, W, gy, H * 0.3, mix(pal.bg, pal.line, 0.4), 3, Math.max(14, W / 48), off * 0.5);
-  ridgeS(c, W, gy, H * 0.16, mix(pal.bg, pal.line, 0.75), 5, Math.max(10, W / 70), off);
+  const sm = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); }, tm = performance.now() / 1000;
+  const wMist = (1 - sm(0.22, 0.42, pos)) * 0.95 + 0.25 * sm(0.85, 0.95, pos), wLeaf = sm(0.2, 0.32, pos) * (1 - sm(0.5, 0.6, pos)), wRain = sm(0.45, 0.58, pos) * (1 - sm(0.84, 0.9, pos));
+  pineRidge(c, W, gy, H * 0.3, mix(pal.bg, pal.line, 0.35), 3, Math.max(14, W / 50), off * 0.5);
+  c.globalAlpha = 0.55 * wMist; drawFog(c, W, gy - H * 0.35, H * 0.4, pal, 0.95, 8, 2, off * 0.3 + tm * 10); c.globalAlpha = 1;
+  pineRidge(c, W, gy, H * 0.16, mix(pal.bg, pal.line, 0.65), 5, Math.max(10, W / 70), off);
   c.fillStyle = pal.surface; c.fillRect(0, gy, W, H - gy); c.globalAlpha = 0.7; c.fillStyle = pal.muted; c.fillRect(0, gy, W, 3); c.globalAlpha = 0.35;
   for (let i = 0; i < 44; i++) { const span = W * 1.5, x = (((hsh(i, 7) * span - off * 1.6) % span) + span) % span - W * 0.25; if (x > W) continue; c.fillStyle = pal.grid; c.fillRect(Math.round(x), Math.round(gy + 10 + hsh(i, 8) * (H - gy - 16)), 8 + hsh(i, 9) * 14, 2); } c.globalAlpha = 1;
   const reached = STOPS.map(s => pos >= s - 0.005);
   STOPS.forEach((s, i) => { const x = Math.round(s * W); c.fillStyle = reached[i] ? pal.fg : pal.line; c.fillRect(Math.round(x - u / 2), gy - 16 * u, u, 16 * u); c.fillStyle = reached[i] ? pal.ember : pal.line; c.fillRect(Math.round(x + u / 2), gy - 16 * u, 6 * u, 4 * u); });
-  const oc = mix(pal.ember, pal.bg, 0.2), ol = mix("#000000", pal.bg, 0.5); let jump = 0;
-  MIDS.forEach(m => { sprite(c, CACTUS_S, m * W - 2.5 * u, gy, u, oc, ol); const d = (pos - m) / 0.036; if (Math.abs(d) < 1) jump = Math.max(jump, Math.sin(Math.PI * (d + 1) / 2) * 19 * u); });
+  const oc = pal.tree, ol = mix("#000000", pal.bg, 0.5); let jump = 0;
+  const T0 = treeSet()[0]; MIDS.forEach(m => { sprite(c, T0, m * W - T0[0].length * u / 2, gy, u, oc, ol); const d = (pos - m) / 0.036; if (Math.abs(d) < 1) jump = Math.max(jump, Math.sin(Math.PI * (d + 1) / 2) * 19 * u); });
   const moving = performance.now() - this.lastMove < 180, x = pos * W, step = jump ? 0.5 : moving ? pos * W / (18 * u) : 0;
   c.save(); c.translate(Math.round(x), 0); if (this.dir < 0) c.scale(-1, 1);
   c.fillStyle = "rgba(0,0,0,.4)"; c.beginPath(); c.ellipse(0, gy + 2, 9 * u * (1 - jump / (60 * u)), 1.2 * u, 0, 0, 7); c.fill();
   drawDino(c, { view: "side", cx: 0, feetY: gy - jump, u, step, pal, fog: 0, bob: moving && !jump ? 0.5 : 0 }); c.restore();
+  rain(c, W, H, tm, wRain, mix(pal.fg, pal.fog, 0.4)); leaves(c, W, H, tm, wLeaf, pal.leaf, W * 0.1);
   const act = reached.lastIndexOf(true);
   if (act !== this.active) { this.active = act; stopEls.forEach((li, i) => li.classList.toggle("on", i <= act));
     if (act < 0) { sdT.textContent = "SÜREÇ BAŞLIYOR"; sdP.textContent = "Aşağı kaydırdıkça dinozor parkurda ilerler. Her durakta o aşamanın ne olduğunu göreceksin."; } else { sdT.textContent = stopEls[act].dataset.t; sdP.textContent = stopEls[act].dataset.p; } }
@@ -655,8 +727,9 @@ function onScroll() {
   const dy = scrollY - lastY; lastY = scrollY; const r = trkSec.getBoundingClientRect();
   if (r.bottom > 0 && r.top < innerHeight && !tpend) { tpend = true; requestAnimationFrame(() => { tpend = false; if (dy) TR.dir = dy > 0 ? 1 : -1; TR.p = TR.progress(); TR.lastMove = performance.now(); TR.draw(); clearTimeout(TR.to); TR.to = setTimeout(() => TR.draw(), 200); }); }
 }
+let trkTimer = 0; new IntersectionObserver(es => es.forEach(e => { clearInterval(trkTimer); if (e.isIntersecting && !reduce) trkTimer = setInterval(() => TR.draw(), 66); })).observe(trkSec);
 addEventListener("scroll", onScroll, { passive: true });
-function drawRidges() { document.querySelectorAll("canvas.ridge").forEach((cv, i) => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), c = cv.getContext("2d"); cv.width = r.width * d; cv.height = r.height * d; c.setTransform(d, 0, 0, d, 0, 0); ridgeS(c, r.width, r.height, r.height, PALS[S.pal][cv.dataset.c], 40 + i * 7, Math.max(10, r.width / 70), 0); }); }
+function drawRidges() { document.querySelectorAll("canvas.ridge").forEach((cv, i) => { const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2), c = cv.getContext("2d"); cv.width = r.width * d; cv.height = r.height * d; c.setTransform(d, 0, 0, d, 0, 0); pineRidge(c, r.width, r.height, r.height * 0.95, PALS[S.pal][cv.dataset.c], 40 + i * 7, Math.max(10, r.width / 60), 0); }); }
 function redrawAll() { if (!G.W) return; G.layout(); TR.layout(); drawRidges(); }
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.15 });
 document.querySelectorAll(".px-in").forEach((el, i) => { el.style.transitionDelay = (i % 5) * 0.07 + "s"; io.observe(el); });
