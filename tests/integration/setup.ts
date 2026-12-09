@@ -12,10 +12,14 @@ process.env.SMTP_FROM ??= "test@example.test";
 process.env.ALLOWED_EMAIL_DOMAIN = "example.edu.tr"; // testler yalnızca sentetik alan adı kullanır (gerçek BAÜN adreslerine asla)
 process.env.UPLOAD_DIR ??= "./storage-test";
 
+let cachedTableNames: string | null = null;
+
 // Her testten önce tüm tablolar boşaltılır: testler birbirine bağımlı değildir.
 beforeEach(async () => {
   const { db } = await import("@/lib/db");
-  const rows = await db().execute(sql`select tablename from pg_tables where schemaname = 'public'`);
-  const names = rows.rows.map((r) => `"${(r as { tablename: string }).tablename}"`).join(", ");
-  if (names) await db().execute(sql.raw(`TRUNCATE ${names} RESTART IDENTITY CASCADE`));
-});
+  if (!cachedTableNames) {
+    const rows = await db().execute(sql`select tablename from pg_tables where schemaname = 'public'`);
+    cachedTableNames = rows.rows.map((r) => `"${(r as { tablename: string }).tablename}"`).join(", ");
+  }
+  if (cachedTableNames) await db().execute(sql.raw(`TRUNCATE ${cachedTableNames} RESTART IDENTITY CASCADE`));
+}, 30_000);

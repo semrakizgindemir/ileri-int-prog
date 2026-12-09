@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import { finalizeGameVersion, reviewGamePublication, upsertGame } from "./service";
@@ -29,7 +30,7 @@ export async function saveGameAction(_prev: FormState, f: FormData): Promise<For
     return { ok: "Oyun bilgileri kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "submissions" });
     return { error: message };
   }
 }
@@ -43,7 +44,7 @@ export async function finalizeVersionAction(_prev: FormState, f: FormData): Prom
     return { ok: "Sürüm jüri için kesinleştirildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "submissions" });
     return { error: message };
   }
 }
@@ -58,7 +59,7 @@ export async function reviewGamePublishAction(_prev: FormState, f: FormData): Pr
     return { ok: decision === "published" ? "Oyun yayınlandı." : "Yayın reddedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "submissions" });
     return { error: message };
   }
 }

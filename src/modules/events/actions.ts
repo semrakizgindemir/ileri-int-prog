@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { requireUser } from "../identity/context";
 import { createShowcaseItem, deleteShowcaseItem, updateShowcaseItem, updateStages } from "./content-service";
 import { STAGE_KINDS } from "./schema";
@@ -13,7 +14,7 @@ export type FormState = { error?: string; ok?: string };
 
 function fail(e: unknown): FormState {
   const { status, message } = toPublicError(e);
-  if (status === 500) console.error("action failed", e); // ayrıntı yalnızca sunucu logunda
+  if (status === 500) logError("action failed", e, { module: "events" }); // ayrıntı yalnızca sunucu logunda
   return { error: message };
 }
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");

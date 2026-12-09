@@ -29,7 +29,7 @@ export function MarkReadButton({ notificationId }: { notificationId: string }) {
 }
 
 export function CreateAnnouncementForm({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(createAnnouncementAction);
+  const [state, onSubmit, pending] = useKeepForm(createAnnouncementAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />

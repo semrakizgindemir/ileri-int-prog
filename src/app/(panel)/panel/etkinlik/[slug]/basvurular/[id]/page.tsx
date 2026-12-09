@@ -6,7 +6,7 @@ import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
-import { getApplicationForReview, listCriteria } from "@/modules/selection/service";
+import { listApplicationsForReview, listCriteria } from "@/modules/selection/service";
 import { EvaluationForm, ManualDecisionForm, RefreshGithubForm, StudentStatusForm } from "@/modules/selection/ui/ApplicationReviewForms";
 
 export const dynamic = "force-dynamic";
@@ -17,17 +17,36 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { user, actor } = await requireCan("application.review", { eventId: event.id });
-  const [app, criteria, unreadCount] = await Promise.all([
-    getApplicationForReview(actor, event.id, id),
+  const [allApps, criteria, unreadCount] = await Promise.all([
+    listApplicationsForReview(actor, event.id),
     listCriteria(actor, event.id),
     countUnreadNotifications(actor),
   ]);
+  const idx = allApps.findIndex((a) => a.id === id);
+  if (idx < 0) notFound();
+  const app = allApps[idx]!;
+  const prevApp = idx > 0 ? allApps[idx - 1] : null;
+  const nextApp = idx < allApps.length - 1 ? allApps[idx + 1] : null;
 
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="basvurular" unreadCount={unreadCount}>
-      <div>
-        <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="text-sm font-medium underline underline-offset-4">← Başvuru listesi</Link>
-        <h1 className="mt-2 font-pixel text-3xl font-bold">{app.fullName}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="text-sm font-medium underline underline-offset-4">← Başvuru listesi ({idx + 1}/{allApps.length})</Link>
+          <h1 className="mt-2 font-pixel text-3xl font-bold">{app.fullName}</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {prevApp && (
+            <Link href={`/panel/etkinlik/${event.slug}/basvurular/${prevApp.id}`} className="px-btn bg-surface px-3 py-1.5 text-xs">
+              ← {prevApp.fullName.split(" ")[0]}
+            </Link>
+          )}
+          {nextApp && (
+            <Link href={`/panel/etkinlik/${event.slug}/basvurular/${nextApp.id}`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">
+              {nextApp.fullName.split(" ")[0]} →
+            </Link>
+          )}
+        </div>
       </div>
 
       <section className="px-card p-6 space-y-3 text-sm">
@@ -63,7 +82,7 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
           {app.github ? (
             app.github.status === "ok" ? (
               <p className="text-sm font-mono">
-                Puan: <strong>{app.github.computedScore}</strong> · Depo: {app.github.publicRepos} · Yıldız: {app.github.totalStars} · Takipçi: {app.github.followers}
+                Puan: <strong>{app.github.computedScore}</strong> · Depo: {app.github.publicRepos ?? 0} · Son 12 ay aktif depo: {app.github.followers ?? 0} · README oranı: %{app.github.totalStars ?? 0}
                 {app.github.topLanguages?.length ? ` · Diller: ${app.github.topLanguages.join(", ")}` : ""}
               </p>
             ) : (

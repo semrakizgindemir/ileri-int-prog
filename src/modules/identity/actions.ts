@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { enqueueEmail, processOutbox } from "../notifications/service";
 import { clearSessionCookie, getCurrentUser, getSessionToken, requestContext, requireUser, setSessionCookie } from "./context";
 import { safeNext } from "./redirect";
-import { registerStudent, assignMemberByEmail, changePassword, createUserByAdmin, removeMember, setUserActive, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
+import { registerStudent, assignMemberByEmail, changePassword, createUserByAdmin, removeMember, resendActivationByAdmin, setUserActive, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -18,7 +19,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     await setSessionCookie(session.token, session.expiresAt);
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("login failed", e); // ayrıntı yalnızca sunucu logunda
+    if (status === 500) logError("login failed", e, { module: "identity" }); // ayrıntı yalnızca sunucu logunda
     return { error: message };
   }
   redirect(safeNext(formData.get("next")));
@@ -33,7 +34,7 @@ export async function logoutAction() {
 
 function fail(e: unknown): FormState {
   const { status, message } = toPublicError(e);
-  if (status === 500) console.error("action failed", e); // ayrıntı yalnızca sunucu logunda
+  if (status === 500) logError("action failed", e, { module: "identity" }); // ayrıntı yalnızca sunucu logunda
   return { error: message };
 }
 
@@ -104,6 +105,18 @@ export async function setActiveAction(formData: FormData): Promise<void> {
   const { actor } = await requireUser();
   await setUserActive(actor, String(formData.get("userId") ?? ""), formData.get("active") === "1");
   revalidatePath("/panel/yonetim/kullanicilar");
+}
+
+export async function resendActivationAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    const u = await resendActivationByAdmin(actor, String(formData.get("userId") ?? ""));
+    await enqueueEmail({ to: u.email, template: "activation", payload: { userId: u.id } });
+    after(() => processOutbox());
+    return { ok: `${u.email} adresine yeni aktivasyon bağlantısı kuyruğa alındı.` };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 export async function assignMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {

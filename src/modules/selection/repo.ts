@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { applications, departments, faculties } from "../applications/schema";
 import { users } from "../identity/schema";
@@ -88,7 +88,33 @@ export async function findPreviouslyRejected(eventId: string, userIds: string[],
   return { byUser, byNo };
 }
 
+/** Daha önceki (farklı) etkinliklerde reddedilmiş kullanıcı / öğrenci no kümesi (1 parametreli sorgu; 2000+ başvuruda bind-param patlamasını önler). */
+export async function findPreviouslyRejectedForEvent(eventId: string, x: Executor = db()) {
+  const rows = await x
+    .select({ userId: applications.userId, studentNo: applications.studentNo })
+    .from(applications)
+    .where(and(ne(applications.eventId, eventId), eq(applications.status, "rejected")));
+  const byUser = new Set<string>();
+  const byNo = new Set<string>();
+  for (const r of rows) {
+    byUser.add(r.userId);
+    byNo.add(r.studentNo);
+  }
+  return { byUser, byNo };
+}
+
 // ---------------------------------------------------------------- bağımsız puanlar
+export const listEvaluationsForEvent = (eventId: string, x: Executor = db()) =>
+  x
+    .select({
+      eval: applicationEvaluations,
+      evaluatorName: users.fullName,
+    })
+    .from(applicationEvaluations)
+    .innerJoin(applications, eq(applicationEvaluations.applicationId, applications.id))
+    .innerJoin(users, eq(applicationEvaluations.evaluatorUserId, users.id))
+    .where(eq(applications.eventId, eventId));
+
 export const listEvaluationsForApps = (applicationIds: string[], x: Executor = db()) =>
   applicationIds.length === 0
     ? Promise.resolve([])
@@ -117,6 +143,14 @@ export const upsertEvaluation = async (
   )[0]!;
 
 // ---------------------------------------------------------------- GitHub snapshot
+export const listGithubSnapshotsForEvent = (eventId: string, x: Executor = db()) =>
+  x
+    .select({ snap: githubSnapshots })
+    .from(githubSnapshots)
+    .innerJoin(applications, eq(githubSnapshots.applicationId, applications.id))
+    .where(eq(applications.eventId, eventId))
+    .then((rows) => rows.map((r) => r.snap));
+
 export const listGithubSnapshots = (applicationIds: string[], x: Executor = db()) =>
   applicationIds.length === 0
     ? Promise.resolve([])
@@ -166,3 +200,35 @@ export const upsertDecision = async (v: typeof selectionDecisions.$inferInsert, 
       })
       .returning()
   )[0]!;
+
+/** Toplu karar yazımı (2000+ başvuruda 4000 bireysel sorgu yerine ~4 parçalı INSERT ON CONFLICT). */
+export const batchUpsertDecisions = async (rows: Array<typeof selectionDecisions.$inferInsert>, x: Executor = db()) => {
+  const now = new Date();
+  for (let i = 0; i < rows.length; i += 500) {
+    const chunk = rows.slice(i, i + 500);
+    await x
+      .insert(selectionDecisions)
+      .values(chunk)
+      .onConflictDoUpdate({
+        target: selectionDecisions.applicationId,
+        set: {
+          decision: sql`excluded.decision`,
+          rankOrder: sql`excluded.rank_order`,
+          isManual: sql`excluded.is_manual`,
+          reason: sql`excluded.reason`,
+          decidedBy: sql`excluded.decided_by`,
+          decidedAt: now,
+        },
+      });
+  }
+};
+
+export const batchUpdateApplicationStatus = async (eventId: string, status: string, appIds: string[], x: Executor = db()) => {
+  const now = new Date();
+  for (let i = 0; i < appIds.length; i += 500) {
+    await x
+      .update(applications)
+      .set({ status, updatedAt: now })
+      .where(and(eq(applications.eventId, eventId), inArray(applications.id, appIds.slice(i, i + 500))));
+  }
+};

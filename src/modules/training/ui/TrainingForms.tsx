@@ -10,8 +10,11 @@ import {
   askQuestionAction,
   assignInstructorAction,
   createSessionAction,
+  deleteMaterialAction,
   deleteSessionAction,
+  removeInstructorAction,
   submitFeedbackAction,
+  updateSessionAction,
 } from "../actions";
 
 const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
@@ -19,7 +22,7 @@ const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-
 const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
 
 export function CreateSessionForm({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(createSessionAction);
+  const [state, onSubmit, pending] = useKeepForm(createSessionAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -33,6 +36,34 @@ export function CreateSessionForm({ eventId }: { eventId: string }) {
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>{pending ? "Ekleniyor…" : "Oturum ekle"}</button>
     </form>
+  );
+}
+
+export function EditSessionForm({
+  eventId,
+  session,
+}: {
+  eventId: string;
+  session: { id: string; title: string; description: string | null; location: string | null; startsAtLocal: string; endsAtLocal: string };
+}) {
+  const [state, onSubmit, pending] = useKeepForm(updateSessionAction);
+  return (
+    <details className="border border-[var(--border)] bg-surface-2 p-3 text-xs">
+      <summary className="cursor-pointer font-bold">Oturum bilgilerini düzenle</summary>
+      <form onSubmit={onSubmit} className="mt-3 space-y-3" noValidate>
+        <input type="hidden" name="eventId" value={eventId} />
+        <input type="hidden" name="sessionId" value={session.id} />
+        <Field id={`es-t-${session.id}`} name="title" label="Oturum başlığı" defaultValue={session.title} required />
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field id={`es-l-${session.id}`} name="location" label="Konum / salon" defaultValue={session.location ?? ""} />
+          <Field id={`es-s-${session.id}`} name="startsAt" type="datetime-local" label="Başlangıç" defaultValue={session.startsAtLocal} required />
+          <Field id={`es-e-${session.id}`} name="endsAt" type="datetime-local" label="Bitiş" defaultValue={session.endsAtLocal} required />
+        </div>
+        <TextArea id={`es-d-${session.id}`} name="description" label="Açıklama" defaultValue={session.description ?? ""} rows={2} />
+        <FormMessage {...state} />
+        <button type="submit" disabled={pending} className={btnSm}>{pending ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</button>
+      </form>
+    </details>
   );
 }
 
@@ -72,8 +103,54 @@ export function AssignInstructorForm({
   );
 }
 
+export function RemoveInstructorButton({
+  eventId,
+  sessionId,
+  userId,
+  fullName,
+}: {
+  eventId: string;
+  sessionId: string;
+  userId: string;
+  fullName: string;
+}) {
+  const [state, onSubmit, pending] = useKeepForm(removeInstructorAction, {
+    confirmMessage: `${fullName} adlı eğitmeni bu oturumdan çıkarmak istediğine emin misin?`,
+  });
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-1">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <input type="hidden" name="userId" value={userId} />
+      <button type="submit" disabled={pending} title="Oturumdan çıkar" className="ml-1 font-mono text-[11px] text-red-700 hover:underline">
+        {pending ? "…" : "×"}
+      </button>
+      {state.error && <span className="text-[11px] text-red-700">{state.error}</span>}
+    </form>
+  );
+}
+
+export function DeleteMaterialButton({ eventId, sessionId, materialId }: { eventId: string; sessionId: string; materialId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(deleteMaterialAction, {
+    confirmMessage: "Bu eğitim materyalini silmek istediğine emin misin?",
+  });
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-1">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <input type="hidden" name="materialId" value={materialId} />
+      <button type="submit" disabled={pending} className="font-mono text-[11px] text-red-700 underline underline-offset-2">
+        {pending ? "Siliniyor…" : "Sil"}
+      </button>
+      {state.error && <span className="text-[11px] text-red-700">{state.error}</span>}
+    </form>
+  );
+}
+
 export function DeleteSessionButton({ eventId, sessionId }: { eventId: string; sessionId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(deleteSessionAction);
+  const [state, onSubmit, pending] = useKeepForm(deleteSessionAction, {
+    confirmMessage: "Bu eğitim oturumunu ve bağlı materyal/soruları silmek istediğine emin misin?",
+  });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="eventId" value={eventId} />
@@ -85,7 +162,7 @@ export function DeleteSessionButton({ eventId, sessionId }: { eventId: string; s
 }
 
 export function AnswerQuestionForm({ eventId, sessionId, questionId }: { eventId: string; sessionId: string; questionId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(answerQuestionAction);
+  const [state, onSubmit, pending] = useKeepForm(answerQuestionAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-end gap-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -111,8 +188,8 @@ export function QuickSessionForms({
   canTeach: boolean;
   canFeedback: boolean;
 }) {
-  const [mState, onMat, mPending] = useKeepForm(addMaterialAction);
-  const [qState, onQ, qPending] = useKeepForm(askQuestionAction);
+  const [mState, onMat, mPending] = useKeepForm(addMaterialAction, { resetOnOk: true });
+  const [qState, onQ, qPending] = useKeepForm(askQuestionAction, { resetOnOk: true });
   const [fState, onF, fPending] = useKeepForm(submitFeedbackAction);
 
   return (

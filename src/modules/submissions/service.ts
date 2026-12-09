@@ -3,14 +3,16 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { assertNotArchived, getSetting } from "../events/service";
 import { getStorage, newStorageKey, type FileStorage } from "../files/storage";
 import { can, type Actor } from "../identity/authorization";
 import { getEffectiveDeadline } from "../jam/service";
 import { isActiveTeamMember } from "../teams/service";
 import { extractAndValidateHtml5Zip, validateGameEntryPath } from "./html5-zip";
+import { signGamePreviewToken, verifyGamePreviewToken } from "./preview-token";
 import * as repo from "./repo";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
@@ -57,6 +59,7 @@ async function assertActiveTeam(actor: Actor, eventId: string, teamId: string) {
 /** Oyun kaydı oluştur veya güncelle (kabul 12 & 13: aktif takım üyesi + teslim süresi içinde). */
 export async function upsertGame(actor: Actor, eventId: string, teamId: string, input: unknown, clock: Clock = systemClock) {
   await assertActiveTeam(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   await assertWithinDeadline(eventId, clock);
   const p = gameSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -87,6 +90,7 @@ export async function uploadHtml5Version(
   storage: FileStorage = getStorage(),
 ) {
   await assertActiveTeam(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   await assertWithinDeadline(eventId, clock);
 
   const game = await repo.findGameByTeam(eventId, teamId);
@@ -144,6 +148,7 @@ export async function uploadHtml5Version(
 /** Jüriye gidecek sürümü kesinleştirir (kabul 13: süre sonrası engellenir; yalnızca `ready` sürüm). */
 export async function finalizeGameVersion(actor: Actor, eventId: string, teamId: string, versionId: string, clock: Clock = systemClock) {
   await assertActiveTeam(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   await assertWithinDeadline(eventId, clock);
   if (!isUuid(versionId)) throw notFound();
 
@@ -165,6 +170,7 @@ export async function finalizeGameVersion(actor: Actor, eventId: string, teamId:
 /** Organizatör yayın onayı / reddi (PDF 12). */
 export async function reviewGamePublication(actor: Actor, eventId: string, gameId: string, decision: "published" | "rejected", note?: string) {
   if (!can(actor, "submission.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(gameId)) throw notFound();
   const game = await repo.findGameById(eventId, gameId);
   if (!game) throw notFound();
@@ -197,6 +203,23 @@ export async function getPublishedGamePage(slug: string) {
   return { ...found, finalVersion };
 }
 
+/** Herkese açık etkinlik vitrini için yalnızca `published` oyunları listeler. */
+export async function listPublishedGamesForEvent(eventId: string) {
+  const rows = await repo.listEventGames(eventId);
+  return rows.filter((r) => r.game.status === "published");
+}
+
+async function readBundleAsset(storagePrefix: string, cleanPath: string, storage: FileStorage) {
+  const manifestRaw = await storage.get(storagePrefix).catch(() => null);
+  if (!manifestRaw) return null;
+  const manifest = JSON.parse(manifestRaw.toString("utf8")) as BundleManifest;
+  const entry = manifest.files[cleanPath];
+  if (!entry) return null;
+  const data = await storage.get(entry.key).catch(() => null);
+  if (!data) return null;
+  return { data, mime: entry.mime };
+}
+
 /**
  * İzole oyun origin'i (`/g/[versionId]/[...path]`) için güvenli dosya okuyucu (kabul 23).
  * Yalnızca `published` + `ready` sürümlerden, doğrulanmış göreli yollardan okur; yol geçişi → null (404).
@@ -205,17 +228,34 @@ export async function readPublishedGameAsset(versionId: string, rawPath: string,
   if (!isUuid(versionId)) return null;
   const checked = validateGameEntryPath(rawPath);
   if (!checked.ok) return null;
-
   const found = await repo.findPublishedVersion(versionId);
   if (!found) return null;
+  return readBundleAsset(found.version.storagePrefix, checked.cleanPath, storage);
+}
 
-  const manifestRaw = await storage.get(found.version.storagePrefix).catch(() => null);
-  if (!manifestRaw) return null;
-  const manifest = JSON.parse(manifestRaw.toString("utf8")) as BundleManifest;
-  const entry = manifest.files[checked.cleanPath];
-  if (!entry) return null;
+/**
+ * Yayın öncesi yetkili önizleme okuyucusu (`/g/p/[token]/[versionId]/[...path]`):
+ * Organizatör, atanan jüri veya aktif takım üyesi için üretilmiş kısa ömürlü imzalı jetonla `ready` sürümü sunar.
+ */
+export async function readPreviewGameAsset(
+  versionId: string,
+  token: string,
+  rawPath: string,
+  storage: FileStorage = getStorage(),
+  clock: Clock = systemClock,
+) {
+  if (!isUuid(versionId)) return null;
+  if (!verifyGamePreviewToken(token, versionId, clock)) return null;
+  const checked = validateGameEntryPath(rawPath);
+  if (!checked.ok) return null;
+  const found = await repo.findReadyVersion(versionId);
+  if (!found) return null;
+  return readBundleAsset(found.version.storagePrefix, checked.cleanPath, storage);
+}
 
-  const data = await storage.get(entry.key).catch(() => null);
-  if (!data) return null;
-  return { data, mime: entry.mime };
+/** Sunucuda yetkisi doğrulanmış kullanıcılar için izole `GAME_ORIGIN` önizleme iframe URL'si üretir. */
+export function buildGamePreviewUrl(versionId: string, entryPath: string | null = "index.html", clock: Clock = systemClock): string {
+  const gameOrigin = new URL(env().GAME_ORIGIN).origin;
+  const token = signGamePreviewToken(versionId, 1800, clock);
+  return `${gameOrigin}/g/p/${token}/${versionId}/${entryPath ?? "index.html"}`;
 }

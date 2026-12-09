@@ -1,10 +1,13 @@
+import { eq, lt, or } from "drizzle-orm";
 import { db, isForeignKeyViolation, isUniqueViolation } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, unauthenticated, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { events } from "../events/schema";
 import { can, type Actor, type Role } from "./authorization";
 import { hit, reset } from "./rate-limit";
 import * as repo from "./repo";
+import { eventMemberships, oneTimeTokens, rateLimits, sessions, users } from "./schema";
 import { createSession, revokeAllSessions, revokeSessionByToken } from "./session";
 import { looksLikeToken, newToken, sha256 } from "./tokens";
 import { burnVerificationTime, hashPassword, verifyPassword } from "./password";
@@ -234,6 +237,46 @@ export async function listUsers(actor: Actor) {
   return repo.listUsers();
 }
 
+export async function listUsersWithRoles(actor: Actor, q?: string) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const [allUsers, memberships] = await Promise.all([
+    repo.listUsers(),
+    db()
+      .select({
+        userId: eventMemberships.userId,
+        role: eventMemberships.role,
+        eventName: events.name,
+        eventYear: events.year,
+      })
+      .from(eventMemberships)
+      .innerJoin(events, eq(eventMemberships.eventId, events.id)),
+  ]);
+  const rolesByUser = new Map<string, Array<{ role: Role; eventName: string; eventYear: number }>>();
+  for (const m of memberships) {
+    const arr = rolesByUser.get(m.userId) ?? [];
+    arr.push({ role: m.role as Role, eventName: m.eventName, eventYear: m.eventYear });
+    rolesByUser.set(m.userId, arr);
+  }
+  const needle = q?.trim().toLocaleLowerCase("tr-TR") ?? "";
+  return allUsers
+    .filter((u) => !needle || u.fullName.toLocaleLowerCase("tr-TR").includes(needle) || u.email.toLowerCase().includes(needle))
+    .map((u) => ({ ...u, eventRoles: rolesByUser.get(u.id) ?? [] }));
+}
+
+/** `/uyeler` rol atama otomatik tamamlaması için aktif kullanıcı e-postaları (yalnızca `member.manage`). */
+export async function listAssignableUsers(actor: Actor, eventId: string) {
+  if (!can(actor, "member.manage", { eventId })) throw notFound();
+  return db().select({ email: users.email, fullName: users.fullName }).from(users).where(eq(users.isActive, true)).limit(300);
+}
+
+export async function resendActivationByAdmin(actor: Actor, targetUserId: string) {
+  if (!can(actor, "user.manage")) throw forbidden();
+  const u = await repo.findUserById(targetUserId);
+  if (!u || !u.isActive) throw notFound("Aktif kullanıcı bulunamadı.");
+  await recordAudit({ actorUserId: actor.userId, action: "user.resend_activation", resourceType: "user", resourceId: u.id });
+  return { id: u.id, email: u.email };
+}
+
 export async function createUserByAdmin(actor: Actor, input: { email: string; fullName: string }) {
   if (!can(actor, "user.manage")) throw forbidden();
   const name = profileSchema.shape.fullName.safeParse(input.fullName);
@@ -256,3 +299,34 @@ export async function assignMemberByEmail(actor: Actor, input: { email: string; 
 }
 
 export const countMembers = (role: Role, eventIds: string[]) => repo.countDistinctMembers(role, eventIds);
+
+/**
+ * Bakım cron'u (Faz 9.1): süresi dolmuş/eski iptal edilmiş oturumları, tek kullanımlık jetonları
+ * ve 24 saatten eski hız sınırı sayaçlarını güvenli şekilde temizler.
+ */
+export async function cleanupExpiredAuthRecords(clock: Clock = systemClock) {
+  const now = clock.now();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  const [delSessions, delTokens, delLimits] = await Promise.all([
+    db()
+      .delete(sessions)
+      .where(or(lt(sessions.expiresAt, now), lt(sessions.revokedAt, sevenDaysAgo)))
+      .returning({ id: sessions.id }),
+    db()
+      .delete(oneTimeTokens)
+      .where(or(lt(oneTimeTokens.expiresAt, now), lt(oneTimeTokens.usedAt, sevenDaysAgo)))
+      .returning({ id: oneTimeTokens.id }),
+    db()
+      .delete(rateLimits)
+      .where(lt(rateLimits.windowStart, oneDayAgo))
+      .returning({ key: rateLimits.key }),
+  ]);
+
+  return {
+    sessionsDeleted: delSessions.length,
+    tokensDeleted: delTokens.length,
+    rateLimitsDeleted: delLimits.length,
+  };
+}

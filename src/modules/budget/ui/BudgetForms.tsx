@@ -9,15 +9,18 @@ import {
   addInventoryAction,
   addSponsorAction,
   recordExpenseAction,
+  updateInventoryAction,
+  updateSponsorStatusAction,
   voidExpenseAction,
 } from "../actions";
 
 const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
 const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
+const btnSec = "px-btn bg-surface px-2.5 py-1 text-xs disabled:opacity-60";
 const btnDanger = "px-btn bg-surface px-2.5 py-1 text-xs text-red-700 disabled:opacity-60";
 
 export function AddSponsorForm({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(addSponsorAction);
+  const [state, onSubmit, pending] = useKeepForm(addSponsorAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -34,8 +37,25 @@ export function AddSponsorForm({ eventId }: { eventId: string }) {
   );
 }
 
+export function UpdateSponsorStatusForm({ eventId, sponsorId, status }: { eventId: string; sponsorId: string; status: string }) {
+  const [state, onSubmit, pending] = useKeepForm(updateSponsorStatusAction);
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-1.5">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="sponsorId" value={sponsorId} />
+      <select name="status" defaultValue={status} className="border border-[var(--border)] bg-surface px-2 py-0.5 text-xs">
+        <option value="promised">Taahhüt</option>
+        <option value="received">Alındı</option>
+        <option value="cancelled">İptal</option>
+      </select>
+      <button type="submit" disabled={pending} className={btnSec}>{pending ? "…" : "Kaydet"}</button>
+      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
+    </form>
+  );
+}
+
 export function AddBudgetLineForm({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(addBudgetLineAction);
+  const [state, onSubmit, pending] = useKeepForm(addBudgetLineAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -52,7 +72,7 @@ export function AddBudgetLineForm({ eventId }: { eventId: string }) {
 }
 
 export function RecordExpenseForm({ eventId, lines }: { eventId: string; lines: Array<{ id: string; title: string; category: string }> }) {
-  const [state, onSubmit, pending] = useKeepForm(recordExpenseAction);
+  const [state, onSubmit, pending] = useKeepForm(recordExpenseAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -74,7 +94,10 @@ export function RecordExpenseForm({ eventId, lines }: { eventId: string; lines: 
 }
 
 export function VoidExpenseForm({ eventId, expenseId }: { eventId: string; expenseId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(voidExpenseAction);
+  const [state, onSubmit, pending] = useKeepForm(voidExpenseAction, {
+    resetOnOk: true,
+    confirmMessage: "Bu gider kaydı iptal olarak işaretlenecek (kayıt silinmez, denetim geçmişinde kalır). Devam edilsin mi?",
+  });
   return (
     <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -87,7 +110,7 @@ export function VoidExpenseForm({ eventId, expenseId }: { eventId: string; expen
 }
 
 export function AddInventoryForm({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(addInventoryAction);
+  const [state, onSubmit, pending] = useKeepForm(addInventoryAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -99,6 +122,44 @@ export function AddInventoryForm({ eventId }: { eventId: string }) {
       </div>
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btnSm}>{pending ? "Ekleniyor…" : "Envantere ekle"}</button>
+    </form>
+  );
+}
+
+export function UpdateInventoryForm({
+  eventId,
+  itemId,
+  quantity,
+  owner,
+}: {
+  eventId: string;
+  itemId: string;
+  quantity: number;
+  owner: string;
+}) {
+  const [state, onSubmit, pending] = useKeepForm(updateInventoryAction);
+  return (
+    <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-1.5 text-xs" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="itemId" value={itemId} />
+      <input
+        name="quantity"
+        type="number"
+        min={0}
+        defaultValue={quantity}
+        aria-label="Adet"
+        className="w-16 border border-[var(--border)] bg-surface px-1.5 py-0.5 font-mono"
+        required
+      />
+      <input
+        name="owner"
+        defaultValue={owner}
+        aria-label="Sorumlu"
+        className="w-36 border border-[var(--border)] bg-surface px-1.5 py-0.5"
+        required
+      />
+      <button type="submit" disabled={pending} className={btnSec}>{pending ? "…" : "Güncelle"}</button>
+      {state.error && <span className="text-red-700">{state.error}</span>}
     </form>
   );
 }

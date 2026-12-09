@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventShell } from "@/components/panel/EventShell";
-import { formatDateTR } from "@/lib/datetime";
+import { formatDateTR, toLocalInput } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
@@ -12,8 +12,11 @@ import {
   AnswerQuestionForm,
   AssignInstructorForm,
   CreateSessionForm,
+  DeleteMaterialButton,
   DeleteSessionButton,
+  EditSessionForm,
   QuickSessionForms,
+  RemoveInstructorButton,
 } from "@/modules/training/ui/TrainingForms";
 
 export const dynamic = "force-dynamic";
@@ -68,9 +71,37 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
 
               {s.description && <p>{s.description}</p>}
 
-              <div className="text-xs text-muted">
-                Eğitmenler:{" "}
-                <strong>{s.instructors.length > 0 ? s.instructors.map((i) => i.fullName).join(", ") : "Henüz atanmadı"}</strong>
+              {canManage && (
+                <EditSessionForm
+                  eventId={event.id}
+                  session={{
+                    id: s.id,
+                    title: s.title,
+                    description: s.description,
+                    location: s.location,
+                    startsAtLocal: toLocalInput(s.startsAt),
+                    endsAtLocal: toLocalInput(s.endsAt),
+                  }}
+                />
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>Eğitmenler:</span>
+                {s.instructors.length === 0 ? (
+                  <strong>Henüz atanmadı</strong>
+                ) : (
+                  s.instructors.map((i) => (
+                    <span key={i.userId} className="inline-flex items-center border border-[var(--border)] bg-surface-2 px-2 py-0.5 text-ink">
+                      <strong>{i.fullName}</strong>
+                      <span className="ml-1 font-mono text-[11px] text-muted">
+                        ({i.role === "assistant_instructor" ? "Yardımcı" : "Eğitmen"})
+                      </span>
+                      {canManage && (
+                        <RemoveInstructorButton eventId={event.id} sessionId={s.id} userId={i.userId} fullName={i.fullName} />
+                      )}
+                    </span>
+                  ))
+                )}
               </div>
 
               {canManage && (
@@ -83,14 +114,17 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
                   <h4 className="mb-1.5 font-bold">Materyaller ({s.materials.length})</h4>
                   <ul className="space-y-1">
                     {s.materials.map((m) => (
-                      <li key={m.id} className="flex flex-wrap items-center gap-2">
-                        <span className="border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px] uppercase">{m.kind}</span>
-                        {m.url ? (
-                          <a href={m.url} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">{m.title} ↗</a>
-                        ) : (
-                          <span className="font-medium">{m.title}</span>
-                        )}
-                        {m.body && <span className="text-muted">— {m.body}</span>}
+                      <li key={m.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px] uppercase">{m.kind}</span>
+                          {m.url ? (
+                            <a href={m.url} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">{m.title} ↗</a>
+                          ) : (
+                            <span className="font-medium">{m.title}</span>
+                          )}
+                          {m.body && <span className="text-muted">— {m.body}</span>}
+                        </div>
+                        {canTeach && <DeleteMaterialButton eventId={event.id} sessionId={s.id} materialId={m.id} />}
                       </li>
                     ))}
                   </ul>

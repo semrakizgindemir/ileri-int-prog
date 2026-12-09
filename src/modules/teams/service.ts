@@ -1,12 +1,13 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { assertNotArchived, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
 import { formBalancedTeams } from "./algorithm";
 import * as repo from "./repo";
 import { teamFormationRuns, teams } from "./schema";
@@ -54,12 +55,38 @@ export async function listFormationRuns(actor: Actor, eventId: string) {
   return repo.listRuns(eventId);
 }
 
+/** Takım değişiklik geçmişi (oluşturma, taşıma, çıkarma — gerekçe ve işlemi yapanla birlikte). */
+export async function listTeamChanges(actor: Actor, eventId: string) {
+  if (!can(actor, "team.manage", { eventId })) throw notFound();
+  const [changes, teamRows] = await Promise.all([repo.listChanges(eventId), repo.listEventTeams(eventId)]);
+  const userIds = [
+    ...new Set(
+      changes.flatMap((c) => [c.userId, c.byUser].filter((id): id is string => typeof id === "string" && id.length > 0)),
+    ),
+  ];
+  const userRows = userIds.length > 0 ? await db().select({ id: users.id, fullName: users.fullName }).from(users).where(inArray(users.id, userIds)) : [];
+  const userName = new Map(userRows.map((u) => [u.id, u.fullName]));
+  const teamName = new Map(teamRows.map((t) => [t.id, t.name]));
+
+  return changes.map((c) => ({
+    id: c.id,
+    type: c.type,
+    userName: c.userId ? (userName.get(c.userId) ?? "—") : null,
+    fromTeamName: c.fromTeamId ? (teamName.get(c.fromTeamId) ?? "—") : null,
+    toTeamName: c.toTeamId ? (teamName.get(c.toTeamId) ?? "—") : null,
+    reason: c.reason,
+    byUserName: c.byUser ? (userName.get(c.byUser) ?? "Sistem") : "Sistem",
+    at: c.at,
+  }));
+}
+
 /**
  * Dengeli + tohumlu takım dağıtımı ön izlemesi üretir (PDF 10, kabul 10).
  * Yetersiz tasarımcı/programcı varsa hata fırlatır ve hiçbir satır yazmaz.
  */
 export async function previewTeamFormation(actor: Actor, eventId: string, opts: { seed?: number } = {}) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const [size, minDesigners, minProgrammers, participants] = await Promise.all([
     getSetting(eventId, "teams.size"),
     getSetting(eventId, "teams.min_designers"),
@@ -90,6 +117,7 @@ export async function previewTeamFormation(actor: Actor, eventId: string, opts: 
 /** Taslak takım dağıtımını uygular (kilitli; eski aktif üyelikler geçmişte korunarak kapatılır). */
 export async function applyTeamFormation(actor: Actor, eventId: string, runId: string, clock: Clock = systemClock) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(runId)) throw notFound();
   const now = clock.now();
 
@@ -124,6 +152,7 @@ export async function applyTeamFormation(actor: Actor, eventId: string, runId: s
 /** Gerekçeli manuel üye taşıma (geçmiş korunur). */
 export async function moveTeamMember(actor: Actor, eventId: string, input: { userId: string; toTeamId: string; reason: string }, clock: Clock = systemClock) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.userId) || !isUuid(input.toTeamId)) throw notFound();
   const rp = reasonSchema.safeParse(input.reason);
   if (!rp.success) throw validationError(rp.error.issues[0]!.message);
@@ -151,6 +180,7 @@ export async function moveTeamMember(actor: Actor, eventId: string, input: { use
  */
 export async function removeTeamMember(actor: Actor, eventId: string, input: { userId: string; reason: string }, clock: Clock = systemClock) {
   if (!can(actor, "team.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.userId)) throw notFound();
   const rp = reasonSchema.safeParse(input.reason);
   if (!rp.success) throw validationError(rp.error.issues[0]!.message);
@@ -168,6 +198,7 @@ export async function removeTeamMember(actor: Actor, eventId: string, input: { u
 
 export async function renameTeam(actor: Actor, eventId: string, teamId: string, name: string) {
   if (!can(actor, "team.manage", { eventId }) && !(await isActiveTeamMember(actor.userId, teamId))) throw notFound();
+  await assertNotArchived(eventId);
   const trimmed = name.trim();
   if (trimmed.length < 2 || trimmed.length > 60) throw validationError("Takım adı 2–60 karakter olmalı.");
   const [row] = await db().update(teams).set({ name: trimmed }).where(and(eq(teams.id, teamId), eq(teams.eventId, eventId))).returning();

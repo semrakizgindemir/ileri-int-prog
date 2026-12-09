@@ -5,7 +5,9 @@ import { useKeepForm } from "@/components/ui/useKeepForm";
 import { archiveEventAction } from "../actions";
 
 export default function ArchiveEventButton({ eventId, status }: { eventId: string; status: string }) {
-  const [state, onSubmit, pending] = useKeepForm(archiveEventAction);
+  const [state, onSubmit, pending] = useKeepForm(archiveEventAction, {
+    confirmMessage: "Bu etkinlik kalıcı arşive alınacak ve o anki tema sürümü dondurulacak. Bu işlem geri alınamaz. Devam edilsin mi?",
+  });
   if (status === "archived") {
     return <p className="text-sm font-bold">Bu etkinlik arşivde — tema sürümü kalıcı olarak sabitlendi.</p>;
   }

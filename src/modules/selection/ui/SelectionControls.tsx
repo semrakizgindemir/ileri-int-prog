@@ -11,8 +11,10 @@ const smBtn = "px-btn bg-surface px-2.5 py-1 text-xs disabled:opacity-60";
 export type CriterionItem = { id: string; name: string; weight: number; maxScore: number; sortOrder: number };
 
 export function CriteriaManager({ eventId, criteria }: { eventId: string; criteria: CriterionItem[] }) {
-  const [addState, onAdd, addPending] = useKeepForm(createCriterionAction);
-  const [delState, onDel, delPending] = useKeepForm(deleteCriterionAction);
+  const [addState, onAdd, addPending] = useKeepForm(createCriterionAction, { resetOnOk: true });
+  const [delState, onDel, delPending] = useKeepForm(deleteCriterionAction, {
+    confirmMessage: "Bu değerlendirme kriterini silmek istediğine emin misin?",
+  });
 
   return (
     <div className="space-y-4">

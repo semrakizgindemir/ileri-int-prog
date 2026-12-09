@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { eventMemberships, users } from "../identity/schema";
 import { trainingSessions } from "../training/schema";
@@ -39,3 +39,17 @@ export const countEventSessions = async (eventId: string, x: Executor = db()) =>
 
 export const findSessionInEvent = async (eventId: string, sessionId: string, x: Executor = db()) =>
   (await x.select().from(trainingSessions).where(and(eq(trainingSessions.eventId, eventId), eq(trainingSessions.id, sessionId))).limit(1))[0];
+
+export const listEventAttendanceHistory = (eventId: string, limit = 40, x: Executor = db()) =>
+  x
+    .select({
+      history: attendanceHistory,
+      sessionTitle: trainingSessions.title,
+      participantId: attendanceRecords.userId,
+    })
+    .from(attendanceHistory)
+    .innerJoin(attendanceRecords, eq(attendanceHistory.recordId, attendanceRecords.id))
+    .innerJoin(trainingSessions, eq(attendanceRecords.sessionId, trainingSessions.id))
+    .where(eq(attendanceRecords.eventId, eventId))
+    .orderBy(desc(attendanceHistory.changedAt))
+    .limit(limit);

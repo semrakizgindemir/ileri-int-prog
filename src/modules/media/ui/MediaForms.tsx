@@ -18,7 +18,7 @@ const btnSm = "px-btn bg-band px-3 py-1 text-xs text-on-band disabled:opacity-60
 const btnSec = "px-btn bg-surface px-3 py-1 text-xs disabled:opacity-60";
 
 export function CreateAlbumForm({ eventId, canPublic }: { eventId: string; canPublic: boolean }) {
-  const [state, onSubmit, pending] = useKeepForm(createAlbumAction);
+  const [state, onSubmit, pending] = useKeepForm(createAlbumAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -49,7 +49,7 @@ export function AddMediaForm({
   eventId: string;
   albums: Array<{ id: string; title: string; visibility: string }>;
 }) {
-  const [state, onSubmit, pending] = useKeepForm(addMediaAction);
+  const [state, onSubmit, pending] = useKeepForm(addMediaAction, { resetOnOk: true });
   if (albums.length === 0) return <p className="text-sm text-muted">Önce bir albüm oluşturun.</p>;
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
@@ -86,7 +86,7 @@ export function MediaItemActions({
   canModerate: boolean;
 }) {
   const [lState, onLike, lPending] = useKeepForm(likeMediaAction);
-  const [cState, onCom, cPending] = useKeepForm(commentMediaAction);
+  const [cState, onCom, cPending] = useKeepForm(commentMediaAction, { resetOnOk: true });
   const [rState, onRep, rPending] = useKeepForm(reportMediaAction);
   const [mState, onMod, mPending] = useKeepForm(moderateMediaAction);
 

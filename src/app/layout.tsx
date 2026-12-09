@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/pixelify-sans";
 import "@fontsource/press-start-2p";
 import "./globals.css";
+
+// Nonce'lu CSP gereği her sayfa istek anında taze nonce ile dinamik işlenir (Next.js 16 CSP kılavuzu).
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "BAUNTEK Game Jam — Oyun Geliştirme Kampı ve Game Jam Platformu",
@@ -15,11 +19,12 @@ export const metadata: Metadata = {
 // ya da hareket azaltma açıksa atlanır (yanıp sönme olmaz).
 const init = `try{var d=document.documentElement,p=localStorage.getItem("palette");if(p)d.dataset.palette=p;if(sessionStorage.getItem("intro")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)d.dataset.intro="skip"}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="tr" data-palette="poster" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: init }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: init }} />
       </head>
       <body>{children}</body>
     </html>

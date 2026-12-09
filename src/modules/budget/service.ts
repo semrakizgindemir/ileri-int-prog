@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { eventMemberships } from "../identity/schema";
 import { listAllPayroll } from "../payroll/service";
@@ -41,6 +42,7 @@ const inventorySchema = z.object({
 
 export async function addSponsorContribution(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = sponsorSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db()
@@ -50,8 +52,38 @@ export async function addSponsorContribution(actor: Actor, eventId: string, inpu
   return row!;
 }
 
+export async function updateSponsorStatus(
+  actor: Actor,
+  eventId: string,
+  sponsorId: string,
+  status: string,
+) {
+  if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  if (!isUuid(sponsorId)) throw notFound();
+  const sp = z.enum(CONTRIBUTION_STATUSES).safeParse(status);
+  if (!sp.success) throw validationError("Geçersiz sponsor durumu.");
+  return db().transaction(async (tx) => {
+    const [row] = await tx
+      .update(sponsorContributions)
+      .set({ status: sp.data, receivedAt: sp.data === "received" ? new Date() : null })
+      .where(and(eq(sponsorContributions.id, sponsorId), eq(sponsorContributions.eventId, eventId)))
+      .returning();
+    if (!row) throw notFound();
+    await recordAudit({
+      actorUserId: actor.userId,
+      action: "budget.sponsor_status",
+      resourceType: "sponsor_contribution",
+      resourceId: row.id,
+      eventId,
+      metadata: { status: sp.data },
+    }, tx);
+    return row;
+  });
+}
+
 export async function addBudgetLine(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = lineSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db().insert(budgetLines).values({ eventId, ...p.data }).returning();
@@ -60,6 +92,7 @@ export async function addBudgetLine(actor: Actor, eventId: string, input: unknow
 
 export async function recordExpense(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = expenseSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return db().transaction(async (tx) => {
@@ -93,6 +126,35 @@ export async function addInventoryItem(actor: Actor, eventId: string, input: unk
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db().insert(inventoryItems).values({ eventId, ...p.data }).returning();
   return row!;
+}
+
+const inventoryUpdateSchema = z.object({
+  quantity: z.coerce.number().int().min(0, "Adet negatif olamaz."),
+  owner: z.string().trim().min(2, "Sorumlu adı en az 2 karakter olmalı.").max(100),
+}).strict();
+
+export async function updateInventoryItem(actor: Actor, eventId: string, itemId: string, input: unknown) {
+  if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  if (!isUuid(itemId)) throw notFound();
+  const p = inventoryUpdateSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  return db().transaction(async (tx) => {
+    const [row] = await tx
+      .update(inventoryItems)
+      .set({ quantity: p.data.quantity, owner: p.data.owner })
+      .where(and(eq(inventoryItems.id, itemId), eq(inventoryItems.eventId, eventId)))
+      .returning();
+    if (!row) throw notFound();
+    await recordAudit({
+      actorUserId: actor.userId,
+      action: "budget.inventory_update",
+      resourceType: "inventory_item",
+      resourceId: row.id,
+      eventId,
+      metadata: { quantity: p.data.quantity },
+    }, tx);
+    return row;
+  });
 }
 
 /** Etkinlik maliyet raporu: sponsor gelirleri + giderler + payroll'dan okunan eğitmen maliyeti + katılımcı başı maliyet. */

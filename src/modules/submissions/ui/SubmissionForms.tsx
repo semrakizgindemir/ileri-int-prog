@@ -138,7 +138,9 @@ export function FinalizeVersionButton({
 
 export function ReviewPublishForm({ eventId, gameId, status }: { eventId: string; gameId: string; status: string }) {
   const [pubState, onPub, pubPending] = useKeepForm(reviewGamePublishAction);
-  const [rejState, onRej, rejPending] = useKeepForm(reviewGamePublishAction);
+  const [rejState, onRej, rejPending] = useKeepForm(reviewGamePublishAction, {
+    confirmMessage: "Bu oyunu yayın onayı aşamasında reddetmek istediğine emin misin?",
+  });
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       {status !== "published" && (

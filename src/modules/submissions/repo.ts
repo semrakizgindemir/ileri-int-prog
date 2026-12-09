@@ -62,5 +62,15 @@ export const findPublishedVersion = async (versionId: string, x: Executor = db()
       .limit(1)
   )[0];
 
+export const findReadyVersion = async (versionId: string, x: Executor = db()) =>
+  (
+    await x
+      .select({ version: gameVersions, game: games })
+      .from(gameVersions)
+      .innerJoin(games, eq(gameVersions.gameId, games.id))
+      .where(and(eq(gameVersions.id, versionId), eq(gameVersions.buildStatus, "ready")))
+      .limit(1)
+  )[0];
+
 export const insertFinalization = (v: typeof gameFinalizations.$inferInsert, x: Executor = db()) =>
   x.insert(gameFinalizations).values(v);

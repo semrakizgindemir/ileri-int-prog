@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { eventMemberships, users } from "../identity/schema";
-import { games } from "../submissions/schema";
+import { games, gameVersions } from "../submissions/schema";
 import { teamMembers, teams } from "../teams/schema";
 import { awardResults, awards, juryAssignments, juryCriteria, juryCriteriaSets, juryEvaluations, juryScores, publicVotes } from "./schema";
 
@@ -59,12 +59,19 @@ export const insertAssignment = async (v: typeof juryAssignments.$inferInsert, x
 export const findAssignment = async (eventId: string, jurorId: string, gameId: string, x: Executor = db()) =>
   (await x.select().from(juryAssignments).where(and(eq(juryAssignments.eventId, eventId), eq(juryAssignments.jurorId, jurorId), eq(juryAssignments.gameId, gameId))).limit(1))[0];
 
+export const findAssignmentById = async (eventId: string, assignmentId: string, x: Executor = db()) =>
+  (await x.select().from(juryAssignments).where(and(eq(juryAssignments.eventId, eventId), eq(juryAssignments.id, assignmentId))).limit(1))[0];
+
+export const deleteAssignment = async (eventId: string, assignmentId: string, x: Executor = db()) =>
+  (await x.delete(juryAssignments).where(and(eq(juryAssignments.eventId, eventId), eq(juryAssignments.id, assignmentId))).returning())[0];
+
 export const listAssignmentsForJuror = (eventId: string, jurorId: string, x: Executor = db()) =>
   x
-    .select({ assignment: juryAssignments, game: games, teamName: teams.name })
+    .select({ assignment: juryAssignments, game: games, teamName: teams.name, entryPath: gameVersions.entryPath })
     .from(juryAssignments)
     .innerJoin(games, eq(juryAssignments.gameId, games.id))
     .innerJoin(teams, eq(games.teamId, teams.id))
+    .leftJoin(gameVersions, eq(games.finalVersionId, gameVersions.id))
     .where(and(eq(juryAssignments.eventId, eventId), eq(juryAssignments.jurorId, jurorId)));
 
 export const listAllAssignmentsForEvent = (eventId: string, x: Executor = db()) =>
@@ -111,6 +118,16 @@ export const listScoresForEvaluations = (evalIds: string[], x: Executor = db()) 
 
 export const listApprovedEvaluationsForEvent = (eventId: string, x: Executor = db()) =>
   x.select().from(juryEvaluations).where(and(eq(juryEvaluations.eventId, eventId), eq(juryEvaluations.status, "approved")));
+
+export const listAllEvaluationsForEvent = (eventId: string, x: Executor = db()) =>
+  x.select().from(juryEvaluations).where(eq(juryEvaluations.eventId, eventId));
+
+export const listApprovedFeedbackForGame = (eventId: string, gameId: string, x: Executor = db()) =>
+  x
+    .select({ feedback: juryEvaluations.feedback, approvedAt: juryEvaluations.approvedAt })
+    .from(juryEvaluations)
+    .where(and(eq(juryEvaluations.eventId, eventId), eq(juryEvaluations.gameId, gameId), eq(juryEvaluations.status, "approved")))
+    .orderBy(asc(juryEvaluations.approvedAt));
 
 export const listFinalizedGamesForEvent = (eventId: string, x: Executor = db()) =>
   x

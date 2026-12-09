@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import {
@@ -38,7 +39,7 @@ export async function createCriterionAction(_prev: FormState, f: FormData): Prom
     return { ok: "Kriter eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }
@@ -52,7 +53,7 @@ export async function deleteCriterionAction(_prev: FormState, f: FormData): Prom
     return { ok: "Kriter silindi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }
@@ -67,7 +68,7 @@ export async function verifyStudentStatusAction(_prev: FormState, f: FormData): 
     return { ok: "Öğrenci durumu güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }
@@ -86,7 +87,7 @@ export async function saveEvaluationAction(_prev: FormState, f: FormData): Promi
     return { ok: "Değerlendirme kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }
@@ -103,7 +104,7 @@ export async function refreshGithubAction(_prev: FormState, f: FormData): Promis
       : { error: `GitHub alınamadı (${snap.errorMessage ?? snap.status}); değerlendirmeye devam edebilirsin.` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }
@@ -117,7 +118,7 @@ export async function autoAssignSelectionAction(_prev: FormState, f: FormData): 
     return { ok: `Sıralama tamamlandı: ${res.accepted} asil, ${res.waitlisted} yedek, ${res.rejected} ret.` };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }
@@ -137,7 +138,7 @@ export async function setManualDecisionAction(_prev: FormState, f: FormData): Pr
     return { ok: "Manuel karar kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
   }
 }

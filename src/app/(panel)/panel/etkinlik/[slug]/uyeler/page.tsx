@@ -4,7 +4,7 @@ import { EventShell } from "@/components/panel/EventShell";
 import { getEventBySlug } from "@/modules/events/service";
 import { removeMemberAction } from "@/modules/identity/actions";
 import { requireCan } from "@/modules/identity/context";
-import { listEventMembers } from "@/modules/identity/service";
+import { listAssignableUsers, listEventMembers } from "@/modules/identity/service";
 import { roleLabel } from "@/modules/identity/roles";
 import { AssignMemberForm } from "@/modules/identity/ui/AdminForms";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
@@ -16,14 +16,18 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { user, actor } = await requireCan("member.manage", { eventId: event.id }); // organizatör değilse 404
-  const [members, unreadCount] = await Promise.all([listEventMembers(actor, event.id), countUnreadNotifications(actor)]);
+  const [members, assignable, unreadCount] = await Promise.all([
+    listEventMembers(actor, event.id),
+    listAssignableUsers(actor, event.id),
+    countUnreadNotifications(actor),
+  ]);
   return (
     <EventShell actor={actor} userName={user.fullName} event={event} active="uyeler" unreadCount={unreadCount}>
       <h1 className="font-pixel text-3xl font-bold">Üyeler ve roller</h1>
 
       <section className="px-card p-6">
         <h2 className="mb-5 text-xl font-bold">Rol ata</h2>
-        <AssignMemberForm eventId={event.id} />
+        <AssignMemberForm eventId={event.id} suggestions={assignable} />
       </section>
 
       <section className="px-card overflow-x-auto p-6">

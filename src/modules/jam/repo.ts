@@ -1,6 +1,7 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users } from "../identity/schema";
+import { games } from "../submissions/schema";
 import { devlogEntries, jamDeadlines, jamThemes, supportRequests, teamLinks, teamTasks } from "./schema";
 
 export type Executor = Pick<ReturnType<typeof db>, "select" | "insert" | "update" | "delete">;
@@ -47,6 +48,9 @@ export const insertTeamTask = async (v: typeof teamTasks.$inferInsert, x: Execut
 export const updateTeamTaskStatus = async (teamId: string, taskId: string, status: string, x: Executor = db()) =>
   (await x.update(teamTasks).set({ status, updatedAt: new Date() }).where(and(eq(teamTasks.id, taskId), eq(teamTasks.teamId, teamId))).returning())[0];
 
+export const deleteTeamTask = async (teamId: string, taskId: string, x: Executor = db()) =>
+  (await x.delete(teamTasks).where(and(eq(teamTasks.id, taskId), eq(teamTasks.teamId, teamId))).returning())[0];
+
 export const listDevlogs = (teamId: string, x: Executor = db()) =>
   x
     .select({ entry: devlogEntries, authorName: users.fullName })
@@ -87,3 +91,46 @@ export const answerSupport = async (eventId: string, requestId: string, answer: 
       .where(and(eq(supportRequests.id, requestId), eq(supportRequests.eventId, eventId)))
       .returning()
   )[0];
+
+export const closeSupport = async (eventId: string, requestId: string, x: Executor = db()) =>
+  (
+    await x
+      .update(supportRequests)
+      .set({ status: "closed" })
+      .where(and(eq(supportRequests.id, requestId), eq(supportRequests.eventId, eventId)))
+      .returning()
+  )[0];
+
+export const listTasksByTeamIds = (teamIds: string[], x: Executor = db()) =>
+  teamIds.length === 0
+    ? Promise.resolve([])
+    : x.select({ teamId: teamTasks.teamId, status: teamTasks.status }).from(teamTasks).where(inArray(teamTasks.teamId, teamIds));
+
+export const listDevlogStatsByTeamIds = (teamIds: string[], x: Executor = db()) =>
+  teamIds.length === 0
+    ? Promise.resolve([])
+    : x
+        .select({
+          teamId: devlogEntries.teamId,
+          count: sql<string>`count(*)`,
+          lastAt: sql<Date | null>`max(${devlogEntries.createdAt})`,
+        })
+        .from(devlogEntries)
+        .where(inArray(devlogEntries.teamId, teamIds))
+        .groupBy(devlogEntries.teamId);
+
+export const listTeamLinksByTeamIds = (teamIds: string[], x: Executor = db()) =>
+  teamIds.length === 0 ? Promise.resolve([]) : x.select().from(teamLinks).where(inArray(teamLinks.teamId, teamIds));
+
+export const listGamesByTeamIds = (eventId: string, teamIds: string[], x: Executor = db()) =>
+  teamIds.length === 0
+    ? Promise.resolve([])
+    : x
+        .select({
+          teamId: games.teamId,
+          title: games.title,
+          status: games.status,
+          finalVersionId: games.finalVersionId,
+        })
+        .from(games)
+        .where(and(eq(games.eventId, eventId), inArray(games.teamId, teamIds)));

@@ -107,11 +107,15 @@ test("Hesabım sayfası girişsiz erişilemez; girişli kullanıcı profilini g�
 test("yönetim sayfası yalnızca sistem yöneticisine açık (diğerleri 404)", async ({ page }) => {
   await loginOk(page, "organizator@demo.example");
   expect((await page.goto("/panel/yonetim/kullanicilar"))?.status()).toBe(404);
+  expect((await page.request.get("/panel/yonetim/denetim")).status()).toBe(404);
+  expect((await page.request.get("/panel/yonetim/eposta")).status()).toBe(404);
   await page.context().clearCookies();
   await loginOk(page, "admin@demo.example");
   await page.goto("/panel/yonetim/kullanicilar");
   await expect(page.getByRole("heading", { name: "Kullanıcılar" })).toBeVisible();
   await expect(page.getByText("katilimci@demo.example")).toBeVisible();
+  expect((await page.request.get("/panel/yonetim/denetim")).status()).toBe(200);
+  expect((await page.request.get("/panel/yonetim/eposta")).status()).toBe(200);
 });
 
 test("üyeler sayfası: organizatör görür, katılımcı için 404", async ({ page }) => {
@@ -156,10 +160,13 @@ test("rol izolasyonu: her rol yalnızca kendi modüllerini açar, ilgisiz modül
     expect(await statusOf(p), `part:${p}`).toBe(404);
   }
 
-  // Organizatör: tüm etkinlik yönetim modülleri (bütçe, duyuru, sertifika, medya, jüri, özet) açık
+  // Organizatör: tüm etkinlik yönetim modülleri (bütçe, duyuru, sertifika, medya, jüri, özet) ve özet CSV açık
   await page.context().clearCookies();
   await loginOk(page, "organizator@demo.example");
   for (const p of ["ozet", "basvurular", "kabul", "egitim", "yoklama", "ucretler", "takimlar", "jam", "oyun", "juri", "duyurular", "medya", "sertifikalar", "butce"]) {
     expect(await statusOf(p), `org:${p}`).toBe(200);
   }
+  const csvRes = await page.request.get("/api/events/game-jam-kamp-2026/reports/export");
+  expect(csvRes.status()).toBe(200);
+  expect(csvRes.headers()["content-type"]).toContain("text/csv");
 });

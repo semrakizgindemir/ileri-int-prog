@@ -65,9 +65,11 @@ export function UpsertPayrollForm({
 }
 
 export function PayrollRowActions({ eventId, entryId, status }: { eventId: string; entryId: string; status: string }) {
-  const [appState, onApprove, appPending] = useKeepForm(approvePayrollAction);
-  const [payState, onPay, payPending] = useKeepForm(markPaidAction);
-  const [adjState, onAdj, adjPending] = useKeepForm(addAdjustmentAction);
+  const [appState, onApprove, appPending] = useKeepForm(approvePayrollAction, {
+    confirmMessage: "Hakediş kaydı onaylanıp kilitlenecek; sonrasında doğrudan değiştirilemez. Devam edilsin mi?",
+  });
+  const [payState, onPay, payPending] = useKeepForm(markPaidAction, { resetOnOk: true });
+  const [adjState, onAdj, adjPending] = useKeepForm(addAdjustmentAction, { resetOnOk: true });
 
   return (
     <div className="space-y-2">

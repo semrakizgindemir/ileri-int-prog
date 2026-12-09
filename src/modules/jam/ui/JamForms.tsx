@@ -8,7 +8,9 @@ import {
   addDevlogAction,
   addTaskAction,
   answerSupportAction,
+  closeSupportAction,
   createSupportAction,
+  deleteTaskAction,
   extendDeadlineAction,
   setDeadlineAction,
   setGithubRepoAction,
@@ -47,7 +49,7 @@ export function SetDeadlineForm({ eventId, defaultDeadline }: { eventId: string;
 }
 
 export function ExtendDeadlineForm({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(extendDeadlineAction);
+  const [state, onSubmit, pending] = useKeepForm(extendDeadlineAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -61,18 +63,52 @@ export function ExtendDeadlineForm({ eventId }: { eventId: string }) {
   );
 }
 
-export function AddTaskForm({ eventId, teamId }: { eventId: string; teamId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(addTaskAction);
+export function AddTaskForm({
+  eventId,
+  teamId,
+  members = [],
+}: {
+  eventId: string;
+  teamId: string;
+  members?: Array<{ userId: string; fullName: string }>;
+}) {
+  const [state, onSubmit, pending] = useKeepForm(addTaskAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="teamId" value={teamId} />
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-3">
         <Field id="tk-title" name="title" label="Yeni görev başlığı" required />
         <Field id="tk-desc" name="description" label="Açıklama (opsiyonel)" />
+        {members.length > 0 && (
+          <Select
+            id="tk-assignee"
+            name="assigneeId"
+            label="Atanan üye (opsiyonel)"
+            defaultValue=""
+            options={[["", "Atanmadı"] as const, ...members.map((m) => [m.userId, m.fullName] as const)]}
+          />
+        )}
       </div>
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btnSm}>{pending ? "Ekleniyor…" : "Görev ekle"}</button>
+    </form>
+  );
+}
+
+export function DeleteTaskButton({ eventId, teamId, taskId }: { eventId: string; teamId: string; taskId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(deleteTaskAction, {
+    confirmMessage: "Bu görevi silmek istediğine emin misin?",
+  });
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-1">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="teamId" value={teamId} />
+      <input type="hidden" name="taskId" value={taskId} />
+      <button type="submit" disabled={pending} className="px-btn bg-surface px-2 py-1 text-xs">
+        {pending ? "…" : "Sil"}
+      </button>
+      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
     </form>
   );
 }
@@ -96,7 +132,7 @@ export function TaskStatusControl({ eventId, teamId, taskId, status }: { eventId
 }
 
 export function AddDevlogForm({ eventId, teamId }: { eventId: string; teamId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(addDevlogAction);
+  const [state, onSubmit, pending] = useKeepForm(addDevlogAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -124,7 +160,7 @@ export function SetGithubRepoForm({ eventId, teamId, currentUrl }: { eventId: st
 }
 
 export function CreateSupportForm({ eventId, teamId }: { eventId: string; teamId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(createSupportAction);
+  const [state, onSubmit, pending] = useKeepForm(createSupportAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -149,7 +185,7 @@ export function CreateSupportForm({ eventId, teamId }: { eventId: string; teamId
 }
 
 export function AnswerSupportForm({ eventId, requestId }: { eventId: string; requestId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(answerSupportAction);
+  const [state, onSubmit, pending] = useKeepForm(answerSupportAction, { resetOnOk: true });
   return (
     <form onSubmit={onSubmit} className="mt-2 space-y-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -157,6 +193,20 @@ export function AnswerSupportForm({ eventId, requestId }: { eventId: string; req
       <TextArea id={`ans-sp-${requestId}`} name="answer" label="Mentor / organizatör yanıtı" rows={2} required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btnSm}>{pending ? "Kaydediliyor…" : "Yanıtla ve çöz"}</button>
+    </form>
+  );
+}
+
+export function CloseSupportButton({ eventId, requestId }: { eventId: string; requestId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(closeSupportAction);
+  return (
+    <form onSubmit={onSubmit} className="mt-2 inline-flex items-center gap-2">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="requestId" value={requestId} />
+      <button type="submit" disabled={pending} className="px-btn bg-surface px-3 py-1 text-xs">
+        {pending ? "Kapatılıyor…" : "Talebi kapat"}
+      </button>
+      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
     </form>
   );
 }

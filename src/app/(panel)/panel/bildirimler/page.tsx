@@ -46,6 +46,11 @@ export default async function NotificationsPage() {
                   )}
                 </div>
                 <p className="whitespace-pre-line">{n.body}</p>
+                {n.link && (
+                  <p className="pt-1">
+                    <Link href={n.link} className="text-xs font-bold underline underline-offset-4">İlgili sayfayı aç →</Link>
+                  </p>
+                )}
               </li>
             ))}
           </ul>

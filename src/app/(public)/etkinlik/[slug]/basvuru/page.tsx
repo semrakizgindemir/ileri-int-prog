@@ -7,6 +7,7 @@ import { OfferResponseForm } from "@/modules/admissions/ui/AdmissionControls";
 import { getFormOptions, getMyApplication, getRequiredFields, getTranscriptLimitBytes } from "@/modules/applications/service";
 import { STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import ApplicationForm from "@/modules/applications/ui/ApplicationForm";
+import WithdrawApplicationButton from "@/modules/applications/ui/WithdrawApplicationButton";
 import { getApplicationWindow, getEventBySlug } from "@/modules/events/service";
 import { requireUser } from "@/modules/identity/context";
 import { getStudentEligibility } from "@/modules/identity/service";
@@ -79,6 +80,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
             <div><dt className="font-mono text-xs text-muted">ÖĞRENCİ DURUMU</dt><dd className="mt-1 font-bold">{STUDENT_STATUS_LABELS[mine.studentStatus] ?? mine.studentStatus}</dd></div>
             <div><dt className="font-mono text-xs text-muted">SON GÜNCELLEME</dt><dd className="mt-1 font-bold">{formatDateTR(mine.updatedAt, longDate)}</dd></div>
           </dl>
+          {mine.status === "submitted" && <WithdrawApplicationButton eventId={event.id} />}
         </section>
       )}
 
@@ -88,7 +90,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
         </p>
       )}
 
-      {win.open && eligibility.eligible && (
+      {win.open && eligibility.eligible && (!mine || mine.status === "submitted") && (
         <section className="px-card p-6">
           <ApplicationForm eventId={event.id} slug={event.slug} faculties={faculties} initial={initial} maxMb={Math.floor(limit / 1024 / 1024)} editing={!!mine}
             requiredFields={requiredFields} transcript={mine ? { id: mine.transcriptFileId, name: "Yüklenen transkript" } : null} />

@@ -1,4 +1,9 @@
+import { and, desc, eq, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { forbidden, notFound } from "@/lib/errors";
+import { events } from "../events/schema";
+import { can, type Actor } from "../identity/authorization";
+import { users } from "../identity/schema";
 import { auditLog } from "./schema";
 
 type Executor = Pick<ReturnType<typeof db>, "insert">;
@@ -18,4 +23,40 @@ export async function recordAudit(entry: AuditEntry, x: Executor = db()): Promis
     actorUserId: entry.actorUserId, action: entry.action, resourceType: entry.resourceType,
     resourceId: entry.resourceId, eventId: entry.eventId, metadata: entry.metadata ?? {},
   });
+}
+
+/**
+ * Denetim günlüğü görüntüleyici (yalnızca sistem yöneticisi veya ilgili etkinliğin `report.read` yetkilisi).
+ * Değişmez tablodan okur; parola/jeton/transkript içermez.
+ */
+export async function listAuditLogs(
+  actor: Actor,
+  filters: { eventId?: string; action?: string; limit?: number } = {},
+) {
+  if (filters.eventId) {
+    if (!can(actor, "report.read", { eventId: filters.eventId })) throw notFound();
+  } else {
+    if (!can(actor, "user.manage")) throw forbidden();
+  }
+
+  const conds = [];
+  if (filters.eventId) conds.push(eq(auditLog.eventId, filters.eventId));
+  if (filters.action?.trim()) conds.push(ilike(auditLog.action, `%${filters.action.trim()}%`));
+
+  const rows = await db()
+    .select({
+      log: auditLog,
+      actorName: users.fullName,
+      actorEmail: users.email,
+      eventName: events.name,
+      eventSlug: events.slug,
+    })
+    .from(auditLog)
+    .leftJoin(users, eq(auditLog.actorUserId, users.id))
+    .leftJoin(events, eq(auditLog.eventId, events.id))
+    .where(conds.length > 0 ? and(...conds) : undefined)
+    .orderBy(desc(auditLog.at))
+    .limit(Math.min(Math.max(filters.limit ?? 100, 1), 200));
+
+  return rows;
 }

@@ -2,13 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
+import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import {
   addDevlogEntry,
   answerSupportRequest,
+  closeSupportRequest,
   createSupportRequest,
   createTeamTask,
+  deleteTeamTask,
   extendSubmissionDeadline,
   setJamTheme,
   setSubmissionDeadline,
@@ -33,7 +36,7 @@ export async function setThemeAction(_prev: FormState, f: FormData): Promise<For
     return { ok: "Yarışma teması kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -47,7 +50,7 @@ export async function setDeadlineAction(_prev: FormState, f: FormData): Promise<
     return { ok: "Teslim son tarihi kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -61,7 +64,7 @@ export async function extendDeadlineAction(_prev: FormState, f: FormData): Promi
     return { ok: "Teslim süresi uzatıldı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -69,13 +72,32 @@ export async function extendDeadlineAction(_prev: FormState, f: FormData): Promi
 export async function addTaskAction(_prev: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
   const eventId = str(f, "eventId");
+  const assigneeRaw = str(f, "assigneeId").trim();
   try {
-    await createTeamTask(actor, eventId, str(f, "teamId"), { title: str(f, "title"), description: str(f, "description") });
+    await createTeamTask(actor, eventId, str(f, "teamId"), {
+      title: str(f, "title"),
+      description: str(f, "description"),
+      assigneeId: assigneeRaw || null,
+    });
     await rev(eventId);
     return { ok: "Görev eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
+    return { error: message };
+  }
+}
+
+export async function deleteTaskAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await deleteTeamTask(actor, eventId, str(f, "teamId"), str(f, "taskId"));
+    await rev(eventId);
+    return { ok: "Görev silindi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -89,7 +111,7 @@ export async function updateTaskStatusAction(_prev: FormState, f: FormData): Pro
     return { ok: "Görev durumu güncellendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -103,7 +125,7 @@ export async function addDevlogAction(_prev: FormState, f: FormData): Promise<Fo
     return { ok: "Devlog eklendi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -117,7 +139,7 @@ export async function setGithubRepoAction(_prev: FormState, f: FormData): Promis
     return { ok: "GitHub deposu kaydedildi." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -131,7 +153,7 @@ export async function createSupportAction(_prev: FormState, f: FormData): Promis
     return { ok: "Destek talebi oluşturuldu." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
@@ -145,7 +167,21 @@ export async function answerSupportAction(_prev: FormState, f: FormData): Promis
     return { ok: "Destek talebi yanıtlandı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
-    if (status === 500) console.error("action failed", e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
+    return { error: message };
+  }
+}
+
+export async function closeSupportAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await closeSupportRequest(actor, eventId, str(f, "requestId"));
+    await rev(eventId);
+    return { ok: "Destek talebi kapatıldı." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) logError("action failed", e, { module: "jam" });
     return { error: message };
   }
 }
