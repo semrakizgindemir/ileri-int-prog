@@ -129,6 +129,7 @@ test("üyeler sayfası: organizatör görür, katılımcı için 404", async ({ 
 });
 
 test("rol izolasyonu: her rol yalnızca kendi modüllerini açar, ilgisiz modüller 404 döner", async ({ page }) => {
+  test.setTimeout(120_000); // geliştirme modunda ilk derleme ~40 istek; üretimde 5 sn
   const base = "/panel/etkinlik/game-jam-kamp-2026";
   const statusOf = async (p: string) => (await page.request.get(`${base}/${p}`)).status();
 

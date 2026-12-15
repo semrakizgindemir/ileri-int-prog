@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import Script from "next/script";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/pixelify-sans";
@@ -23,10 +24,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="tr" data-palette="yagmur" data-scroll-behavior="smooth" suppressHydrationWarning>
-      <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: init }} />
-      </head>
-      <body>{children}</body>
+      <body>
+        <Script id="palette-init" strategy="beforeInteractive" nonce={nonce} dangerouslySetInnerHTML={{ __html: init }} />
+        {children}
+      </body>
     </html>
   );
 }

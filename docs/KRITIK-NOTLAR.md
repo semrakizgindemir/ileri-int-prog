@@ -17,7 +17,7 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 
 ## Açık kararlar
 - [ ] Barındırma: Vercel + Neon + Blob/R2 + Resend + Cron **mu**, VPS mi
-- [ ] Varsayılan palet: poster (şu an) / night / retro
+- [x] Varsayılan palet: **Yağmur** (karar 2026-12-15; cam ekran açılışı + yandan poster dino)
 
 ## Dosya altyapısı borçları (Faz 3 / dilim 1 ile doğdu)
 - [ ] **Blob/R2 uygulaması:** `FileStorage` arayüzünün canlı uygulaması (Vercel'de disk yazılamaz). Karar: arayüz arkasında, `getStorage()` tek değişim noktası.

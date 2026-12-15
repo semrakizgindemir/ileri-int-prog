@@ -28,9 +28,9 @@ Bir madde ancak gerçekten çalışıyor, güvenli ve testliyse ✅ olur; yalnı
 | 21 | Yazılım mimarisi ve veritabanı | tüm modüller, lib | 0+ | 🟡 iskelet |
 | 22 | Kimlik doğrulama ve yetkilendirme | identity | 1 | 🟡 giriş, oturum, tek kullanımlık jeton, hız sınırı, `can()` tamam; yeni modüllerde `can()` genişler |
 | 23 | Web ve API güvenliği | identity, audit, lib, çapraz | 1+, 9 | 🟡 başlıklar, CSRF (Origin+SameSite), denetim kaydı, IDOR→404 tamam; nonce'lu CSP, tehdit analizi Faz 9 |
-| 24 | Dosya ve kişisel veri güvenliği | files, submissions | 3, 5, 9 | ⬜ |
-| 25 | UI/UX, performans ve test | components, tests, çapraz | 0–9 | 🟡 landing |
-| 26 | Kritik kabul testleri | tests/ | 1–9 | ⬜ |
+| 24 | Dosya ve kişisel veri güvenliği | files, submissions | 3, 5, 9 | ✅ magic-byte/zip koruması, yetkili indirme, saklama politikası (`purgeExpiredTranscripts`); açık: PDF için harici tarama (KRITIK-NOTLAR) |
+| 25 | UI/UX, performans ve test | components, tests, çapraz | 0–9 | ✅ v2 arayüz (Yağmur) tüm sitede, erişilebilirlik/mobil e2e, performans testleri (`docs/PERF.md`) |
+| 26 | Kritik kabul testleri | tests/ | 1–9 | ✅ 24/24 (`docs/TESTS.md`, `scripts/check-acceptance.ts`) |
 | 27 | Git, dokümantasyon ve canlıya alma | docs, çapraz | 0, 9 | 🟡 repo+README |
 
 ## Puanlama (100)

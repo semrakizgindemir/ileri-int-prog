@@ -1,4 +1,4 @@
-# Tasarım v2 — "Uyanış" (karar kaydı; henüz uygulanmadı)
+# Tasarım v2 — "Uyanış" (karar kaydı; **uygulandı**, bkz. en alttaki "Uygulama")
 
 v1 ("Dino Run", açık poster paleti) olduğu gibi kalır. v2 ayrı bir katmandır; kullanıcı "başla" demeden prototip/uygulama yapılmaz.
 
@@ -38,3 +38,13 @@ Kullanıcı: çöl teması projeye ve Balıkesir'e uymuyor; yöreyi **sis, yağm
 - **Yıkım:** üçüncü varyant `?wall=mist` (varsayılan): sis dither bantları rüzgârla savrulur, eski sahne piksel karolara dağılıp uçar; `glass` ve `blocks` duruyor. Dev dinozor → oyuncu devri aynı.
 - **Parkur = hava:** Başvuru sis → Seçim yapraklar/rüzgâr → Eğitim yağmur → Jam yağmur → Jüri açılış (kendi hava hikâyesi, palet seçiminden bağımsız); bölüm görünürken ~15 fps yeniden çizilir.
 - Bilinen: ses (rüzgâr dahil) test edilmedi; videolar kare kare; ağır dither/sis düşük cihazda yük olabilir (statik sürüm planlı); tür/kaz engeli eklenmedi.
+
+
+## Uygulama (2026-12-15) — kullanıcının nihai kararı: Yağmur paleti · cam ekran · yandan poster dino
+- **Palet:** `yagmur` varsayılan (`<html data-palette="yagmur">`, `DEFAULT_THEME`, `event_themes.palette` DEFAULT + CHECK, migrasyon `0015_palette_yagmur`). `sis`, `sonbahar` etkinlik teması/seçici seçeneği; `poster` "Afiş (açık)", `night`, `retro` geriye uyum için durur. Hata/başarı: `--danger/--danger-bg/--ok/--ok-bg` token'ları (sabit `red-700` vb. kaldırıldı).
+- **Yüzey dili:** `.px-card` düz (ince çizgi); sert kenar+gölge yalnızca etkileşimli öğelerde (`.px-btn`, hover kart, giriş alanları). Ana düğme = `bg-accent text-on-accent`.
+- **Kod:** `src/lib/pixel/` (util, palette, draw, runner [saf motor], render, intro [cam sahnesi], env) · `components/landing/{HeroStage,PageIntro,Track,LandingNav,Ridge}`. Canvas paleti CSS token'larıyla `palette.test.ts` ile eşleştirilir.
+- **Açılış:** her tam sayfa yüklemesinde (landing + etkinlik vitrini + arşiv); `sessionStorage.intro="1"` (testler) veya `prefers-reduced-motion` ise oynamaz; istemci gezinmesinde tekrar etmez. Esc/tıklama/"Atla". Sunucu tarafı `.intro-cover` örtüsü yanıp sönmeyi önler (8 sn CSS yedeği).
+- **Hero oyunu:** yalnızca hero'da; boşluk/↑/dokun zıplar, ↓ hızlı iner, çarpınca GAME OVER + yeniden başlat; HI `localStorage`; duraklat düğmesi; tuşlar yalnızca hero ≥%50 görünürken ve form öğelerinde değilken.
+- **Süreç parkuru:** 6 aşama `phases` verisinden; metin DOM'da (`<ol>`), tuval görsel; reduced-motion'da statik liste.
+- **Yapılmadı (bilinçli):** ses (prototipte vardı; varsayılan kapalı olacaktı — canlıya taşınmadı), piksel-blok/sis yıkım varyantları, önden dino, video kare dizisi.

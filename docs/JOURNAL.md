@@ -2,6 +2,13 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-15 — UI v2 tüm siteye uygulandı (Yağmur · cam ekran · yandan dino)
+- Yapıldı: palet sistemi (yağmur varsayılan; sis/sonbahar/afiş/gece/retro), `danger/ok` token'ları, düz kartlar, migrasyon `0015_palette_yagmur` (CHECK + DEFAULT); landing yeniden yazıldı — cam çatlama/kırılma açılışı, hero'da gerçekten oynanabilir koşu (saf motor `runner.ts`, 7 birim test), süreç parkuru, üst çubukta kaydırma koşucusu, çam tepesi ayraçları; `PageIntro` etkinlik vitrini/arşivde; favicon (`icon.svg`); layout init script'i `next/script` ile (React `<script>` uyarısı bitti).
+- Denetim: 3 etkinlik × 21 panel sayfası × 6 rol taraması — 500/konsol hatası yok, yetkisiz sayfalar 404; 33 sayfanın ekran görüntüsü yağmur paletinde tutarlı.
+- Testler: 190 birim/entegrasyon, 24 + 5 yeni (`landing.spec.ts`) e2e (üretim modunda) geçiyor; `auth.spec.ts` rol izolasyonu testine dev-mod zaman aşımı payı eklendi.
+- Açık: ses ve diğer yıkım varyantları canlıya taşınmadı; barındırma kararı (Vercel/VPS) ve Blob/R2 `FileStorage`; PDF tarama sınırı.
+- Sırada: barındırma kararı → canlıya alma; savunma provası (`DEFENSE.md`).
+
 ## 2026-12-09 — Faz 9.1 Güvenlik Sertleştirme & Faz 9.2 Performans / Yük / Erişilebilirlik Testleri
 - Yapıldı (Güvenlik sertleştirme): `src/proxy.ts` + `src/app/layout.tsx` ile her istekte taze kriptografik nonce üreten sıkı CSP (`script-src 'self' 'nonce-...' 'strict-dynamic'`, `/g/*` ve `/api/*` sandbox CSP'leri korunur); `src/lib/log.ts` PII beyaz listeli yapılandırılmış logger + ESLint `no-console` kuralı; `/api/cron/cleanup` genişletmesi (`cleanupExpiredAuthRecords` + `application.retention_days` saklama politikasına göre `purgeExpiredTranscripts`); arşivlenmiş etkinliklerde tüm yazma servislerini engelleyen `assertNotArchived` kilidi.
 - Yapıldı (Yetki matrisi & IDOR): `tests/integration/authz-matrix.test.ts` (34 eylem × 6 rol + çapraz etkinlik IDOR taraması + arşiv yazma kilidi + bakım cron kanıtı).
