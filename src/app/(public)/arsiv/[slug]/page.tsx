@@ -13,7 +13,7 @@ export default async function ArchivedEventPage({ params }: { params: Promise<{ 
   if (!data) notFound();
 
   return (
-    <div data-palette={data.theme.palette} data-font={data.theme.font} className="min-h-screen bg-bg text-ink">
+    <div data-palette={data.theme.palette} data-font={data.theme.font} className="min-h-screen bg-bg text-fg">
       <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
         <Link href="/arsiv" className="text-sm font-medium underline underline-offset-4">← Tüm arşiv</Link>
         <header>

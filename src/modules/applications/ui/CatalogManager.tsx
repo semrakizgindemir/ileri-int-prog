@@ -7,7 +7,7 @@ import { useKeepForm } from "@/components/ui/useKeepForm";
 import { createDepartmentAction, createFacultyAction, deleteDepartmentAction, deleteFacultyAction } from "../actions";
 import type { FacultyOption } from "./ApplicationForm";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
 const delBtn = "px-btn bg-surface px-2.5 py-1 text-xs disabled:opacity-60";
 
 function DeleteBtn({ action, field, id, label }: { action: typeof deleteFacultyAction; field: string; id: string; label: string }) {
@@ -16,7 +16,7 @@ function DeleteBtn({ action, field, id, label }: { action: typeof deleteFacultyA
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name={field} value={id} />
       <button type="submit" disabled={pending} className={delBtn}>{pending ? "…" : label}</button>
-      {state.error && <span role="alert" className="text-xs text-red-700">{state.error}</span>}
+      {state.error && <span role="alert" className="text-xs text-danger">{state.error}</span>}
     </form>
   );
 }

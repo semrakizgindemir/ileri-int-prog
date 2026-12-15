@@ -49,7 +49,7 @@ export default async function PanelPage() {
             <h1 className="mt-1 font-pixel text-3xl font-bold">Merhaba, {user.fullName.split(" ")[0]}</h1>
           </div>
           {unreadCount > 0 && (
-            <Link href="/panel/bildirimler" className="px-btn bg-band px-4 py-2 text-sm text-on-band">
+            <Link href="/panel/bildirimler" className="px-btn bg-accent px-4 py-2 text-sm text-on-accent">
               {unreadCount} okunmamış bildirim →
             </Link>
           )}
@@ -101,7 +101,7 @@ export default async function PanelPage() {
                         <div className="mt-0.5 font-mono text-xs text-muted">/{ev.slug} · {STATUS_BADGE[ev.status] ?? ev.status}</div>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Link href={`/panel/etkinlik/${ev.slug}`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">Yönetim paneli</Link>
+                        <Link href={`/panel/etkinlik/${ev.slug}`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">Yönetim paneli</Link>
                         <Link href={`/panel/etkinlik/${ev.slug}/ayarlar`} className="px-btn bg-surface px-3 py-1.5 text-xs">Ayarlar</Link>
                         <Link href={`/panel/etkinlik/${ev.slug}/uyeler`} className="px-btn bg-surface px-3 py-1.5 text-xs">Üyeler</Link>
                       </div>
@@ -158,7 +158,7 @@ export default async function PanelPage() {
                         <div>
                           <strong>{o.eventName}</strong> — Son onay: {formatDateTR(o.offer.expiresAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
                         </div>
-                        <Link href={`/etkinlik/${o.eventSlug}/basvuru`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">
+                        <Link href={`/etkinlik/${o.eventSlug}/basvuru`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">
                           Onayla / Reddet →
                         </Link>
                       </li>
@@ -208,7 +208,7 @@ export default async function PanelPage() {
                       </div>
                       <div className="flex gap-2">
                         <Link href={`/etkinlik/${ev.slug}`} className="px-btn bg-surface px-3 py-1.5 text-xs">Detay</Link>
-                        <Link href={`/etkinlik/${ev.slug}/basvuru`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">
+                        <Link href={`/etkinlik/${ev.slug}/basvuru`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">
                           {appliedEventIds.has(ev.id) ? "Başvurumu aç" : "Başvur →"}
                         </Link>
                       </div>
@@ -233,7 +233,7 @@ export default async function PanelPage() {
                   </div>
                   <div className="flex gap-2">
                     <Link href={`/sertifika/${c.verifyCode}`} className="px-btn bg-surface px-3 py-1.5 text-xs">Doğrula</Link>
-                    <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">PDF İndir</a>
+                    <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">PDF İndir</a>
                   </div>
                 </li>
               ))}

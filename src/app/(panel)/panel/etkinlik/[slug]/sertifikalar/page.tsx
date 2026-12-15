@@ -69,14 +69,14 @@ export default async function EventCertificatesPage({ params }: { params: Promis
                       </div>
                       <div className="font-mono text-xs text-muted">
                         Seri no: {c.serial} · Düzenlenme: {c.snapshot.issuedDateTR} · Durum:{" "}
-                        <strong className={c.status === "valid" ? "" : "text-red-700"}>
+                        <strong className={c.status === "valid" ? "" : "text-danger"}>
                           {c.status === "valid" ? "Geçerli ✓" : `İptal edildi (${c.revokeReason})`}
                         </strong>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Link href={`/sertifika/${c.verifyCode}`} className="px-btn bg-surface px-3 py-1 text-xs">QR Doğrula ↗</Link>
-                      <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-band px-3 py-1 text-xs text-on-band">PDF İndir</a>
+                      <a href={`/api/certificates/${c.id}/pdf`} className="px-btn bg-accent px-3 py-1 text-xs text-on-accent">PDF İndir</a>
                     </div>
                   </div>
                   <details className="text-xs">

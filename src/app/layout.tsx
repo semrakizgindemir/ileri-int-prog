@@ -22,7 +22,7 @@ const init = `try{var d=document.documentElement,p=localStorage.getItem("palette
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="tr" data-palette="poster" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="tr" data-palette="yagmur" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: init }} />
       </head>

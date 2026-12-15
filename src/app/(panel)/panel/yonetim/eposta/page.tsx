@@ -45,7 +45,7 @@ export default async function EmailOutboxAdminPage({
           </Link>
           <Link href="/panel/yonetim/eposta?status=failed" className="px-card px-card-hover p-4">
             <div className="font-mono text-xs text-muted">Hatalı</div>
-            <div className="mt-1 font-pixel text-3xl font-bold text-red-700">{data.summary.failed}</div>
+            <div className="mt-1 font-pixel text-3xl font-bold text-danger">{data.summary.failed}</div>
           </Link>
         </section>
 
@@ -54,7 +54,7 @@ export default async function EmailOutboxAdminPage({
             <Link
               key={val}
               href={val ? `/panel/yonetim/eposta?status=${val}` : "/panel/yonetim/eposta"}
-              className={`px-btn px-3 py-1 ${sp.status === val || (!sp.status && val === "") ? "bg-band text-on-band" : "bg-surface"}`}
+              className={`px-btn px-3 py-1 ${sp.status === val || (!sp.status && val === "") ? "bg-accent text-on-accent" : "bg-surface"}`}
             >
               {lbl}
             </Link>
@@ -85,7 +85,7 @@ export default async function EmailOutboxAdminPage({
                     </td>
                     <td className="py-2 pr-3 font-mono">{m.toEmail}</td>
                     <td className="py-2 pr-3 font-mono">{m.template}</td>
-                    <td className={`py-2 pr-3 font-bold ${m.status === "failed" ? "text-red-700" : ""}`}>{ST_TR[m.status] ?? m.status}</td>
+                    <td className={`py-2 pr-3 font-bold ${m.status === "failed" ? "text-danger" : ""}`}>{ST_TR[m.status] ?? m.status}</td>
                     <td className="py-2 pr-3 font-mono">{m.attempts}</td>
                     <td className="py-2 pr-3 text-muted">{m.lastError ?? "—"}</td>
                     <td className="py-2 text-right">

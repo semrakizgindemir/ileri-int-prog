@@ -5,7 +5,7 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { autoAssignSelectionAction, createCriterionAction, deleteCriterionAction } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
 const smBtn = "px-btn bg-surface px-2.5 py-1 text-xs disabled:opacity-60";
 
 export type CriterionItem = { id: string; name: string; weight: number; maxScore: number; sortOrder: number };

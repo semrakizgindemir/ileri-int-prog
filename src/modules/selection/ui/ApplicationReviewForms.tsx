@@ -7,7 +7,7 @@ import { useKeepForm } from "@/components/ui/useKeepForm";
 import { refreshGithubAction, saveEvaluationAction, setManualDecisionAction, verifyStudentStatusAction } from "../actions";
 import type { CriterionItem } from "./SelectionControls";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
 
 export function StudentStatusForm({ eventId, applicationId, current }: { eventId: string; applicationId: string; current: string }) {
   const [state, onSubmit, pending] = useKeepForm(verifyStudentStatusAction);

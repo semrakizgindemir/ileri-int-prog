@@ -6,7 +6,7 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { saveCreativeInputAction } from "../actions";
 
-const btn = "px-btn bg-band px-5 py-2.5 text-sm text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-5 py-2.5 text-sm text-on-accent disabled:opacity-60";
 
 export default function CreativeForm(props: {
   eventId: string; conceptCount: number; colorCount: number;

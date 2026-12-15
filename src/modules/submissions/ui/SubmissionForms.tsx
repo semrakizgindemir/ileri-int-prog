@@ -8,8 +8,8 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { finalizeVersionAction, reviewGamePublishAction, saveGameAction } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
-const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
+const btnSm = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
 const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
 
 export function GameInfoForm({

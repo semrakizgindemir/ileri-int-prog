@@ -124,6 +124,6 @@ describe("tema geçmişi korunur (PDF 02: geçmiş temalar)", () => {
     expect((await code(restoreTheme(org, a.id, foreign.id)))?.code).toBe("not_found");
     expect((await code(restoreTheme(other, a.id, foreign.id)))?.code).toBe("not_found");
     expect((await code(listThemeHistory(other, a.id)))?.code).toBe("not_found");
-    expect((await getTheme(a.id)).palette).toBe("poster");
+    expect((await getTheme(a.id)).palette).toBe("yagmur");
   });
 });

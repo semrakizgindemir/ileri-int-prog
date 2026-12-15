@@ -4,7 +4,7 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { expireAndPromoteAction, issueOffersForAcceptedAction, respondToOfferAction } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
 const secBtn = "px-btn bg-surface px-4 py-2 text-sm disabled:opacity-60";
 
 export function OrganizerAdmissionActions({ eventId, uninvitedAcceptedCount }: { eventId: string; uninvitedAcceptedCount: number }) {

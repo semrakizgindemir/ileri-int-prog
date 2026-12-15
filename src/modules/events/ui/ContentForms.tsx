@@ -7,7 +7,7 @@ import { useKeepForm } from "@/components/ui/useKeepForm";
 import { createShowcaseAction, deleteShowcaseAction, updateShowcaseAction, updateStagesAction } from "../actions";
 import { SHOWCASE_LABELS, STAGE_LABELS } from "../labels";
 
-const submit = "px-btn bg-band px-5 py-2.5 text-on-band disabled:opacity-60";
+const submit = "px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60";
 
 export type StageValues = { kind: keyof typeof STAGE_LABELS; startsAt: string; endsAt: string; isVisible: boolean };
 

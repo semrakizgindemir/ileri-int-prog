@@ -18,7 +18,7 @@ export type RequiredFields = {
   githubUsername: boolean; portfolioUrl: boolean; experience: boolean; technologies: boolean; motivation: boolean;
 };
 
-const submit = "px-btn bg-band px-6 py-3 text-lg text-on-band disabled:opacity-60";
+const submit = "px-btn bg-accent px-6 py-3 text-lg text-on-accent disabled:opacity-60";
 
 export default function ApplicationForm(props: {
   eventId: string; slug: string; faculties: FacultyOption[]; initial: ApplicationValues; maxMb: number;
@@ -81,7 +81,7 @@ export default function ApplicationForm(props: {
         <p id="transcript-status" role="status" className="text-sm font-medium">
           {upload.busy ? "Yükleniyor…" : file ? `✓ ${file.name}` : "Henüz dosya yüklenmedi."}
         </p>
-        {upload.error && <p role="alert" className="border-[3px] border-red-700 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{upload.error}</p>}
+        {upload.error && <p role="alert" className="border-[3px] border-danger bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{upload.error}</p>}
       </fieldset>
 
       <fieldset className="space-y-4">

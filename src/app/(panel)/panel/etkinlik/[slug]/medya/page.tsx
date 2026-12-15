@@ -64,8 +64,8 @@ export default async function EventMediaPage({ params }: { params: Promise<{ slu
                   </span>
                 </div>
                 {canModerate && (item.status !== "visible" || item.reportCount > 0) && (
-                  <div className="border border-red-700 bg-surface-2 p-2.5 text-xs space-y-1">
-                    <div className="font-mono font-bold text-red-700">
+                  <div className="border border-danger bg-surface-2 p-2.5 text-xs space-y-1">
+                    <div className="font-mono font-bold text-danger">
                       Durum: {item.status} {item.reportCount > 0 ? `· ${item.reportCount} bildirim` : ""}
                     </div>
                     {item.reports.length > 0 && (

@@ -6,7 +6,7 @@ import { useKeepForm } from "@/components/ui/useKeepForm";
 import { Select, TextArea } from "@/components/ui/FormControls";
 import { createEventAction, updateEventAction, updateSettingsAction, updateThemeAction } from "../actions";
 
-const submit = "px-btn bg-band px-5 py-2.5 text-on-band disabled:opacity-60";
+const submit = "px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60";
 
 export function CreateEventForm() {
   const [state, onSubmit, pending] = useKeepForm(createEventAction);
@@ -90,7 +90,7 @@ export function ThemeForm({ eventId, v }: { eventId: string; v: ThemeValues }) {
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Select id="palette" name="palette" label="Renk paleti" defaultValue={v.palette} options={[["poster", "Afiş"], ["night", "Gece"], ["retro", "Retro"]]} />
+        <Select id="palette" name="palette" label="Renk paleti" defaultValue={v.palette} options={[["yagmur", "Yağmur (varsayılan)"], ["sis", "Sis"], ["sonbahar", "Sonbahar"], ["poster", "Afiş (açık)"], ["night", "Gece"], ["retro", "Retro"]]} />
         <Select id="font" name="font" label="Başlık yazı tipi" defaultValue={v.font} options={[["pixel", "Piksel"], ["block", "Blok"], ["mono", "Mono"]]} />
         <Select id="homeLayout" name="homeLayout" label="Sayfa düzeni" defaultValue={v.homeLayout} options={[["classic", "Klasik (ortalı)"], ["compact", "Kompakt (sola yaslı)"]]} />
       </div>

@@ -3,9 +3,10 @@
 import { useSyncExternalStore } from "react";
 
 const PALETTES = [
-  { id: "poster", label: "Poster", colors: ["#17305a", "#2f7f6a", "#2f6fca"] },
-  { id: "night", label: "Gece", colors: ["#0b1829", "#5fd0b0", "#6aa8ff"] },
-  { id: "retro", label: "Retro", colors: ["#535353", "#f7f7f7", "#2f6fca"] },
+  { id: "yagmur", label: "Yağmur", colors: ["#0b1220", "#27508a", "#ffc857"] },
+  { id: "sis", label: "Sis", colors: ["#0d1a1a", "#6a9a8e", "#f2b84b"] },
+  { id: "sonbahar", label: "Sonbahar", colors: ["#1c1410", "#a98660", "#e8892d"] },
+  { id: "poster", label: "Afiş (açık)", colors: ["#f6f7f7", "#17305a", "#2f7f6a"] },
 ] as const;
 
 const listeners = new Set<() => void>();
@@ -15,10 +16,10 @@ function setPalette(id: string) {
   try { localStorage.setItem("palette", id); } catch {}
   listeners.forEach((l) => l());
 }
-const read = () => document.documentElement.dataset.palette ?? "poster";
+const read = () => document.documentElement.dataset.palette ?? "yagmur";
 
 export default function PalettePicker() {
-  const current = useSyncExternalStore(subscribe, read, () => "poster");
+  const current = useSyncExternalStore(subscribe, read, () => "yagmur");
 
   return (
     <div role="group" aria-label="Renk paleti" className="flex gap-1 border-[3px] border-[var(--border)] bg-surface p-1">

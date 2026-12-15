@@ -21,7 +21,7 @@ export default function ArchiveEventButton({ eventId, status }: { eventId: strin
         Arşivleme geri alınmaz: etkinlik kalıcı arşive geçer ve o anki tema sürümü dondurulur.
       </p>
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60">
+      <button type="submit" disabled={pending} className="px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60">
         {pending ? "Arşivleniyor…" : "Etkinliği kalıcı arşive al"}
       </button>
     </form>

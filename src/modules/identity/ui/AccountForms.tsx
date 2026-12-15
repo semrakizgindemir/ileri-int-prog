@@ -13,7 +13,7 @@ export function ProfileForm({ fullName, phone }: { fullName: string; phone: stri
       <Field id="fullName" name="fullName" label="Ad soyad" defaultValue={fullName} autoComplete="name" required />
       <Field id="phone" name="phone" label="Telefon (isteğe bağlı)" defaultValue={phone} autoComplete="tel" inputMode="tel" />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn bg-band px-5 py-2.5 text-on-band disabled:opacity-60">{pending ? "Kaydediliyor…" : "Kaydet"}</button>
+      <button type="submit" disabled={pending} className="px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60">{pending ? "Kaydediliyor…" : "Kaydet"}</button>
     </form>
   );
 }
@@ -26,7 +26,7 @@ export function PasswordForm() {
       <Field id="newpw" name="password" type="password" label="Yeni parola (en az 10 karakter)" autoComplete="new-password" minLength={10} required />
       <Field id="confirm" name="confirm" type="password" label="Yeni parola (tekrar)" autoComplete="new-password" required />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn bg-band px-5 py-2.5 text-on-band disabled:opacity-60">{pending ? "Kaydediliyor…" : "Parolayı değiştir"}</button>
+      <button type="submit" disabled={pending} className="px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60">{pending ? "Kaydediliyor…" : "Parolayı değiştir"}</button>
     </form>
   );
 }

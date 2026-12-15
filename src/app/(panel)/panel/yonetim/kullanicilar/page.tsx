@@ -36,7 +36,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Kullanıcı listesi</caption>
             <thead>
-              <tr className="border-b-[3px] border-ink">
+              <tr className="border-b-[3px] border-[var(--border)]">
                 <th scope="col" className="py-2 pr-3">Ad</th>
                 <th scope="col" className="pr-3">E-posta</th>
                 <th scope="col" className="pr-3">Etkinlik rolleri</th>
@@ -46,7 +46,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="border-b border-ink/20">
+                <tr key={u.id} className="border-b border-line">
                   <td className="py-2.5 pr-3 font-medium">{u.fullName}{u.isSystemAdmin ? " (yönetici)" : ""}</td>
                   <td className="pr-3 font-mono text-xs">{u.email}</td>
                   <td className="pr-3 text-xs text-muted">

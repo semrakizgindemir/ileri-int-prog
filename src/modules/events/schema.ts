@@ -5,7 +5,7 @@ export const eventStatus = pgEnum("event_status", ["draft", "published", "archiv
 
 export const STAGE_KINDS = ["application", "training", "competition", "result"] as const;
 export const SHOWCASE_KINDS = ["sponsor", "instructor", "organizer", "faq"] as const;
-export const PALETTES = ["poster", "night", "retro"] as const;
+export const PALETTES = ["yagmur", "sis", "sonbahar", "poster", "night", "retro"] as const;
 export const FONTS = ["pixel", "block", "mono"] as const;
 export const LAYOUTS = ["classic", "compact"] as const;
 const list = (xs: readonly string[]) => sql.raw(xs.map((x) => `'${x}'`).join(", "));
@@ -57,7 +57,7 @@ export const eventThemes = pgTable(
   "event_themes",
   {
     eventId: uuid("event_id").primaryKey().references(() => events.id, { onDelete: "cascade" }),
-    palette: text("palette").notNull().default("poster"),
+    palette: text("palette").notNull().default("yagmur"),
     font: text("font").notNull().default("pixel"),
     homeLayout: text("home_layout").notNull().default("classic"),
     heroTitle: text("hero_title"),

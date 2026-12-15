@@ -46,7 +46,7 @@ export default async function EventBudgetPage({ params }: { params: Promise<{ sl
         </div>
         <div className="px-card p-4">
           <div className="font-mono text-xs text-muted">Net bakiye / Kişi başı maliyet</div>
-          <div className={`mt-1 font-pixel text-2xl font-bold ${report.netKurus < 0 ? "text-red-700" : ""}`}>{tl(report.netKurus)}</div>
+          <div className={`mt-1 font-pixel text-2xl font-bold ${report.netKurus < 0 ? "text-danger" : ""}`}>{tl(report.netKurus)}</div>
           <div className="mt-0.5 font-mono text-[11px] text-muted">
             {report.participantCount} katılımcı · {tl(report.costPerParticipantKurus)} / kişi
           </div>
@@ -104,7 +104,7 @@ export default async function EventBudgetPage({ params }: { params: Promise<{ sl
                   <span className="font-mono font-bold">{tl(ex.amountKurus)}</span>
                 </div>
                 {ex.isVoid ? (
-                  <p className="text-xs text-red-700 no-underline">İptal edildi: {ex.voidReason}</p>
+                  <p className="text-xs text-danger no-underline">İptal edildi: {ex.voidReason}</p>
                 ) : (
                   <VoidExpenseForm eventId={event.id} expenseId={ex.id} />
                 )}

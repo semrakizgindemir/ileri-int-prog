@@ -8,7 +8,7 @@ import QrCode from "@/components/ui/QrCode";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { checkInQrAction, issueQrAction, notifyLowAttendanceAction, recordManualAttendanceAction, type QrIssueState } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
 const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
 
 export function QrIssueForm({
@@ -77,7 +77,7 @@ export function QrIssueForm({
           </div>
           <div className="min-w-0 flex-1 space-y-2 text-sm">
             <div className="font-bold text-base">{state.sessionTitle}</div>
-            <div className={`font-mono text-lg font-bold ${expired ? "text-red-700" : ""}`}>
+            <div className={`font-mono text-lg font-bold ${expired ? "text-danger" : ""}`}>
               {expired ? "SÜRESİ DOLDU — yeni QR üretin" : `Kalan süre: ${mm}:${ss}`}
             </div>
             <p className="text-xs text-muted">

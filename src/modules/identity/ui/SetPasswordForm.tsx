@@ -13,7 +13,7 @@ export default function SetPasswordForm({ token, purpose }: { token: string; pur
       <Field id="password" name="password" type="password" label="Yeni parola (en az 10 karakter)" autoComplete="new-password" minLength={10} required autoFocus />
       <Field id="confirm" name="confirm" type="password" label="Yeni parola (tekrar)" autoComplete="new-password" required />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn w-full justify-center bg-band px-6 py-3 text-lg text-on-band disabled:opacity-60">
+      <button type="submit" disabled={pending} className="px-btn w-full justify-center bg-accent px-6 py-3 text-lg text-on-accent disabled:opacity-60">
         {pending ? "Kaydediliyor…" : purpose === "activation" ? "Hesabı etkinleştir" : "Parolayı kaydet"}
       </button>
     </form>

@@ -6,7 +6,7 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { addAdjustmentAction, approvePayrollAction, markPaidAction, setRateAction, upsertPayrollAction } from "../actions";
 
-const btn = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
 
 export type InstructorOption = { userId: string; fullName: string; role: string };
 

@@ -42,7 +42,7 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
             </Link>
           )}
           {nextApp && (
-            <Link href={`/panel/etkinlik/${event.slug}/basvurular/${nextApp.id}`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">
+            <Link href={`/panel/etkinlik/${event.slug}/basvurular/${nextApp.id}`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">
               {nextApp.fullName.split(" ")[0]} →
             </Link>
           )}

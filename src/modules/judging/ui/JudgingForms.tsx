@@ -21,8 +21,8 @@ import {
   setCriteriaAction,
 } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
-const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
+const btnSm = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
 const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
 
 type CritRow = { key: string; label: string; weight: number; minScore: number; maxScore: number };
@@ -111,7 +111,7 @@ export function CriteriaBuilderForm({
           >
             + Kriter ekle
           </button>
-          <span className={`font-mono font-bold ${totalWeight === 100 ? "" : "text-red-700"}`}>
+          <span className={`font-mono font-bold ${totalWeight === 100 ? "" : "text-danger"}`}>
             Toplam ağırlık: {totalWeight} / 100 {totalWeight === 100 ? "✓" : "(tam 100 olmalı)"}
           </span>
         </div>
@@ -171,7 +171,7 @@ export function RemoveJurorAssignmentButton({ eventId, assignmentId }: { eventId
       <button type="submit" disabled={pending} className={btnSec}>
         {pending ? "Kaldırılıyor…" : "Kaldır"}
       </button>
-      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
 }

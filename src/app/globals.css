@@ -1,17 +1,50 @@
 @import "tailwindcss";
 
 /*
-  Üç palet — hepsi aynı token setini doldurur. Etkinlik teması da bu tokenları ezecek (PDF 02/20).
-  poster : BAUNTEK afişinin renkleri (varsayılan)
-  night  : afişin gece versiyonu
-  retro  : Chrome dinozorunun gri-beyaz klasik görünümü
+  Paletler — hepsi aynı token setini doldurur. Etkinlik teması da bu tokenları ezer (PDF 02/20).
+  yagmur  : Balıkesir yağmuru — lacivert gece, kehribar vurgu (varsayılan)
+  sis     : sisli yeşil-gri sabah
+  sonbahar: kızıl-kahve yaprak tonları
+  poster  : BAUNTEK afişinin açık versiyonu ("Afiş (açık)")
+  night   : afişin gece versiyonu · retro: Chrome dinozorunun gri-beyaz klasik görünümü
 */
-:root, [data-palette="poster"] {
+:root, [data-palette="yagmur"] {
+  --bg: #0b1220; --surface: #111d33; --surface-2: #18284a;
+  --fg: #e9f0fa; --muted: #a8b8d0;
+  --border: #6f93c4; --shadow-c: #27508a; --line: rgba(111, 147, 196, 0.28);
+  --accent: #ffc857; --accent-2: #7db8ff; --accent-3: #d98a3a; --on-accent: #0b1220;
+  --band: #18284a; --on-band: #e9f0fa;
+  --danger: #ff9b8f; --danger-bg: #3a1a22; --ok: #7fe0b0; --ok-bg: #11302a;
+  --sky-far: #060b16; --sky-mid: #1a2f52; --sky-near: #6a88b4; --ground: #0a1424;
+  --dino-fill: #e9f0fa; --dino-line: #060b16; --dino-eye: #0b1220; --cactus: #4f9aa3;
+}
+[data-palette="sis"] {
+  --bg: #0d1a1a; --surface: #14262a; --surface-2: #1c3436;
+  --fg: #e6f1ee; --muted: #a6c2bb;
+  --border: #6a9a8e; --shadow-c: #2d5a52; --line: rgba(106, 154, 142, 0.3);
+  --accent: #f2b84b; --accent-2: #8fd0c0; --accent-3: #d98a3a; --on-accent: #0d1a1a;
+  --band: #1c3436; --on-band: #e6f1ee;
+  --danger: #ff9b8f; --danger-bg: #3a1a22; --ok: #7fe0b0; --ok-bg: #11302a;
+  --sky-far: #081212; --sky-mid: #1b3a38; --sky-near: #7fa89c; --ground: #0a1616;
+  --dino-fill: #e6f1ee; --dino-line: #061010; --dino-eye: #0d1a1a; --cactus: #5aa377;
+}
+[data-palette="sonbahar"] {
+  --bg: #1c1410; --surface: #2a1e17; --surface-2: #3a2a1e;
+  --fg: #f4e8da; --muted: #cdb79e;
+  --border: #a98660; --shadow-c: #6b4a2c; --line: rgba(169, 134, 96, 0.3);
+  --accent: #e8892d; --accent-2: #f2c27a; --accent-3: #d0762a; --on-accent: #1c1410;
+  --band: #3a2a1e; --on-band: #f4e8da;
+  --danger: #ff9b8f; --danger-bg: #3a1a22; --ok: #9fe0a0; --ok-bg: #1d3020;
+  --sky-far: #120c09; --sky-mid: #3a2418; --sky-near: #b0805a; --ground: #150e0a;
+  --dino-fill: #f4e8da; --dino-line: #120c09; --dino-eye: #1c1410; --cactus: #d0762a;
+}
+[data-palette="poster"] {
   --bg: #f6f7f7; --surface: #ffffff; --surface-2: #e3eeea;
   --fg: #17305a; --muted: #4a5d7d;
   --border: #17305a; --shadow-c: #17305a; --line: rgba(23, 48, 90, 0.18);
   --accent: #2f7f6a; --accent-2: #2f6fca; --accent-3: #b86e00; --on-accent: #ffffff;
   --band: #3f5575; --on-band: #ffffff;
+  --danger: #b91c1c; --danger-bg: #fef2f2; --ok: #166534; --ok-bg: #f0fdf4;
   --sky-far: #d5dde3; --sky-mid: #1f3f68; --sky-near: #6fae9f; --ground: #3f5575;
   --dino-fill: #ffffff; --dino-line: #17305a; --dino-eye: #17305a; --cactus: #2f7f6a;
 }
@@ -21,6 +54,7 @@
   --border: #355a8a; --shadow-c: #040b16; --line: rgba(159, 179, 209, 0.2);
   --accent: #5fd0b0; --accent-2: #6aa8ff; --accent-3: #ffcf5a; --on-accent: #06182a;
   --band: #0f2038; --on-band: #eaf2ff;
+  --danger: #ff9b8f; --danger-bg: #3a1a22; --ok: #7fe0b0; --ok-bg: #11302a;
   --sky-far: #112642; --sky-mid: #17355b; --sky-near: #23635f; --ground: #0a1628;
   --dino-fill: #ffffff; --dino-line: #040b16; --dino-eye: #0b1829; --cactus: #5fd0b0;
 }
@@ -30,6 +64,7 @@
   --border: #535353; --shadow-c: #535353; --line: rgba(83, 83, 83, 0.2);
   --accent: #535353; --accent-2: #2f6fca; --accent-3: #b86e00; --on-accent: #f7f7f7;
   --band: #535353; --on-band: #f7f7f7;
+  --danger: #b91c1c; --danger-bg: #fef2f2; --ok: #166534; --ok-bg: #f0fdf4;
   --sky-far: #ebebeb; --sky-mid: #cfcfcf; --sky-near: #a9a9a9; --ground: #535353;
   --dino-fill: #535353; --dino-line: #535353; --dino-eye: #f7f7f7; --cactus: #535353;
 }
@@ -47,6 +82,10 @@
   --color-on-accent: var(--on-accent);
   --color-band: var(--band);
   --color-on-band: var(--on-band);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
 }
 
 :root {
@@ -71,12 +110,12 @@ body {
 
 /* Piksel-brütalist yüzeyler: kalın çerçeve + sert gölge, adım adım (steps) hareket */
 .px-card {
-  border: 3px solid var(--border);
+  border: 2px solid var(--line);
   background: var(--surface);
-  box-shadow: 6px 6px 0 var(--shadow-c);
-  transition: transform 0.12s steps(3), box-shadow 0.12s steps(3);
+  transition: transform 0.12s steps(3), box-shadow 0.12s steps(3), border-color 0.12s;
 }
-.px-card-hover:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--shadow-c); }
+.px-card-hover { border-color: var(--border); }
+.px-card-hover:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--shadow-c); }
 .px-btn {
   display: inline-flex; align-items: center; gap: 0.6rem;
   border: 3px solid var(--border);
@@ -109,7 +148,7 @@ body {
 .bob { animation: bob 1.2s steps(2) infinite; }
 
 /* Açılış animasyonu oturumda bir kez oynar; atlanacaksa tamamen gizlenir */
-.intro { background: #17305a; }
+.intro { background: var(--bg); }
 :root[data-intro="skip"] .intro { display: none; }
 
 @media (prefers-reduced-motion: reduce) {

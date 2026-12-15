@@ -10,7 +10,7 @@ export default function SettingsNav({ slug, active }: { slug: string; active: (t
     <nav aria-label="Etkinlik ayarları" className="mb-8 flex flex-wrap gap-2">
       {TABS.map(([key, path, label]) => (
         <Link key={key} href={`/panel/etkinlik/${slug}/ayarlar${path}`} aria-current={key === active ? "page" : undefined}
-          className={`px-btn px-4 py-2 text-sm ${key === active ? "bg-band text-on-band" : "bg-surface"}`}>{label}</Link>
+          className={`px-btn px-4 py-2 text-sm ${key === active ? "bg-accent text-on-accent" : "bg-surface"}`}>{label}</Link>
       ))}
     </nav>
   );

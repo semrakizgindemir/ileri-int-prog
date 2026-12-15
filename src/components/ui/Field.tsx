@@ -13,7 +13,7 @@ export default function Field({ label, error, id, ...props }: { label: string; e
         className="w-full border-[3px] border-[var(--border)] bg-surface px-3 py-2.5 text-base outline-offset-2 focus-visible:border-accent"
         {...props}
       />
-      {error && <p id={errId} className="mt-1 text-sm font-medium text-red-700">{error}</p>}
+      {error && <p id={errId} className="mt-1 text-sm font-medium text-danger">{error}</p>}
     </div>
   );
 }

@@ -14,10 +14,10 @@ import {
   voidExpenseAction,
 } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
-const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
+const btnSm = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
 const btnSec = "px-btn bg-surface px-2.5 py-1 text-xs disabled:opacity-60";
-const btnDanger = "px-btn bg-surface px-2.5 py-1 text-xs text-red-700 disabled:opacity-60";
+const btnDanger = "px-btn bg-surface px-2.5 py-1 text-xs text-danger disabled:opacity-60";
 
 export function AddSponsorForm({ eventId }: { eventId: string }) {
   const [state, onSubmit, pending] = useKeepForm(addSponsorAction, { resetOnOk: true });
@@ -49,7 +49,7 @@ export function UpdateSponsorStatusForm({ eventId, sponsorId, status }: { eventI
         <option value="cancelled">İptal</option>
       </select>
       <button type="submit" disabled={pending} className={btnSec}>{pending ? "…" : "Kaydet"}</button>
-      {state.error && <span className="text-xs text-red-700">{state.error}</span>}
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -159,7 +159,7 @@ export function UpdateInventoryForm({
         required
       />
       <button type="submit" disabled={pending} className={btnSec}>{pending ? "…" : "Güncelle"}</button>
-      {state.error && <span className="text-red-700">{state.error}</span>}
+      {state.error && <span className="text-danger">{state.error}</span>}
     </form>
   );
 }

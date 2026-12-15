@@ -19,7 +19,7 @@ export default function Hero({ event, userName }: { event: LandingEvent | null; 
         <div className="flex items-center gap-3">
           <PalettePicker />
           {userName ? (
-            <Link href="/panel" className="px-btn bg-band px-4 py-2 text-sm text-on-band">Panel ({userName.split(" ")[0]}) →</Link>
+            <Link href="/panel" className="px-btn bg-accent px-4 py-2 text-sm text-on-accent">Panel ({userName.split(" ")[0]}) →</Link>
           ) : (
             <Link href="/giris" className="px-btn bg-surface px-4 py-2 text-sm">Giriş</Link>
           )}
@@ -40,7 +40,7 @@ export default function Hero({ event, userName }: { event: LandingEvent | null; 
         </p>
         <p className="mx-auto mt-5 max-w-xl text-lg text-muted">{event ? event.tagline : "Yeni etkinlik yakında açıklanacak."}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <a href={event ? `/etkinlik/${event.slug}` : "#surec"} className="px-btn bg-band px-9 py-3 text-2xl text-on-band">
+          <a href={event ? `/etkinlik/${event.slug}` : "#surec"} className="px-btn bg-accent px-9 py-3 text-2xl text-on-accent">
             BAŞLAT <span className="blink">▶</span>
           </a>
           <a href="#surec" className="px-btn bg-surface px-6 py-3 text-lg">Süreci keşfet</a>

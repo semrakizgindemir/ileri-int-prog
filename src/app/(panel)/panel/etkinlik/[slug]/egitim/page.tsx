@@ -91,7 +91,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
                   <strong>Henüz atanmadı</strong>
                 ) : (
                   s.instructors.map((i) => (
-                    <span key={i.userId} className="inline-flex items-center border border-[var(--border)] bg-surface-2 px-2 py-0.5 text-ink">
+                    <span key={i.userId} className="inline-flex items-center border border-[var(--border)] bg-surface-2 px-2 py-0.5 text-fg">
                       <strong>{i.fullName}</strong>
                       <span className="ml-1 font-mono text-[11px] text-muted">
                         ({i.role === "assistant_instructor" ? "Yardımcı" : "Eğitmen"})

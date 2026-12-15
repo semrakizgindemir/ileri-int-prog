@@ -11,7 +11,7 @@ export default function WithdrawApplicationButton({ eventId }: { eventId: string
   return (
     <form onSubmit={onSubmit} className="mt-4 flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
       <input type="hidden" name="eventId" value={eventId} />
-      <button type="submit" disabled={pending} className="px-btn bg-surface px-3 py-1.5 text-xs text-red-700 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="px-btn bg-surface px-3 py-1.5 text-xs text-danger disabled:opacity-60">
         {pending ? "Geri çekiliyor…" : "Başvuruyu geri çek"}
       </button>
       <FormMessage {...state} />

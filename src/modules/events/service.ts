@@ -125,7 +125,7 @@ export async function updateSettings(actor: Actor, eventId: string, values: Reco
 }
 
 // ---------------------------------------------------------------- tema
-export const DEFAULT_THEME = { palette: "poster", font: "pixel", homeLayout: "classic", heroTitle: null, logoUrl: null, coverUrl: null, backgroundUrl: null } as const;
+export const DEFAULT_THEME = { palette: "yagmur", font: "pixel", homeLayout: "classic", heroTitle: null, logoUrl: null, coverUrl: null, backgroundUrl: null } as const;
 
 export async function getTheme(eventId: string) {
   const t = await repo.getTheme(eventId);

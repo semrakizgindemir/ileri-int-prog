@@ -91,10 +91,10 @@ describe("etkinlik teması (kabul 20: yeni tema eski etkinliği etkilemez)", () 
 
   it("tema yalnızca ilgili etkinliğe uygulanır", async () => {
     const { org, a, b } = await setup();
-    expect((await getTheme(a.id)).palette).toBe("poster");
+    expect((await getTheme(a.id)).palette).toBe("yagmur");
     await updateTheme(await actorOf(org.id), a.id, theme({ logoUrl: "https://example.com/logo.png" }));
     expect(await getTheme(a.id)).toMatchObject({ palette: "night", font: "mono", logoUrl: "https://example.com/logo.png" });
-    expect((await getTheme(b.id)).palette).toBe("poster");
+    expect((await getTheme(b.id)).palette).toBe("yagmur");
   });
 
   it("geçersiz palet ve https dışı görsel adresi reddedilir (uygulama + veritabanı)", async () => {

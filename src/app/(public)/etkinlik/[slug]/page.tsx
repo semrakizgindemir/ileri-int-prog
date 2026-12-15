@@ -71,7 +71,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         )}
         <div className={`mt-8 flex flex-wrap items-center gap-3 ${compact ? "" : "justify-center"}`}>
           {win.open && (
-            <Link href={`/etkinlik/${e.slug}/basvuru`} className="px-btn bg-band px-9 py-3 text-2xl text-on-band">BAŞVUR <span className="blink">▶</span></Link>
+            <Link href={`/etkinlik/${e.slug}/basvuru`} className="px-btn bg-accent px-9 py-3 text-2xl text-on-accent">BAŞVUR <span className="blink">▶</span></Link>
           )}
           {hasPanelAccess && (
             <Link href={`/panel/etkinlik/${e.slug}`} className="px-btn bg-surface px-5 py-3 text-sm">Etkinlik paneline git →</Link>

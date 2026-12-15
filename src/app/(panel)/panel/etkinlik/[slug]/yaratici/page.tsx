@@ -49,7 +49,7 @@ export default async function EventCreativePage({ params }: { params: Promise<{ 
               {completion.map((c) => (
                 <li key={c.userId} className="flex justify-between border-b border-[var(--border)] py-1.5">
                   <span>{c.fullName}</span>
-                  <span className={c.submitted ? "font-bold" : "text-red-700"}>{c.submitted ? "Gönderildi ✓" : "Eksik"}</span>
+                  <span className={c.submitted ? "font-bold" : "text-danger"}>{c.submitted ? "Gönderildi ✓" : "Eksik"}</span>
                 </li>
               ))}
             </ul>

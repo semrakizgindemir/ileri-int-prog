@@ -13,8 +13,8 @@ import {
   reportMediaAction,
 } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
-const btnSm = "px-btn bg-band px-3 py-1 text-xs text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
+const btnSm = "px-btn bg-accent px-3 py-1 text-xs text-on-accent disabled:opacity-60";
 const btnSec = "px-btn bg-surface px-3 py-1 text-xs disabled:opacity-60";
 
 export function CreateAlbumForm({ eventId, canPublic }: { eventId: string; canPublic: boolean }) {
@@ -99,7 +99,7 @@ export function MediaItemActions({
           <button type="submit" disabled={lPending || likedByMe} className={btnSec}>
             {likedByMe ? `♥ Beğendin (${likeCount})` : `♡ Beğen (${likeCount})`}
           </button>
-          {lState.error && <span className="text-red-700">{lState.error}</span>}
+          {lState.error && <span className="text-danger">{lState.error}</span>}
         </form>
 
         <form onSubmit={onRep} className="inline-flex items-center gap-1">

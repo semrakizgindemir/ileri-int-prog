@@ -52,13 +52,13 @@ export default async function EventAttendancePage({
           <h2 className="text-xl font-bold">Devam durumum</h2>
           <p className="font-mono">
             Katılım: <strong>{mine.attended}/{mine.totalSessions}</strong> · Oran:{" "}
-            <strong className={mine.belowThreshold ? "text-red-700" : ""}>
+            <strong className={mine.belowThreshold ? "text-danger" : ""}>
               {mine.rate !== null ? `%${mine.rate}` : "Henüz oturum yok"}
             </strong>{" "}
             (Sertifika eşiği: %{mine.minRate})
           </p>
           {mine.belowThreshold && (
-            <p className="font-bold text-red-700">Devam oranın sertifika eşiğinin altında. Sonraki oturumlara katılmayı unutma!</p>
+            <p className="font-bold text-danger">Devam oranın sertifika eşiğinin altında. Sonraki oturumlara katılmayı unutma!</p>
           )}
         </section>
       )}
@@ -115,7 +115,7 @@ export default async function EventAttendancePage({
                           );
                         })}
                         <td className="py-2 pr-3 text-right font-mono">{r.attended}/{r.totalSessions}</td>
-                        <td className={`py-2 text-right font-mono font-bold ${r.belowThreshold ? "text-red-700" : ""}`}>
+                        <td className={`py-2 text-right font-mono font-bold ${r.belowThreshold ? "text-danger" : ""}`}>
                           %{r.rate}{r.belowThreshold ? " (Risk)" : ""}
                         </td>
                       </tr>

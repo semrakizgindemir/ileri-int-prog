@@ -33,10 +33,10 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
       <section className="px-card overflow-x-auto p-6">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">Etkinlik üyeleri</caption>
-          <thead><tr className="border-b-[3px] border-ink"><th scope="col" className="py-2">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
+          <thead><tr className="border-b-[3px] border-[var(--border)]"><th scope="col" className="py-2">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
           <tbody>
             {members.map((m) => (
-              <tr key={m.membershipId} className="border-b border-ink/20">
+              <tr key={m.membershipId} className="border-b border-line">
                 <td className="py-2 font-medium">{m.fullName}</td>
                 <td className="font-mono">{m.email}</td>
                 <td>{roleLabel(m.role)}</td>

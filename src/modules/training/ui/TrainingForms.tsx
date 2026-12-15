@@ -17,8 +17,8 @@ import {
   updateSessionAction,
 } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
-const btnSm = "px-btn bg-band px-3 py-1.5 text-xs text-on-band disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
+const btnSm = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
 const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
 
 export function CreateSessionForm({ eventId }: { eventId: string }) {
@@ -122,10 +122,10 @@ export function RemoveInstructorButton({
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="userId" value={userId} />
-      <button type="submit" disabled={pending} title="Oturumdan çıkar" className="ml-1 font-mono text-[11px] text-red-700 hover:underline">
+      <button type="submit" disabled={pending} title="Oturumdan çıkar" className="ml-1 font-mono text-[11px] text-danger hover:underline">
         {pending ? "…" : "×"}
       </button>
-      {state.error && <span className="text-[11px] text-red-700">{state.error}</span>}
+      {state.error && <span className="text-[11px] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -139,10 +139,10 @@ export function DeleteMaterialButton({ eventId, sessionId, materialId }: { event
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="materialId" value={materialId} />
-      <button type="submit" disabled={pending} className="font-mono text-[11px] text-red-700 underline underline-offset-2">
+      <button type="submit" disabled={pending} className="font-mono text-[11px] text-danger underline underline-offset-2">
         {pending ? "Siliniyor…" : "Sil"}
       </button>
-      {state.error && <span className="text-[11px] text-red-700">{state.error}</span>}
+      {state.error && <span className="text-[11px] text-danger">{state.error}</span>}
     </form>
   );
 }

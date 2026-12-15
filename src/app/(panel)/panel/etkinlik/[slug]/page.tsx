@@ -108,7 +108,7 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
             <div className="px-card p-5 space-y-3">
               <h2 className="text-lg font-bold">Hızlı işlemler</h2>
               <div className="flex flex-wrap gap-2">
-                <Link href={`${base}/basvurular`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">Başvuruları incele</Link>
+                <Link href={`${base}/basvurular`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">Başvuruları incele</Link>
                 <Link href={`${base}/takimlar`} className="px-btn bg-surface px-3 py-1.5 text-xs">Takım oluştur</Link>
                 <Link href={`${base}/duyurular`} className="px-btn bg-surface px-3 py-1.5 text-xs">Duyuru yayınla</Link>
                 <Link href={`${base}/butce`} className="px-btn bg-surface px-3 py-1.5 text-xs">Bütçe & giderler</Link>
@@ -127,7 +127,7 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
             <p>Etkinlikteki eğitim oturumu: <strong>{sessions.length}</strong></p>
             <p>Açık destek talebi: <strong>{supportQueue.filter((s) => s.status === "open").length}</strong></p>
             <div className="flex flex-wrap gap-2 pt-2">
-              <Link href={`${base}/egitim`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">Oturumlar & Materyal</Link>
+              <Link href={`${base}/egitim`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">Oturumlar & Materyal</Link>
               <Link href={`${base}/yoklama`} className="px-btn bg-surface px-3 py-1.5 text-xs">Süreli QR Yoklama</Link>
               <Link href={`${base}/jam`} className="px-btn bg-surface px-3 py-1.5 text-xs">Destek Talepleri</Link>
             </div>
@@ -153,7 +153,7 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
           <p>Sana atanan oyun sayısı: <strong>{juryAssignments.length}</strong></p>
           <p className="text-muted">Atanan her oyunu oynayıp kriter bazlı puanlayabilir, yazılı geri bildirim bırakarak onaylayabilirsin.</p>
           <div className="pt-1 flex flex-wrap gap-3">
-            <Link href={`${base}/juri`} className="px-btn bg-band px-4 py-2 text-sm text-on-band">Değerlendirme masasını aç →</Link>
+            <Link href={`${base}/juri`} className="px-btn bg-accent px-4 py-2 text-sm text-on-accent">Değerlendirme masasını aç →</Link>
             <Link href={`/etkinlik/${event.slug}/sonuclar`} className="px-btn bg-surface px-4 py-2 text-sm">Sonuç sayfası</Link>
           </div>
         </section>
@@ -166,14 +166,14 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
             <h2 className="text-lg font-bold">Kamp ilerlemem</h2>
             <p>
               Devam oranım:{" "}
-              <strong className={myAttendance?.belowThreshold ? "text-red-700" : ""}>
+              <strong className={myAttendance?.belowThreshold ? "text-danger" : ""}>
                 {myAttendance?.rate !== null && myAttendance ? `%${myAttendance.rate} (${myAttendance.attended}/${myAttendance.totalSessions})` : "Henüz oturum yok"}
               </strong>
               {myAttendance?.belowThreshold && ` — Eşik altı (min %${myAttendance.minRate})!`}
             </p>
             <p>Yaratıcı girdim: <strong>{myCreative ? "Gönderildi ✓" : "Eksik — son tarihten önce doldur"}</strong></p>
             <div className="flex flex-wrap gap-2 pt-2">
-              <Link href={`${base}/yoklama`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">QR Yoklama Ver</Link>
+              <Link href={`${base}/yoklama`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">QR Yoklama Ver</Link>
               <Link href={`${base}/yaratici`} className="px-btn bg-surface px-3 py-1.5 text-xs">Yaratıcı Girdim</Link>
               <Link href={`${base}/egitim`} className="px-btn bg-surface px-3 py-1.5 text-xs">Eğitim Kampı</Link>
             </div>
@@ -191,7 +191,7 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
             <div className="flex flex-wrap gap-2 pt-2">
               <Link href={`${base}/takimlar`} className="px-btn bg-surface px-3 py-1.5 text-xs">Takımım</Link>
               <Link href={`${base}/jam`} className="px-btn bg-surface px-3 py-1.5 text-xs">Game Jam Alanı</Link>
-              <Link href={`${base}/oyun`} className="px-btn bg-band px-3 py-1.5 text-xs text-on-band">Oyun Teslim</Link>
+              <Link href={`${base}/oyun`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">Oyun Teslim</Link>
             </div>
           </div>
         </section>

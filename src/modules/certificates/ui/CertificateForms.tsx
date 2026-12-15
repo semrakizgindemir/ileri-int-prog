@@ -6,8 +6,8 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { issueBulkCertificatesAction, issueCertificateAction, revokeCertificateAction } from "../actions";
 
-const btn = "px-btn bg-band px-4 py-2 text-sm text-on-band disabled:opacity-60";
-const btnDanger = "px-btn bg-surface px-3 py-1 text-xs text-red-700 disabled:opacity-60";
+const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
+const btnDanger = "px-btn bg-surface px-3 py-1 text-xs text-danger disabled:opacity-60";
 
 export function IssueCertificateForm({
   eventId,
