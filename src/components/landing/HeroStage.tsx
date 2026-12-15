@@ -25,6 +25,7 @@ export default function HeroStage({ children }: { children: ReactNode }) {
   const hint = useRef<HTMLDivElement>(null);
   const pauseBtn = useRef<HTMLButtonElement>(null);
   const skipBtn = useRef<HTMLButtonElement>(null);
+  const cover = useRef<HTMLDivElement>(null);
   const skipFn = useRef<() => void>(() => {});
   const togglePause = useRef<() => void>(() => {});
 
@@ -124,11 +125,12 @@ export default function HeroStage({ children }: { children: ReactNode }) {
         if (skipBtn.current) skipBtn.current.hidden = t < 1 || t >= T_END;
         if (t >= T_END) { finishIntro(); return; }
         renderIntro();
+        if (cover.current) cover.current.style.display = "none"; // ilk sahne karesi çizildi
         introRaf = requestAnimationFrame(tick);
       };
       (document.fonts?.ready ?? Promise.resolve()).then(() => { if (introActive) { lastT = performance.now(); introRaf = requestAnimationFrame(tick); } });
     } else {
-      fcv.style.display = "none"; el.dataset.revealed = "true"; g.hold = false;
+      fcv.style.display = "none"; if (cover.current) cover.current.style.display = "none"; el.dataset.revealed = "true"; g.hold = false;
       layout(); startGame();
     }
     if (!doIntro) introPlayed = true;
@@ -195,6 +197,7 @@ export default function HeroStage({ children }: { children: ReactNode }) {
         <div ref={hint} className="hero-hint" aria-hidden="true" hidden>BOŞLUK · ↑ · DOKUN → ZIPLA</div>
         <button ref={pauseBtn} type="button" className="hero-pause" aria-pressed="false" onClick={() => togglePause.current()}>Oyun: açık</button>
       </section>
+      <div ref={cover} className="intro-cover" aria-hidden="true" />
       <canvas ref={fx} className="intro-fx" aria-hidden="true" onClick={() => skipFn.current()} />
       <button ref={skipBtn} type="button" hidden className="intro-skip px-btn bg-surface px-3 py-1.5 text-sm" onClick={() => skipFn.current()}>Atla ▸ (Esc)</button>
     </>

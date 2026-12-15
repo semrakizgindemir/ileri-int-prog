@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageIntro from "@/components/landing/PageIntro";
 import Link from "next/link";
 import { listArchivedEvents } from "@/modules/archive/service";
 
@@ -11,6 +12,8 @@ export default async function ArchiveListPage({ searchParams }: { searchParams: 
   const events = await listArchivedEvents({ year: year && Number.isInteger(year) ? year : undefined, q: sp.q });
 
   return (
+    <>
+    <PageIntro />
     <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
       <Link href="/" className="text-sm font-medium underline underline-offset-4">← Ana sayfa</Link>
       <h1 className="font-pixel text-3xl font-bold">Etkinlik arşivi ({events.length})</h1>
@@ -39,5 +42,6 @@ export default async function ArchiveListPage({ searchParams }: { searchParams: 
         </ul>
       )}
     </main>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PageIntro from "@/components/landing/PageIntro";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getArchivedEventDetail } from "@/modules/archive/service";
@@ -14,6 +15,7 @@ export default async function ArchivedEventPage({ params }: { params: Promise<{ 
 
   return (
     <div data-palette={data.theme.palette} data-font={data.theme.font} className="min-h-screen bg-bg text-fg">
+      <PageIntro palette={data.theme.palette} />
       <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
         <Link href="/arsiv" className="text-sm font-medium underline underline-offset-4">← Tüm arşiv</Link>
         <header>

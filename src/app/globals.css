@@ -150,6 +150,9 @@ body {
 /* ---------- Landing v2: oynanabilir hero, açılış, süreç parkuru ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .intro-fx { position: fixed; inset: 0; z-index: 90; display: block; }
+.intro-cover { position: fixed; inset: 0; z-index: 89; background: #060b16; animation: cover-gone 0.01s 8s forwards; }
+:root[data-intro="skip"] .intro-cover { display: none; }
+@keyframes cover-gone { to { opacity: 0; visibility: hidden; } }
 .intro-skip { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 95; }
 .intro-skip[hidden] { display: none; }
 /* Açılış oynarken hero metni gizli; atlanacaksa (data-intro=skip) hiç gizlenmez */

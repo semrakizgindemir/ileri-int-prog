@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PageIntro from "@/components/landing/PageIntro";
 import Countdown from "@/components/landing/Countdown";
 import { formatDateTR } from "@/lib/datetime";
 import { getPublicShowcase, getPublicStages } from "@/modules/events/content-service";
@@ -46,6 +47,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         // eslint-disable-next-line @next/next/no-img-element -- dış https görseli; yönetici girer, yalnızca https kabul edilir
         <img src={theme.coverUrl} alt="" referrerPolicy="no-referrer" className="h-48 w-full border-b-[3px] border-[var(--border)] object-cover md:h-72" />
       )}
+      <PageIntro palette={theme.palette} />
       <main className={`mx-auto max-w-4xl px-6 py-12 ${compact ? "text-left" : "text-center"}`}>
         <div className={`flex items-center gap-4 ${compact ? "" : "justify-center"}`}>
           <Link href="/" className="text-sm font-medium underline underline-offset-4">← Ana sayfa</Link>
