@@ -30,7 +30,7 @@ export default function PalettePicker() {
           aria-label={`${p.label} paleti`}
           aria-pressed={current === p.id}
           title={p.label}
-          className={`flex h-7 w-9 overflow-hidden border-2 ${current === p.id ? "border-[var(--fg)]" : "border-transparent opacity-70 hover:opacity-100"}`}
+          className={`flex h-6 w-7 overflow-hidden sm:h-7 sm:w-9 border-2 ${current === p.id ? "border-[var(--fg)]" : "border-transparent opacity-70 hover:opacity-100"}`}
         >
           {p.colors.map((c) => <span key={c} className="h-full flex-1" style={{ background: c }} />)}
         </button>

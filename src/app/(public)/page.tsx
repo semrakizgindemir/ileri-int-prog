@@ -1,9 +1,11 @@
-import IntroSmash from "@/components/landing/IntroSmash";
+import LandingNav from "@/components/landing/LandingNav";
+import Ridge from "@/components/landing/Ridge";
 import Hero from "@/components/landing/Hero";
 import InfoBand from "@/components/landing/InfoBand";
 import Marquee from "@/components/landing/Marquee";
 import Stats from "@/components/landing/Stats";
-import PhaseTimeline from "@/components/landing/PhaseTimeline";
+import Track from "@/components/landing/Track";
+import { phases } from "@/lib/landing-data";
 import RoleBento from "@/components/landing/RoleBento";
 import ArchiveStrip from "@/components/landing/ArchiveStrip";
 import { formatDateTR } from "@/lib/datetime";
@@ -24,13 +26,13 @@ export default async function Home() {
   };
   return (
     <>
-      <IntroSmash />
+      <LandingNav userName={session?.user.fullName ?? null} />
       <main>
-        <Hero event={event} userName={session?.user.fullName ?? null} />
+        <Hero event={event} />
         <InfoBand event={event} />
         <Marquee />
-        <Stats stats={stats} />
-        <PhaseTimeline />
+        <div className="relative bg-surface"><Ridge color="surface" seed={40} /><Stats stats={stats} /></div>
+        <Track stops={phases.map((p) => ({ key: p.key, title: p.title, desc: p.desc }))} />
         <RoleBento />
         <ArchiveStrip archive={archive.map((a) => ({ slug: a.slug, year: a.year, name: a.name, tagline: a.tagline, hue: hueOf(a.slug) }))} />
         <footer className="border-t-[3px] border-[var(--border)] bg-band py-10 text-center font-pixel text-on-band">

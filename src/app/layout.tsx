@@ -15,8 +15,8 @@ export const metadata: Metadata = {
     "Balıkesir Üniversitesi oyun geliştirme kampı ve Game Jam etkinliklerini başvurudan arşive kadar yöneten platform.",
 };
 
-// İlk boyamadan önce: seçili palet uygulanır; açılış animasyonu bu oturumda oynadıysa
-// ya da hareket azaltma açıksa atlanır (yanıp sönme olmaz).
+// İlk boyamadan önce: seçili palet uygulanır; hareket azaltma açıksa (ya da testler sessionStorage.intro=1 koyduysa)
+// açılış hiç oynamaz. Aksi halde açılış her tam sayfa yüklemesinde oynar (yanıp sönme olmaz).
 const init = `try{var d=document.documentElement,p=localStorage.getItem("palette");if(p)d.dataset.palette=p;if(sessionStorage.getItem("intro")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)d.dataset.intro="skip"}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

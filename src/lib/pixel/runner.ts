@@ -1,0 +1,129 @@
+/**
+ * Hero koşu oyunu — Chrome-dino tarzı, DOM'suz saf motor (birim testli).
+ * Çizim render.ts'te; burada yalnızca fizik, engel üretimi, çarpışma ve skor var.
+ * Birim: u = piksel boyu (ekrana göre 3–6 px). Tüm hızlar u ile ölçeklenir.
+ */
+import { clamp, rng } from "./util";
+
+export type Mode = "off" | "idle" | "demo" | "play" | "over";
+export type Obstacle = { x: number; w: number; sw: number; n: number; spr: readonly string[]; h: number };
+export type Dust = { x: number; y: number; vx: number; vy: number; life: number; max: number; s: number };
+export type RunnerEvents = {
+  onJump?: () => void; onLand?: () => void; onDie?: (score: number, isHi: boolean) => void; onMilestone?: (score: number) => void;
+};
+
+export class RunnerGame {
+  mode: Mode = "off";
+  hold = true; paused = false; down = false;
+  W = 0; H = 0; u = 5; hz = 0; gy = 0; px = 0;
+  dist = 0; v = 0; y = 0; vy = 0; ground = true; step = 0; time = 0;
+  obs: Obstacle[] = []; dust: Dust[] = []; spawnAt = 0;
+  score = 0; hi: number; lastMs = 0; deadAt = 0;
+  private r: () => number;
+  /** [alçak, yüksek] ağaç sprite'ları (palete göre değişir). */
+  trees: readonly (readonly string[])[] = [["#"], ["#"]];
+
+  constructor(hi = 0, public ev: RunnerEvents = {}) {
+    this.hi = hi;
+    this.r = rng(1);
+  }
+
+  k() {
+    const u = this.u;
+    return { g: 555 * u, v0: 194 * u, V0: 62 * u, VMAX: 150 * u, VDEMO: 82 * u, ACC: 1.6 * u };
+  }
+
+  layout(W: number, H: number) {
+    this.W = Math.round(W); this.H = Math.round(H);
+    this.u = clamp(Math.round(this.H / 170), 3, this.W < 700 ? 4 : 6);
+    this.hz = this.H * 0.7; this.gy = this.H * 0.84;
+    this.px = Math.round(this.W * (this.W < 700 ? 0.2 : 0.16));
+  }
+
+  reset(seed: number) {
+    this.r = rng(seed || 1);
+    this.dist = 0; this.v = this.k().V0; this.y = 0; this.vy = 0; this.ground = true; this.step = 0;
+    this.obs = []; this.dust = []; this.score = 0; this.lastMs = 0; this.spawnAt = this.W * 1.1;
+  }
+
+  setMode(m: Mode) { this.mode = m; }
+
+  jump(): boolean {
+    if (!this.ground) return false;
+    this.vy = this.k().v0; this.ground = false; this.ev.onJump?.();
+    return true;
+  }
+
+  private spawn() {
+    const u = this.u, r = this.r, tall = r() < 0.45;
+    const lowW = this.trees[0]![0]!.length;
+    const n = tall ? 1 + (r() < 0.35 ? 1 : 0) : 1 + Math.floor(r() * (lowW > 6 ? 2 : 3));
+    const spr = this.trees[tall ? 1 : 0]!, sw = spr[0]!.length * u, w = n * sw + (n - 1) * u;
+    this.obs.push({ x: this.spawnAt, w, sw, n, spr, h: spr.length * u });
+    this.spawnAt += w + this.v * 0.8 + (24 + r() * 70) * u;
+  }
+
+  /** Oyuncunun çarpışma kutusu engel kutusuyla kesişiyor mu? */
+  hits(): boolean {
+    const u = this.u, L = this.px - 3 * u, R = this.px + 7 * u;
+    for (const o of this.obs) {
+      const ol = o.x - this.dist + 0.5 * u, or = o.x - this.dist + o.w - 0.5 * u;
+      if (R > ol && L < or && this.y < o.h - 0.5 * u) return true;
+    }
+    return false;
+  }
+
+  update(dt: number) {
+    if (this.mode !== "demo" && this.mode !== "play") return;
+    const k = this.k(), u = this.u, play = this.mode === "play";
+    this.time += dt;
+    this.v = Math.min(play ? k.VMAX : k.VDEMO, this.v + k.ACC * dt);
+    this.dist += this.v * dt;
+    while (this.spawnAt < this.dist + this.W + 140 * u) this.spawn();
+    this.obs = this.obs.filter((o) => o.x + o.w > this.dist - 60);
+    if (!this.ground) {
+      this.vy -= k.g * dt * (this.down ? 2.3 : 1); this.y += this.vy * dt;
+      if (this.y <= 0) {
+        this.y = 0; this.vy = 0; this.ground = true; this.ev.onLand?.();
+        for (let i = 0; i < 6; i++) this.dust.push({ x: this.px - 3 * u + i * u * 0.8, y: this.gy, vx: -(10 + this.r() * 40) * u * 0.2, vy: -(6 + this.r() * 14) * u * 0.2, life: 0.35 + this.r() * 0.2, max: 0.5, s: u * (0.6 + this.r() * 0.6) });
+      }
+    } else {
+      this.step += dt * (3 + this.v / u / 18);
+      if (this.r() < dt * 14) this.dust.push({ x: this.px - 4 * u, y: this.gy, vx: -this.v * 0.12, vy: -(4 + this.r() * 8) * u * 0.2, life: 0.3, max: 0.3, s: u * 0.7 });
+    }
+    if (!play) {
+      // demo: dinozor kendi kendine kaçar (asla ölmez)
+      const nx = this.obs.find((o) => o.x - this.dist + o.w > this.px - 8 * u);
+      if (nx && this.ground) {
+        const ocx = nx.x - this.dist + nx.w / 2 - this.px;
+        if (ocx < this.v * 0.34 && ocx > -nx.w) this.jump();
+      }
+    } else {
+      if (this.hits()) this.die();
+      this.score = this.dist / u / 6;
+      const ms = Math.floor(this.score / 100);
+      if (ms > this.lastMs && ms > 0) { this.lastMs = ms; this.ev.onMilestone?.(this.score); }
+    }
+    for (const p of this.dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    this.dust = this.dust.filter((p) => p.life > 0);
+  }
+
+  die() {
+    this.mode = "over"; this.deadAt = performance.now();
+    const s = Math.floor(this.score), isHi = s > this.hi;
+    if (isHi) this.hi = s;
+    this.ev.onDie?.(s, isHi);
+  }
+
+  /** Dokunma/boşluk: demo'dan oyuna geçer, oyunda zıplar, bitince yeniden başlatır. now = ms. */
+  press(now: number, seed: number): boolean {
+    if (this.hold || this.paused) return false;
+    if (this.mode === "demo" || this.mode === "idle") { this.reset(seed); this.mode = "play"; this.jump(); return true; }
+    if (this.mode === "play") return this.jump();
+    if (this.mode === "over" && now - this.deadAt > 350) { this.reset(seed); this.mode = "play"; return true; }
+    return false;
+  }
+
+  /** Sabit adımlı ilerletme (testler ve intro sonrası eşitleme için). */
+  advance(sec: number) { for (let s = sec; s > 0; s -= 1 / 60) this.update(1 / 60); }
+}
