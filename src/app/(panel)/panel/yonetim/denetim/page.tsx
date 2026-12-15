@@ -51,7 +51,7 @@ export default async function AuditAdminPage({
           {logs.length === 0 ? (
             <p className="text-sm text-muted">Eşleşen denetim kaydı yok.</p>
           ) : (
-            <table className="w-full text-left text-xs">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-2 pr-3">Zaman</th>
@@ -78,7 +78,7 @@ export default async function AuditAdminPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </section>
       </main>

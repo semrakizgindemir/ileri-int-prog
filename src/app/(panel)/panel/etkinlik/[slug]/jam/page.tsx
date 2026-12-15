@@ -123,7 +123,7 @@ export default async function EventJamPage({ params }: { params: Promise<{ slug:
             <p className="text-muted">Henüz oluşturulmuş takım yok.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b-2 border-[var(--border)]">
                     <th className="py-1.5 pr-3">Takım</th>
@@ -174,7 +174,7 @@ export default async function EventJamPage({ params }: { params: Promise<{ slug:
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           )}
         </section>

@@ -91,7 +91,7 @@ export default async function EventAttendancePage({
               <p className="text-sm text-muted">Katılımcı yok.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b-2 border-[var(--border)]">
                       <th className="py-2 pr-3">Katılımcı</th>
@@ -121,7 +121,7 @@ export default async function EventAttendancePage({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></div>
               </div>
             )}
           </section>

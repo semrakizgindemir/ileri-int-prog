@@ -126,7 +126,7 @@ export default async function EventTeamsPage({ params }: { params: Promise<{ slu
         <section className="px-card p-6 space-y-3 text-sm">
           <h2 className="text-xl font-bold">Takım değişiklik geçmişi ({changes.length})</h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-1.5 pr-3">Zaman</th>
@@ -162,7 +162,7 @@ export default async function EventTeamsPage({ params }: { params: Promise<{ slu
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
       )}

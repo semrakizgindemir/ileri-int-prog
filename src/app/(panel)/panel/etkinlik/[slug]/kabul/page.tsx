@@ -56,7 +56,7 @@ export default async function EventAdmissionsPage({ params }: { params: Promise<
           <p className="text-sm text-muted">Henüz davet oluşturulmamış.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-2 pr-3">Aday</th>
@@ -80,7 +80,7 @@ export default async function EventAdmissionsPage({ params }: { params: Promise<
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
       </section>

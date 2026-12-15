@@ -30,8 +30,8 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
         <AssignMemberForm eventId={event.id} suggestions={assignable} />
       </section>
 
-      <section className="px-card overflow-x-auto p-6">
-        <table className="w-full text-left text-sm">
+      <section className="px-card p-6">
+        <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
           <caption className="sr-only">Etkinlik üyeleri</caption>
           <thead><tr className="border-b-[3px] border-[var(--border)]"><th scope="col" className="py-2">Ad</th><th scope="col">E-posta</th><th scope="col">Rol</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
           <tbody>
@@ -49,7 +49,7 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </EventShell>
   );

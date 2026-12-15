@@ -65,7 +65,7 @@ export default async function EmailOutboxAdminPage({
           {data.items.length === 0 ? (
             <p className="text-sm text-muted">Bu filtrede e-posta kaydı yok.</p>
           ) : (
-            <table className="w-full text-left text-xs">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-2 pr-3">Oluşturulma</th>
@@ -94,7 +94,7 @@ export default async function EmailOutboxAdminPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </section>
       </main>

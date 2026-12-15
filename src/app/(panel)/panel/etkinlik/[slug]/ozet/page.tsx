@@ -71,7 +71,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
           })}
         </svg>
 
-        <table className="w-full text-left text-sm">
+        <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b-2 border-[var(--border)]">
               <th className="py-1.5">Aşama</th>
@@ -86,7 +86,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
@@ -108,7 +108,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
           {sortedFaculties.length === 0 ? (
             <p className="text-muted">Bu etkinlik için henüz başvuru kaydı yok.</p>
           ) : (
-            <table className="w-full text-left text-sm">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-1.5 pr-3">Fakülte</th>
@@ -123,7 +123,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </section>
       </div>
@@ -131,7 +131,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
       {compared.length > 1 && (
         <section className="px-card p-6 text-sm space-y-3 overflow-x-auto">
           <h2 className="text-xl font-bold">Yıllar arası karşılaştırma</h2>
-          <table className="w-full text-left text-xs">
+          <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b-2 border-[var(--border)]">
                 <th className="py-2 pr-3">Etkinlik</th>
@@ -163,7 +163,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       )}
 
@@ -180,7 +180,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
           <p className="text-muted">Bu etkinlik için kayıtlı denetim hareketi henüz yok.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-1.5 pr-3">Zaman</th>
@@ -201,7 +201,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
       </section>

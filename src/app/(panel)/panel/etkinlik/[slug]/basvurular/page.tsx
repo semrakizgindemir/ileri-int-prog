@@ -154,7 +154,7 @@ export default async function EventApplicationsPage({
           <p className="text-sm text-muted">Eşleşen başvuru yok.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b-2 border-[var(--border)]">
                   <th className="py-2 pr-3">Aday</th>
@@ -189,7 +189,7 @@ export default async function EventApplicationsPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
       </section>

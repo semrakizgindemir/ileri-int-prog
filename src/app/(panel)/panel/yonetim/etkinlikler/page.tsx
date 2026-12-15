@@ -23,7 +23,7 @@ export default async function EventsAdminPage() {
           <CreateEventForm />
         </section>
         <section className="px-card overflow-x-auto p-6">
-          <table className="w-full text-left text-sm">
+          <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
             <caption className="sr-only">Etkinlik listesi</caption>
             <thead><tr className="border-b-[3px] border-[var(--border)]"><th scope="col" className="py-2">Ad</th><th scope="col">Yıl</th><th scope="col">Durum</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
             <tbody>
@@ -37,7 +37,7 @@ export default async function EventsAdminPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       </main>
     </div>

@@ -111,7 +111,7 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
             <AssignJurorForm eventId={event.id} jurors={jurors} games={finalizedGames} />
             {setup.assignments.length > 0 && (
               <div className="overflow-x-auto border-t border-[var(--border)] pt-3">
-                <table className="w-full text-left text-sm">
+                <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b-2 border-[var(--border)] text-xs">
                       <th className="py-1.5 pr-3">Jüri</th>
@@ -153,7 +153,7 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
                       );
                     })}
                   </tbody>
-                </table>
+                </table></div>
               </div>
             )}
           </section>
@@ -188,7 +188,7 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
             {results.ranking.length === 0 ? (
               <p className="text-muted">Henüz kesinleştirilmiş oyun yok.</p>
             ) : (
-              <table className="w-full text-left">
+              <div className="relative overflow-x-auto"><table className="w-full text-left">
                 <thead>
                   <tr className="border-b-2 border-[var(--border)]">
                     <th className="py-2 pr-3">#</th>
@@ -207,7 +207,7 @@ export default async function EventJuryPage({ params }: { params: Promise<{ slug
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </section>
         </>

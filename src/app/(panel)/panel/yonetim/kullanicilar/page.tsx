@@ -33,7 +33,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         </form>
 
         <section className="px-card overflow-x-auto p-6">
-          <table className="w-full text-left text-sm">
+          <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
             <caption className="sr-only">Kullanıcı listesi</caption>
             <thead>
               <tr className="border-b-[3px] border-[var(--border)]">
@@ -72,7 +72,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
       </main>
     </div>
