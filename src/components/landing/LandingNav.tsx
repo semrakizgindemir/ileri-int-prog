@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import PalettePicker from "../ui/PalettePicker";
 import { drawDino, SIDE_TOTAL, SIDE_W } from "@/lib/pixel/draw";
 import { currentPal, onPaletteChange, reducedMotion } from "@/lib/pixel/env";
 import { clamp } from "@/lib/pixel/util";
@@ -52,7 +51,6 @@ export default function LandingNav({ userName }: { userName?: string | null }) {
           <Link className="hover:text-accent" href="/arsiv">Arşiv</Link>
         </div>
         <div className="flex items-center gap-3">
-          <PalettePicker />
           {userName ? (
             <Link href="/panel" className="px-btn bg-accent px-4 py-1.5 text-sm text-on-accent">Panel ({userName.split(" ")[0]}) →</Link>
           ) : (

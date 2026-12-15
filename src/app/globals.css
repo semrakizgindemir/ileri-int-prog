@@ -119,12 +119,12 @@ body {
 .px-btn {
   display: inline-flex; align-items: center; gap: 0.6rem;
   border: 3px solid var(--border);
-  box-shadow: 5px 5px 0 var(--shadow-c);
+  box-shadow: 3px 3px 0 var(--shadow-c);
   font-family: var(--font-pixel); font-weight: 600; letter-spacing: 0.06em;
   transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
 }
-.px-btn:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--shadow-c); }
-.px-btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--shadow-c); }
+.px-btn:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--shadow-c); }
+.px-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--shadow-c); }
 .px-title { text-shadow: 5px 5px 0 var(--shadow-c); }
 
 /* Dinozor koşu kareleri */
