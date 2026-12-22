@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { buildZipBuffer } from "../../src/modules/submissions/html5-zip";
 
 // Ön koşul: `npm run db:migrate && npm run db:seed`; ALLOWED_EMAIL_DOMAIN içinde demo.example olmalı (.env.example'a bakın).
 const PASSWORD = "Demo-Parola-2027!";
@@ -123,4 +125,17 @@ test("transkript uçları: köken/oturum/içerik denetimi; kabul 06 erişim; kab
   expect((await anon.request.get(`/api/files/${fileId}`)).status()).toBe(404);
   expect((await ada.request.get("/api/files/00000000-0000-4000-8000-000000000000")).status()).toBe(404);
   await Promise.all([ada.close(), org.close(), anon.close()]);
+});
+
+test("oyun yükleme: 10 MB üstü paket sunucuya eksiksiz ulaşır; yabancı köken reddedilir", async ({ browser }) => {
+  const ctx = await sessionAs(browser, "katilimci@demo.example");
+  const url = "/api/events/game-jam-kamp-2026/submission/upload";
+  // index.html bilerek yok: kayıt oluşmaz, ama bu hata yalnızca zip dizini (dosyanın SONU) okunabildiyse döner.
+  const zip = buildZipBuffer([{ name: "veri.bin", data: randomBytes(12 * 1024 * 1024) }]);
+  expect(zip.length).toBeGreaterThan(11 * 1024 * 1024);
+  const res = await ctx.request.post(url, { data: zip, headers: { origin: ORIGIN, "content-type": "application/octet-stream" } });
+  expect(res.status()).toBe(400);
+  expect(((await res.json()) as { error: string }).error).toContain("index.html");
+  expect((await ctx.request.post(url, { data: zip, headers: { origin: "https://evil.example" } })).status()).toBe(403);
+  await ctx.close();
 });

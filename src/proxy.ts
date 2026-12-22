@@ -99,5 +99,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Oyun yükleme ucu dışarıda: ara katman gövdeyi 10 MB'ta keser, oyun paketi 100 MB olabilir.
+  // Uç kendi köken (CSRF), oturum, takım ve boyut denetimini yapar; oyun kökeninde oturum çerezi olmadığından 401/403 döner.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/events/[^/]+/submission/upload).*)"],
 };

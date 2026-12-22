@@ -51,7 +51,7 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
           <iframe
             title={data.game.title}
             src={playUrl}
-            sandbox="allow-scripts allow-pointer-lock allow-fullscreen"
+            sandbox="allow-scripts allow-pointer-lock"
             referrerPolicy="no-referrer"
             allow="fullscreen"
             className="h-[520px] w-full border-2 border-[var(--border)] bg-black"

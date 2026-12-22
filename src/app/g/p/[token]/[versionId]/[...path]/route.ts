@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
+import { gameAssetHeaders } from "@/modules/submissions/game-headers";
 import { readPreviewGameAsset } from "@/modules/submissions/service";
 
 /**
@@ -16,13 +17,6 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string;
   const appOrigin = new URL(env().APP_URL).origin;
   return new NextResponse(new Uint8Array(asset.data), {
     status: 200,
-    headers: {
-      "Content-Type": asset.mime,
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-      "Cross-Origin-Resource-Policy": "cross-origin",
-      "Cache-Control": "private, no-store",
-      "Content-Security-Policy": `sandbox allow-scripts allow-pointer-lock allow-fullscreen; default-src 'self' blob: data:; connect-src 'self'; frame-ancestors ${appOrigin}`,
-    },
+    headers: gameAssetHeaders(asset.mime, appOrigin, "private, no-store"),
   });
 }

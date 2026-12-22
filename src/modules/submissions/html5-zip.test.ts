@@ -16,6 +16,10 @@ describe("HTML5 ZIP güvenlik doğrulaması (kabul 23 / PDF 24)", () => {
     }
   });
 
+  it("Godot ve Unity web çıktılarının veri dosyalarını kabul eder", () => {
+    for (const name of ["index.wasm", "index.pck", "Build/oyun.data"]) expect(validateGameEntryPath(name).ok).toBe(true);
+  });
+
   it("yol geçişi (../), mutlak yol, çift uzantı, izinsiz uzantı, eksik index.html ve zip bombasını reddeder", () => {
     expect(validateGameEntryPath("../evil.js").ok).toBe(false);
     expect(validateGameEntryPath("/etc/passwd.txt").ok).toBe(false);

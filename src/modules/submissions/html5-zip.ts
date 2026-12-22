@@ -24,6 +24,8 @@ export const ALLOWED_GAME_MIME: Record<string, string> = {
   glb: "model/gltf-binary",
   gltf: "model/gltf+json",
   bin: "application/octet-stream",
+  pck: "application/octet-stream", // Godot web çıktısının veri paketi
+  data: "application/octet-stream", // Unity WebGL çıktısının (sıkıştırmasız) veri dosyası
 };
 
 const MAX_FILES = 2000;

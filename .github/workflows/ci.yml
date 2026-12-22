@@ -27,7 +27,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://gamejam:gamejam_ci@localhost:5432/gamejam_test
       AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only
       APP_URL: http://localhost:3000
-      GAME_ORIGIN: http://localhost:3001
+      GAME_ORIGIN: http://127.0.0.1:3000
       SMTP_HOST: localhost
       SMTP_PORT: "1025"
       SMTP_FROM: ci@example.test
