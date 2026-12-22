@@ -5,6 +5,7 @@
   "description": "BAÜN Oyun Geliştirme Kampı ve Game Jam Yönetim Platformu",
   "scripts": {
     "dev": "next dev",
+    "demo": "([ -f .env ] || cp .env.example .env) && docker compose up -d --wait && npm run db:migrate && npm run db:seed && npm run dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

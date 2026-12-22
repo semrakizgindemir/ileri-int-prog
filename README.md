@@ -11,6 +11,19 @@ Kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten, yıllar içi
 
 ## Hızlı başlangıç
 
+Siteyi örnek verilerle gezmek için (Docker açık olmalı): `npm install`, sonra `npm run demo`. Adres: http://localhost:3000.
+`demo` komutu `.env` yoksa oluşturur, veritabanını kurar, örnek verileri yükler ve sunucuyu açar.
+
+| Hesap (`@demo.example`, parola `Demo-Parola-2027!`) | Ne görür |
+|---|---|
+| `admin` | Bütün etkinlikler, etkinlik açma |
+| `organizator` | Başvurular, seçim, takımlar, jüri, bütçe, ayarlar |
+| `egitmen` | Eğitim oturumları, yoklama |
+| `katilimci` | Takımı, oyun teslimi |
+| `juri` | Oyun değerlendirme |
+
+Adım adım kurulum:
+
 Gereksinimler: Node 22.9+ (`.nvmrc`), Docker (veya yerel PostgreSQL 16).
 
 ```bash

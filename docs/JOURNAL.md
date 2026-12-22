@@ -7,6 +7,7 @@ Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çal�
 - Denetim: tüm rollerde ekran taraması temiz (500/404, konsol hatası, taşma, etiketsiz öğe yok); tsc, lint, 199 birim/entegrasyon, build, e2e (30 + 1 yeni sağ panel testi) geçti.
 - Sonradan: piksel yazı Pixelify Sans → Jersey 10 (Pixelify'da B ve G karışıyor, "BAŞLAT" "GAŞLAT" gibi okunuyordu).
 - E2E'nin açtığı "E2E Deneme Jam" etkinlikleri artık koşu başında ve sonunda taslağa alınıyor; ana sayfa ve arşivde görünmüyor.
+- `npm run demo`: .env (yoksa) + Postgres/Mailpit + migrate + seed + dev. Temiz kopyada ve aynı veritabanında ikinci kez denendi (Docker adımı bulut ortamında denenemedi).
 - Açık: prototipteki açık (afiş) tema düğmesi bilerek eklenmedi.
 
 ## 2026-12-22 — Panel prototipi landing diline taşındı (siteye uygulanmadı)
