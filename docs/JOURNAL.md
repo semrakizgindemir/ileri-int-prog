@@ -2,6 +2,10 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-22 — Panel için üç tasarım yönü (prototip, siteye uygulanmadı)
+- Yapıldı: `design-lab/panel.html` — tıklanabilir tek dosya; aynı iki ekran (Genel bakış, Başvurular + aday ayrıntısı) üç düzende: A sade çerçeve (kenar çubuğu), B süreç başlıkta (aşamalar üst menü), C liste ve ayrıntı. Her yönde açık/koyu tema, Ctrl K araması, mobil düzen; veriler sentetik. Üretim: `node design-lab/panel/build.mjs`.
+- Açık karar: hangi yönün panele uygulanacağı (öneri: B). Seçilince `ui.css` + `components/panel/*` + sayfalar.
+
 ## 2026-12-22 — Panel baştan tasarlandı + oyun yayınında üç hata düzeltildi
 - Yapıldı (arayüz): panel, giriş/kayıt ve başvuru sayfaları standart yönetim paneli diline geçti (`src/app/ui.css`, `components/panel/*`, `Modal`/`ConfirmButton`/toast). Kalıcı rol menüsü, yol çubuğu, sekmeler, pencerede formlar, tek tip tablo/rozet/boş durum. Ayarlar'a "Kontenjan ve kurallar" sekmesi. Denetim günlüğü Türkçe işlem adları + sayfalama. Vitrin (piksel tema) değişmedi.
 - Düzeltildi: (1) yerelde oyunlar `localhost:3001`'den isteniyor ama orada sunucu yoktu → `GAME_ORIGIN=http://127.0.0.1:3000` (aynı sunucu, ayrı köken). (2) Oyun CSP'si satır içi betik/stil, WASM, modül ve `fetch`'i engelliyordu; motor çıktıları çalışmazdı → `game-headers.ts` (sandbox ve `connect-src 'self'` sınırı duruyor), `.pck`/`.data` kabul ediliyor. (3) Next proxy gövdeyi 10 MB'ta kesiyordu, büyük oyun zip'i bozuk ulaşıyordu → yükleme ucu proxy matcher dışında. (4) Son başvurusu geçmiş etkinlik "Başvuruya açık" listesindeydi.
