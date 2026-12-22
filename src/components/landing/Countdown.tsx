@@ -13,7 +13,7 @@ function parts(target: number, now: number) {
   ];
 }
 
-export default function Countdown({ target }: { target: string }) {
+export default function Countdown({ target, label = "Etkinlik başlangıcına kalan süre", compact = false }: { target: string; label?: string; compact?: boolean }) {
   const end = new Date(target).getTime();
   const [now, setNow] = useState<number | null>(null); // SSR/hydration uyumu için ilk render boş
 
@@ -24,11 +24,11 @@ export default function Countdown({ target }: { target: string }) {
     return () => { clearTimeout(first); clearInterval(id); };
   }, []);
 
-  const items = parts(end, now ?? end);
+  const items = parts(end, now ?? end).slice(0, compact ? 3 : 4);
   return (
-    <div role="timer" aria-label="Etkinlik başlangıcına kalan süre" className="flex flex-wrap gap-2 font-mono sm:gap-3">
+    <div role="timer" aria-label={label} className="flex flex-wrap gap-2 font-mono sm:gap-3">
       {items.map((it) => (
-        <div key={it.label} className="min-w-[4.2rem] border-[3px] border-[var(--shadow-c)] bg-surface p-2 sm:min-w-[5.5rem] sm:p-3 text-center text-fg shadow-[4px_4px_0_var(--shadow-c)]">
+        <div key={it.label} className={`border-[3px] border-[var(--shadow-c)] bg-surface text-center text-fg shadow-[4px_4px_0_var(--shadow-c)] ${compact ? "min-w-[4.8rem] p-2" : "min-w-[4.2rem] p-2 sm:min-w-[5.5rem] sm:p-3"}`}>
           <div className="relative h-9 overflow-hidden text-3xl font-bold text-accent tabular-nums">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span

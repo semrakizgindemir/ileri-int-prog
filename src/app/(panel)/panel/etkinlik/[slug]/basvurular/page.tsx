@@ -58,6 +58,11 @@ export default async function EventApplicationsPage({
 
   const base = `/panel/etkinlik/${event.slug}/basvurular`;
   const tab = pickTab(sp.sekme, ["adaylar", "kriterler"]);
+  /** Doğrulama süzgecini değiştirir, diğer süzgeçleri korur. */
+  const filterHref = (studentStatus: string) => {
+    const next = new URLSearchParams(Object.entries({ ...sp, studentStatus, sekme: undefined }).filter((e): e is [string, string] => !!e[1]));
+    return next.size ? `${base}?${next}` : base;
+  };
   const filtered = [sp.q, sp.category, sp.status, sp.studentStatus, sp.grade, sp.facultyId].some(Boolean);
 
   return (
@@ -88,7 +93,15 @@ export default async function EventApplicationsPage({
 
       {tab === "adaylar" && (
         <Card flush>
-          <form method="get" className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+          <nav aria-label="Öğrenci doğrulama durumu" className="flex flex-wrap gap-2 border-b-2 border-line px-5 py-3">
+            {([["", "Tümü", allItems.length], ["pending", "Bekleyen", allItems.filter((a) => a.studentStatus === "pending").length], ["verified", "Doğrulanan", allItems.filter((a) => a.studentStatus === "verified").length], ["rejected", "Reddedilen", allItems.filter((a) => a.studentStatus === "rejected").length]] as const).map(([value, label, n]) => (
+              <Link key={label} href={filterHref(value)} scroll={false} aria-current={(sp.studentStatus ?? "") === value ? "true" : undefined} className="seg">
+                {label}<span className="font-mono text-xs">{n}</span>
+              </Link>
+            ))}
+          </nav>
+          <form method="get" className="flex flex-wrap items-center gap-2 border-b-2 border-line px-5 py-3">
+            {sp.studentStatus && <input type="hidden" name="studentStatus" value={sp.studentStatus} />}
             <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Ad, numara veya e-posta" aria-label="Aday ara" className="input input-sm min-w-40 flex-1" />
             <select name="category" defaultValue={sp.category ?? ""} aria-label="Kategori" className="input input-sm">
               <option value="">Tüm kategoriler</option>
@@ -102,12 +115,6 @@ export default async function EventApplicationsPage({
               <option value="waitlisted">Yedek</option>
               <option value="rejected">Ret</option>
               <option value="withdrawn">Geri çekildi</option>
-            </select>
-            <select name="studentStatus" defaultValue={sp.studentStatus ?? ""} aria-label="Öğrenci doğrulama" className="input input-sm">
-              <option value="">Tüm doğrulamalar</option>
-              <option value="pending">İnceleme bekliyor</option>
-              <option value="verified">Doğrulandı</option>
-              <option value="rejected">Reddedildi</option>
             </select>
             <select name="grade" defaultValue={sp.grade ?? ""} aria-label="Sınıf" className="input input-sm">
               <option value="">Tüm sınıflar</option>

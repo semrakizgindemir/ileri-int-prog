@@ -13,40 +13,41 @@ export function eventNav(actor: Actor, event: { id: string; slug: string }): Nav
   if (can(actor, "event.manage", r)) {
     return [
       { items: [
-        { href: base, label: "Genel bakış", icon: <LayoutDashboard aria-hidden /> },
-        { href: `${base}/ozet`, label: "Raporlar", icon: <ChartColumn aria-hidden /> },
+        { top: true, href: base, label: "Genel bakış", icon: <LayoutDashboard aria-hidden /> },
+        { top: true, href: `${base}/ozet`, label: "Raporlar", icon: <ChartColumn aria-hidden /> },
       ] },
       { heading: "Başvuru ve kabul", items: [
-        { href: `${base}/basvurular`, label: "Başvurular", icon: <ClipboardList aria-hidden /> },
-        { href: `${base}/kabul`, label: "Kabul ve davetler", icon: <UserCheck aria-hidden /> },
+        { stage: 0, href: `${base}/basvurular`, label: "Başvurular", icon: <ClipboardList aria-hidden /> },
+        { stage: 1, href: `${base}/kabul`, label: "Kabul ve davetler", icon: <UserCheck aria-hidden /> },
       ] },
       { heading: "Eğitim kampı", items: [
-        { href: `${base}/egitim`, label: "Oturumlar", icon: <GraduationCap aria-hidden /> },
-        { href: `${base}/yoklama`, label: "Yoklama", icon: <QrCode aria-hidden /> },
-        { href: `${base}/yaratici`, label: "Yaratıcı girdiler", icon: <Palette aria-hidden /> },
-        { href: `${base}/ucretler`, label: "Eğitmen ücretleri", icon: <Banknote aria-hidden /> },
+        { stage: 2, href: `${base}/egitim`, label: "Oturumlar", icon: <GraduationCap aria-hidden /> },
+        { stage: 2, href: `${base}/yoklama`, label: "Yoklama", icon: <QrCode aria-hidden /> },
+        { stage: 2, href: `${base}/yaratici`, label: "Yaratıcı girdiler", icon: <Palette aria-hidden /> },
+        { stage: 2, href: `${base}/ucretler`, label: "Eğitmen ücretleri", icon: <Banknote aria-hidden /> },
       ] },
       { heading: "Game Jam", items: [
-        { href: `${base}/takimlar`, label: "Takımlar", icon: <UsersRound aria-hidden /> },
-        { href: `${base}/jam`, label: "Jam süreci", icon: <Timer aria-hidden /> },
-        { href: `${base}/oyun`, label: "Oyunlar", icon: <Gamepad2 aria-hidden /> },
-        { href: `${base}/juri`, label: "Jüri ve sonuçlar", icon: <Scale aria-hidden /> },
+        { stage: 3, href: `${base}/takimlar`, label: "Takımlar", icon: <UsersRound aria-hidden /> },
+        { stage: 3, href: `${base}/jam`, label: "Jam süreci", icon: <Timer aria-hidden /> },
+        { stage: 3, href: `${base}/oyun`, label: "Oyunlar", icon: <Gamepad2 aria-hidden /> },
+        { stage: 4, href: `${base}/juri`, label: "Jüri ve sonuçlar", icon: <Scale aria-hidden /> },
       ] },
       { heading: "İletişim ve belgeler", items: [
-        { href: `${base}/duyurular`, label: "Duyurular", icon: <Megaphone aria-hidden /> },
-        { href: `${base}/medya`, label: "Medya", icon: <Images aria-hidden /> },
-        { href: `${base}/sertifikalar`, label: "Sertifikalar", icon: <Award aria-hidden /> },
+        { top: true, href: `${base}/duyurular`, label: "Duyurular", icon: <Megaphone aria-hidden /> },
+        { stage: 5, href: `${base}/medya`, label: "Medya", icon: <Images aria-hidden /> },
+        { stage: 5, href: `${base}/sertifikalar`, label: "Sertifikalar", icon: <Award aria-hidden /> },
       ] },
       { heading: "Yönetim", items: [
-        { href: `${base}/uyeler`, label: "Üyeler ve roller", icon: <Users aria-hidden /> },
-        { href: `${base}/butce`, label: "Bütçe ve sponsorlar", icon: <Wallet aria-hidden /> },
-        { href: `${base}/ayarlar`, label: "Ayarlar", icon: <Settings aria-hidden /> },
+        { top: true, href: `${base}/uyeler`, label: "Üyeler ve roller", icon: <Users aria-hidden /> },
+        { top: true, href: `${base}/butce`, label: "Bütçe ve sponsorlar", icon: <Wallet aria-hidden /> },
+        { top: true, href: `${base}/ayarlar`, label: "Ayarlar", icon: <Settings aria-hidden /> },
       ] },
     ];
   }
 
-  const items: NavItem[] = [{ href: base, label: "Genel bakış", icon: <LayoutDashboard aria-hidden /> }];
-  const add = (ok: boolean, path: string, label: string, icon: NavItem["icon"]) => { if (ok) items.push({ href: `${base}/${path}`, label, icon }); };
+  const items: NavItem[] = [{ top: true, href: base, label: "Genel bakış", icon: <LayoutDashboard aria-hidden /> }];
+  const STAGE: Record<string, number> = { egitim: 2, yoklama: 2, ucretler: 2, yaratici: 2, takimlar: 3, jam: 3, oyun: 3, juri: 4, medya: 5, sertifikalar: 5 };
+  const add = (ok: boolean, path: string, label: string, icon: NavItem["icon"]) => { if (ok) items.push({ href: `${base}/${path}`, label, icon, stage: STAGE[path] }); };
   add(can(actor, "training.access", r), "egitim", "Eğitim kampı", <CalendarDays aria-hidden />);
   add(can(actor, "attendance.access", r), "yoklama", "Yoklama", <QrCode aria-hidden />);
   add(can(actor, "payroll.view_own", r), "ucretler", "Hakedişlerim", <Banknote aria-hidden />);

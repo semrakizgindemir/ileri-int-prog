@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-22 — Prototip gerçek panele uygulandı
+- Yapıldı: üst çubuk + altı duraklı parkur (menü), "Menü" çekmecesi, Ctrl K araması, organizatör Genel bakışında sıradaki işler + geri sayım + günlük başvuru ve sınıf grafikleri, başvurularda doğrulama süzgeçleri ve aday için sağ panel (kesen rota), giriş/kayıt/parola sayfalarında landing sahnesi. Bütün panel sayfaları ortak stil katmanından yeni görünüme geçti.
+- Denetim: tüm rollerde ekran taraması temiz (500/404, konsol hatası, taşma, etiketsiz öğe yok); tsc, lint, 199 birim/entegrasyon, build, e2e (30 + 1 yeni sağ panel testi) geçti.
+- Açık: landing'deki "BAŞLAT" düğmesinde Pixelify B/G okunurluğu; prototipteki açık (afiş) tema düğmesi bilerek eklenmedi.
+
 ## 2026-12-22 — Panel prototipi landing diline taşındı (siteye uygulanmadı)
 - İlk üç yön (sade çerçeve / süreç başlıkta / liste-ayrıntı) landing ile uyumsuz bulundu; git geçmişinde (`ff03274`).
 - Yapıldı: `design-lab/panel.html` tek yön: vitrin → giriş → panel. Panelin menüsü landing'deki "6 durak" parkuru; dino etkinliğin bulunduğu aşamada durur, aşama ilerleyince yürür. Çizim `src/lib/pixel`'den, renkler `globals.css`'ten (yagmur, poster) derlenir. Üretim: `node design-lab/panel/build.mjs`.

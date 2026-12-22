@@ -23,6 +23,9 @@ Tüm fontlar paketten yerel gelir (harici CDN yok).
 
 Seçim `localStorage`'da saklanır. Karar bekliyor: hangisi varsayılan olacak, ya da etkinlik başına mı seçilecek.
 
+## Panel ve giriş ekranları (2026-12-22)
+Landing ile aynı dil (`src/app/ui.css`): yağmur paleti, Press Start 2P başlıklar, Space Grotesk metin, köşeli yüzeyler, sert gölge. Etkinlik menüsü altı duraklı parkurdur; dino etkinliğin aşamasında bekler, yalnızca aşama değişince (ve ilk girişte) yürür. Uzun süre bakılan yerler (tablo, form) sade kalır. Pixelify Sans panelde kullanılmaz: B ve G harfleri karışıyor.
+
 ## Hareket envanteri
 | Öğe | Teknik |
 |---|---|

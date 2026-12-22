@@ -76,3 +76,10 @@ Her özellik bitince şablonla bir bölüm eklenir (`.claude/skills/defense-note
 **Ne yaptık:** Planlı/tekil duyuru dağıtımı (`notifications`), 128-bit QR doğrulamalı PDF 1.4 sertifika + anlık iptal (`certificates`), moderasyonlu medya ve canlı duvar (`media`), kuruş bazlı bütçe + `payroll` maliyet entegrasyonu (`budget`), sabitlenmiş temalı kişisel verisiz kalıcı arşiv (`archive`), huni + SVG grafik + yıllar arası raporlama (`reports`) ve `docs/SECURITY.md` (STRIDE/ASVS) + yedekleme betikleri (PDF 14–19; kabul 20 & 22 ✅ — **24/24 tamamlandı**).
 **Mimari & Güvenlik:** Sertifika doğrulama kodu 128-bit rastgele entropi taşır; iptal sonrası `/sertifika/[kod]` anında GEÇERSİZ döner ve PDF indirmesine `GECERSIZ / IPTAL EDILDI` damgası basılır (kabul 22). Arşivleme anında `archived_theme_version_id` sabitlenir ve arşivli etkinliğin teması değiştirilemez (kabul 20); arşiv sorguları açık sütun listeleriyle çalışarak öğrenci no/e-posta/telefon/bütçe sızdırmaz. Bütçe giderleri silinmez (`is_void=true` + gerekçe + denetim).
 **Canlı değişiklik provası:** Sertifika teslim koşulu `certificate.require_submission` ayarıyla panelden açılıp kapatılır.
+
+## Panel arayüzü: süreç parkuru ve sağ panel — 2026-12-22
+- **Parkur** (`components/panel/StageTrack.tsx`, çizim `lib/pixel/track.ts`): menünün kendisi etkinliğin süreci. Durak `modules/events/progress.ts` içindeki saf fonksiyonla tarihlerden hesaplanır (arşiv/sonuç açık → 5; jam bitti → 4; jam → 3; eğitim → 2; son başvuru geçti → 1; yoksa 0). Birim testli, sabit tarih yok.
+- **Yetki:** menü yalnızca kullanıcının yetkili olduğu sayfaları gösterir (`eventNav`); asıl denetim yine her sayfada `requireCan`.
+- **Sağ panel:** `basvurular/@detay/(.)[id]` kesen rota. Listeden tıklanınca aday panelde, adres doğrudan açılınca tam sayfada gelir; ikisi de aynı `ReviewDetail` bileşenini, dolayısıyla aynı yetki denetimini kullanır.
+- **Canlı değişiklik provası:** yeni bir durak adı `PHASES` dizisinden, bir sayfanın durağı `eventNav.tsx` içindeki `stage` değerinden değişir.
+

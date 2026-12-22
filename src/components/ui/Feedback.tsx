@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck } from "lucide-react";
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 export type ConfirmOptions = { message: string; confirmLabel?: string; danger?: boolean };
 type Feedback = { confirm: (o: ConfirmOptions) => Promise<boolean>; toast: (message: string) => void };
@@ -27,7 +27,13 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
     return new Promise<boolean>((resolve) => { resolver.current = resolve; });
   }, []);
 
+  const stack = useRef<HTMLDivElement>(null);
+  // Bildirim kabı "popover": açık bir pencerenin (sağ panel) de üstünde görünsün diye her bildirimde öne alınır.
+  useEffect(() => { stack.current?.showPopover?.(); }, []);
+
   const toast = useCallback((message: string) => {
+    stack.current?.hidePopover?.();
+    stack.current?.showPopover?.();
     const id = ++nextId.current;
     setToasts((t) => [...t.slice(-2), { id, message }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5000);
@@ -55,7 +61,7 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
           </button>
         </div>
       </dialog>
-      <div className="toasts" aria-live="polite">
+      <div ref={stack} popover="manual" className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className="toast"><CircleCheck aria-hidden /><span>{t.message}</span></div>
         ))}

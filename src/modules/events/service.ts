@@ -4,6 +4,7 @@ import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { can, type Actor } from "../identity/authorization";
 import { countMembers } from "../identity/service";
+import { eventProgress } from "./progress";
 import * as repo from "./repo";
 import { isSettingKey, SETTINGS, type SettingKey, type SettingValue } from "./settings-catalog";
 import { createEventSchema, eventInfoSchema, themeSchema } from "./validation";
@@ -176,6 +177,16 @@ export async function getApplicationWindow(eventId: string, clock: Clock = syste
   if (opensAt && now < opensAt) return { open: false, reason: "not_started", opensAt, closesAt };
   if (now > closesAt) return { open: false, reason: "closed", opensAt, closesAt };
   return { open: true, reason: "open", opensAt, closesAt };
+}
+
+// ---------------------------------------------------------------- süreç (panel parkuru)
+/** Aşama tarihleriyle süreç hesabı. Sonuç açıklandı bilgisi jüri modülünden gelir (çağıran verir). */
+export async function getEventProgress(
+  event: { id: string; status: "draft" | "published" | "archived"; applicationDeadline: Date | null; startsAt: Date | null; endsAt: Date | null },
+  resultsAnnounced: boolean,
+  clock: Clock = systemClock,
+) {
+  return eventProgress({ ...event, stages: await repo.listStages(event.id), resultsAnnounced }, clock.now());
 }
 
 // ---------------------------------------------------------------- ana sayfa verisi (herkese açık; taslak asla dönmez)

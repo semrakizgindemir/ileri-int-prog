@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getCurrentUser()) redirect(safeNext(next));
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Giriş yap</h1>
+      <h1 className="page-title">Giriş yap</h1>
       <p className="mb-6 mt-1 text-muted">Panele devam etmek için hesabına gir.</p>
       {ok === "parola" && <p role="status" className="notice notice-ok mb-5">Parolan kaydedildi. Şimdi giriş yapabilirsin.</p>}
       <LoginForm next={next} />

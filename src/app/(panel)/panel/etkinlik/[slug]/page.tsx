@@ -2,18 +2,21 @@ import { ChevronRight, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Countdown from "@/components/landing/Countdown";
+import { dailyCounts, gradeCounts } from "@/components/panel/stats";
 import { EVENT_STATUS, GAME_STATUS } from "@/components/panel/labels";
-import { Badge, Card, Facts, PageHeader, Stat, dateTime } from "@/components/panel/ui";
+import { BarRow, Badge, Card, Facts, PageHeader, Stat, dateTime } from "@/components/panel/ui";
 import { formatDateTR } from "@/lib/datetime";
 import { formatTL } from "@/lib/money";
 import { getMyAttendanceSummary } from "@/modules/attendance/service";
 import { listMyCertificates } from "@/modules/certificates/service";
 import { getMyCreativeInput } from "@/modules/creative/service";
-import { getEventBySlug } from "@/modules/events/service";
+import { PHASES } from "@/modules/events/progress";
+import { getEventBySlug, getEventProgress } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { getEffectiveDeadline, getVisibleTheme, listEventSupportRequests } from "@/modules/jam/service";
-import { listMyJuryAssignments } from "@/modules/judging/service";
+import { areResultsAnnounced, listMyJuryAssignments } from "@/modules/judging/service";
 import { listMyPayroll } from "@/modules/payroll/service";
 import { getEventReport } from "@/modules/reports/service";
 import { getAdmissionOverview } from "@/modules/admissions/service";
@@ -73,6 +76,10 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
 
   const mySub = myTeam ? await getTeamSubmission(actor, event.id, myTeam.team.id) : null;
 
+  const progress = await getEventProgress(event, await areResultsAnnounced(event.id));
+  const daily = isOrg ? dailyCounts(applications.map((a) => a.createdAt), new Date(), 21) : [];
+  const grades = isOrg ? gradeCounts(applications.filter((a) => a.status !== "withdrawn").map((a) => a.grade)) : [];
+
   const openSupport = supportQueue.filter((s) => s.status === "open").length;
 
   // Organizatörün bekleyen işleri: yalnızca sayısı sıfırdan büyük olanlar gösterilir.
@@ -93,45 +100,64 @@ export default async function EventPanelPage({ params }: { params: Promise<{ slu
     <>
       <PageHeader
         title={event.name}
-        description={event.tagline}
+        description={<>{event.tagline}{event.tagline && " · "}Şu anki aşama: <strong className="text-fg">{PHASES[progress.phase]}</strong></>}
         badge={<Badge tone={EVENT_STATUS[event.status]?.tone}>{EVENT_STATUS[event.status]?.label ?? event.status}</Badge>}
+        actions={progress.next && (
+          <div>
+            <p className="mb-1.5 text-right hint">{progress.next.label} kalan süre</p>
+            <Countdown target={progress.next.at.toISOString()} label={`${progress.next.label} kalan süre`} compact />
+          </div>
+        )}
       />
 
       {isOrg && orgReport && (
         <>
+          <section aria-labelledby="bekleyen">
+            <h2 id="bekleyen" className="card-title mb-2">Sıradaki işler</h2>
+            {todo.length === 0 ? (
+              <p className="flex items-center gap-2 py-3 text-muted"><CircleCheck aria-hidden className="size-4 text-ok" />Bekleyen iş yok.</p>
+            ) : (
+              <ul>
+                {todo.map(([n, label, href], i) => (
+                  <li key={label} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 border-line py-3">
+                    <span className="w-12 font-mono text-3xl font-bold text-accent">{n}</span>
+                    <span className="min-w-40 flex-1 font-semibold">{label}</span>
+                    <Link href={href} className={`btn btn-sm ${i === 0 ? "btn-primary" : ""}`} aria-label={`Aç: ${n} ${label}`}>Aç<ChevronRight aria-hidden /></Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Stat label="Başvuru" value={orgReport.funnel.applications} sub={`${orgReport.funnel.verifiedStudents} doğrulanmış öğrenci`} href={`${base}/basvurular`} />
             <Stat label="Onaylı katılımcı" value={orgReport.funnel.confirmedParticipants} sub={`${orgReport.funnel.accepted} kabul`} href={`${base}/kabul`} />
             <Stat label="Takım" value={orgReport.funnel.teams} href={`${base}/takimlar`} />
             <Stat label="Kesinleşen oyun" value={orgReport.funnel.submittedGames} sub={`${orgReport.funnel.publishedGames} yayında`} href={`${base}/oyun`} />
           </div>
-          <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <Card title="Bekleyen işler" flush={todo.length > 0}>
-              {todo.length === 0 ? (
-                <p className="flex items-center gap-2 text-muted"><CircleCheck aria-hidden className="size-4 text-ok" />Bekleyen iş yok.</p>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {todo.map(([n, label, href]) => (
-                    <li key={label}>
-                      <Link href={href} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-surface-2/50">
-                        <span className="badge plain badge-warn min-w-7 justify-center">{n}</span>
-                        <span className="flex-1">{label}</span>
-                        <ChevronRight aria-hidden className="size-4 text-muted" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+
+          {applications.length > 0 && <div className="grid items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
+            <Card title="Günlük başvuru" description="Son 21 gün; her kare bir başvuru.">
+              <div className="sq-chart" style={{ ["--c" as string]: `${Math.min(0.8, 9 / Math.max(1, ...daily.map((d) => d.count)))}rem` }} role="img" aria-label={`Son 21 günde ${daily.reduce((s, d) => s + d.count, 0)} başvuru`}>
+                {daily.map((d) => <div key={d.key} title={`${d.label}: ${d.count} başvuru`}><i style={{ ["--n" as string]: d.count }} /></div>)}
+              </div>
+              <div className="mt-1.5 flex justify-between font-mono text-xs text-muted"><span>{daily[0]?.label}</span><span>Bugün</span></div>
             </Card>
-            <Card title="Süreç">
-              <Facts cols={1} items={[
-                ["Eğitim oturumu", sessions.length],
-                ["Yarışma teması", themeInfo?.configured ? (themeInfo.revealed ? `Açıklandı: ${themeInfo.theme}` : "Kilitli, açılışı bekliyor") : "Tanımlanmadı"],
-                ["Teslim son tarihi", deadlineText],
-                ["Geçerli sertifika", orgReport.funnel.validCertificates],
-              ]} />
+            <Card title="Sınıf dağılımı" description="Geri çekilenler hariç.">
+              <div className="space-y-3">
+                {grades.map((g) => <BarRow key={g.label} label={g.label} value={g.count} max={Math.max(1, ...grades.map((x) => x.count))} />)}
+              </div>
             </Card>
-          </div>
+          </div>}
+
+          <Card title="Süreç">
+            <Facts items={[
+              ["Eğitim oturumu", sessions.length],
+              ["Yarışma teması", themeInfo?.configured ? (themeInfo.revealed ? `Açıklandı: ${themeInfo.theme}` : "Kilitli, açılışı bekliyor") : "Tanımlanmadı"],
+              ["Teslim son tarihi", deadlineText],
+              ["Geçerli sertifika", orgReport.funnel.validCertificates],
+            ]} />
+          </Card>
         </>
       )}
 

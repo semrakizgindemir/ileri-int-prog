@@ -228,6 +228,12 @@ export async function configureResultsAndVoting(
   });
 }
 
+/** Sonuçlar herkese açıldı mı? Yalnızca evet/hayır; sıralama bilgisi dönmez. */
+export async function areResultsAnnounced(eventId: string, clock: Clock = systemClock) {
+  const set = await repo.findCriteriaSet(eventId);
+  return !!set?.resultsPublished || (!!set?.announceAt && clock.now() >= set.announceAt);
+}
+
 /** Planlı sonuç açıklama kapısı: açıklanmadan önce yalnızca organizatör görür, diğerlerine 404. */
 export async function getEventResults(actor: Actor | null, eventId: string, clock: Clock = systemClock) {
   const set = await repo.findCriteriaSet(eventId);

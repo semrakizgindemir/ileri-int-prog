@@ -10,7 +10,7 @@ export function PageHeader({ title, description, back, badge, actions }: {
   title: ReactNode; description?: ReactNode; back?: { href: string; label: string }; badge?: ReactNode; actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-[min(100%,18rem)] flex-1">
         {back && (
           <Link href={back.href} className="mb-2 inline-flex items-center gap-1.5 text-[0.8125rem] text-muted hover:text-fg">
@@ -18,7 +18,7 @@ export function PageHeader({ title, description, back, badge, actions }: {
           </Link>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-[1.375rem] font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1 className="page-title">{title}</h1>
           {badge}
         </div>
         {description && <p className="mt-1 max-w-2xl text-muted">{description}</p>}
@@ -35,9 +35,9 @@ export function Card({ title, description, actions, children, flush = false, id 
   return (
     <section className="card min-w-0" aria-labelledby={id}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line px-5 py-3.5">
           <div className="min-w-0">
-            {title && <h2 id={id} className="text-[0.9375rem] font-semibold">{title}</h2>}
+            {title && <h2 id={id} className="card-title">{title}</h2>}
             {description && <p className="hint">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -52,7 +52,7 @@ export function Stat({ label, value, sub, href, tone }: { label: string; value: 
   const body = (
     <>
       <div className="text-[0.8125rem] text-muted">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tracking-tight ${tone === "danger" ? "text-danger" : tone === "warn" ? "text-accent" : ""}`}>{value}</div>
+      <div className={`mt-1 break-words font-mono text-2xl font-bold ${tone === "danger" ? "text-danger" : tone === "warn" ? "text-accent" : ""}`}>{value}</div>
       {sub && <div className="mt-1 hint">{sub}</div>}
     </>
   );
@@ -68,7 +68,7 @@ export function Badge({ tone = "neutral", plain = false, children }: { tone?: To
 export function Empty({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-5 py-10 text-center">
-      <span className="mb-3 grid size-10 place-items-center rounded-full bg-surface-2 text-muted [&_svg]:size-5">{icon ?? <Inbox aria-hidden />}</span>
+      <span className="mb-3 grid size-10 place-items-center bg-surface-2 text-muted [&_svg]:size-5">{icon ?? <Inbox aria-hidden />}</span>
       <p className="font-medium">{title}</p>
       {children && <p className="mt-1 max-w-md text-muted">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -125,7 +125,7 @@ export function BarRow({ label, value, max, suffix }: { label: string; value: nu
   return (
     <div className="grid grid-cols-[minmax(0,11rem)_1fr_4.5rem] items-center gap-3" title={`${label}: ${value}${suffix ? ` (${suffix})` : ""}`}>
       <span className="truncate text-muted">{label}</span>
-      <span aria-hidden className="h-3.5"><span className="block h-full rounded-r bg-[var(--bar)]" style={{ width: `${max > 0 ? (value / max) * 100 : 0}%`, minWidth: value > 0 ? 3 : 0 }} /></span>
+      <span aria-hidden><span className="seg-bar" style={{ width: `${max > 0 ? (value / max) * 100 : 0}%`, minWidth: value > 0 ? 5 : 0 }} /></span>
       <span className="text-right font-medium tabular-nums">{value}{suffix && <span className="ml-1.5 hint font-normal">{suffix}</span>}</span>
     </div>
   );

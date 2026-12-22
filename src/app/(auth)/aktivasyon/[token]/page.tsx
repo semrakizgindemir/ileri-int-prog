@@ -9,7 +9,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const { token } = await params;
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight">Hesabını etkinleştir</h1>
+      <h1 className="page-title">Hesabını etkinleştir</h1>
       <p className="mb-6 mt-1 text-muted">Hesabın için bir parola belirle. Bu bağlantı tek kullanımlıktır.</p>
       <SetPasswordForm token={token} purpose="activation" />
     </>
