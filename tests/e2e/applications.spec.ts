@@ -124,6 +124,23 @@ test("transkript uçları: köken/oturum/içerik denetimi; kabul 06 erişim; kab
   }
   expect((await anon.request.get(`/api/files/${fileId}`)).status()).toBe(404);
   expect((await ada.request.get("/api/files/00000000-0000-4000-8000-000000000000")).status()).toBe(404);
+
+  // Aday listeden sağ panelde açılır, Esc ile listeye döner; aynı adres doğrudan tam sayfadır.
+  // (Ayrı test değil: her ek giriş, IP başına giriş deneme sınırına yaklaştırır.)
+  const page = await org.newPage();
+  await page.goto("/panel/etkinlik/game-jam-2027/basvurular");
+  await page.getByRole("link", { name: "İncele" }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Aday ayrıntısı" });
+  await expect(sheet.getByRole("heading", { name: "Benim puanım" })).toBeVisible();
+  await expect(page).toHaveURL(/basvurular\/[0-9a-f-]{36}$/);
+  const sheetUrl = page.url();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/basvurular$/);
+  await page.goto(sheetUrl);
+  await expect(page.getByRole("link", { name: "Başvuru listesi" })).toBeVisible();
+  await expect(sheet).toBeHidden();
+
   await Promise.all([ada.close(), org.close(), anon.close()]);
 });
 
@@ -138,22 +155,4 @@ test("oyun yükleme: 10 MB üstü paket sunucuya eksiksiz ulaşır; yabancı kö
   expect(((await res.json()) as { error: string }).error).toContain("index.html");
   expect((await ctx.request.post(url, { data: zip, headers: { origin: "https://evil.example" } })).status()).toBe(403);
   await ctx.close();
-});
-
-test("aday listeden sağ panelde açılır, Esc ile listeye döner; aynı adres doğrudan tam sayfadır", async ({ page }) => {
-  await login(page, "organizator@demo.example");
-  await page.goto("/panel/etkinlik/game-jam-2027/basvurular");
-  await page.getByRole("link", { name: "İncele" }).first().click();
-  const sheet = page.getByRole("dialog", { name: "Aday ayrıntısı" });
-  await expect(sheet.getByRole("heading", { name: "Benim puanım" })).toBeVisible();
-  await expect(page).toHaveURL(/basvurular\/[0-9a-f-]{36}$/);
-  const url = page.url();
-
-  await page.keyboard.press("Escape");
-  await expect(sheet).toBeHidden();
-  await expect(page).toHaveURL(/\/basvurular$/);
-
-  await page.goto(url);
-  await expect(page.getByRole("link", { name: "Başvuru listesi" })).toBeVisible();
-  await expect(sheet).toBeHidden();
 });

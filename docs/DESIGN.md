@@ -8,7 +8,7 @@ Kalın 3 px çerçeveler, sert (bulanıksız) ofset gölgeler, adım adım (`ste
 | Rol | Font |
 |---|---|
 | Ana başlık (marka) | Press Start 2P |
-| Bölüm başlıkları, butonlar | Pixelify Sans (Türkçe karakter destekli) |
+| Bölüm başlıkları, butonlar | Jersey 10 (Türkçe karakter destekli; B ve G ayırt edilir) |
 | Gövde | Space Grotesk |
 | Sayılar, etiketler | JetBrains Mono |
 
@@ -24,7 +24,7 @@ Tüm fontlar paketten yerel gelir (harici CDN yok).
 Seçim `localStorage`'da saklanır. Karar bekliyor: hangisi varsayılan olacak, ya da etkinlik başına mı seçilecek.
 
 ## Panel ve giriş ekranları (2026-12-22)
-Landing ile aynı dil (`src/app/ui.css`): yağmur paleti, Press Start 2P başlıklar, Space Grotesk metin, köşeli yüzeyler, sert gölge. Etkinlik menüsü altı duraklı parkurdur; dino etkinliğin aşamasında bekler, yalnızca aşama değişince (ve ilk girişte) yürür. Uzun süre bakılan yerler (tablo, form) sade kalır. Pixelify Sans panelde kullanılmaz: B ve G harfleri karışıyor.
+Landing ile aynı dil (`src/app/ui.css`): yağmur paleti, Press Start 2P başlıklar, Space Grotesk metin, köşeli yüzeyler, sert gölge. Etkinlik menüsü altı duraklı parkurdur; dino etkinliğin aşamasında bekler, yalnızca aşama değişince (ve ilk girişte) yürür. Uzun süre bakılan yerler (tablo, form) sade kalır. Panelde piksel yazı yalnızca başlıklarda (Press Start 2P).
 
 ## Hareket envanteri
 | Öğe | Teknik |

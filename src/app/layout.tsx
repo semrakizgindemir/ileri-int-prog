@@ -4,7 +4,6 @@ import Script from "next/script";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource-variable/pixelify-sans";
 import "@fontsource/press-start-2p";
 import "./globals.css";
 
