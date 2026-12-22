@@ -2,9 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
-## 2026-12-22 — Panel için üç tasarım yönü (prototip, siteye uygulanmadı)
-- Yapıldı: `design-lab/panel.html` — tıklanabilir tek dosya; aynı iki ekran (Genel bakış, Başvurular + aday ayrıntısı) üç düzende: A sade çerçeve (kenar çubuğu), B süreç başlıkta (aşamalar üst menü), C liste ve ayrıntı. Her yönde açık/koyu tema, Ctrl K araması, mobil düzen; veriler sentetik. Üretim: `node design-lab/panel/build.mjs`.
-- Açık karar: hangi yönün panele uygulanacağı (öneri: B). Seçilince `ui.css` + `components/panel/*` + sayfalar.
+## 2026-12-22 — Panel prototipi landing diline taşındı (siteye uygulanmadı)
+- İlk üç yön (sade çerçeve / süreç başlıkta / liste-ayrıntı) landing ile uyumsuz bulundu; git geçmişinde (`ff03274`).
+- Yapıldı: `design-lab/panel.html` tek yön: vitrin → giriş → panel. Panelin menüsü landing'deki "6 durak" parkuru; dino etkinliğin bulunduğu aşamada durur, aşama ilerleyince yürür. Çizim `src/lib/pixel`'den, renkler `globals.css`'ten (yagmur, poster) derlenir. Üretim: `node design-lab/panel/build.mjs`.
+- Bulgu: Pixelify Sans'ta B ve G neredeyse aynı ("Başvuru", "BAŞLAT"). Prototip panelinde bu yazı tipi yok (Press Start 2P + Space Grotesk); landing'de düzeltme kararı açık.
+- Açık karar: bu yön gerçek panele uygulansın mı (giriş/kayıt/başvuru sayfaları dahil).
 
 ## 2026-12-22 — Panel baştan tasarlandı + oyun yayınında üç hata düzeltildi
 - Yapıldı (arayüz): panel, giriş/kayıt ve başvuru sayfaları standart yönetim paneli diline geçti (`src/app/ui.css`, `components/panel/*`, `Modal`/`ConfirmButton`/toast). Kalıcı rol menüsü, yol çubuğu, sekmeler, pencerede formlar, tek tip tablo/rozet/boş durum. Ayarlar'a "Kontenjan ve kurallar" sekmesi. Denetim günlüğü Türkçe işlem adları + sayfalama. Vitrin (piksel tema) değişmedi.
