@@ -18,7 +18,14 @@ Ayrıntı ve ekran görüntüleri: `docs/DESIGN.md`. Kaynak kod: `src/app/global
 
 ## Vitrin ≠ panel
 - **Vitrin** (landing, arşiv, oyun sayfası): dinozor, paralaks, yoğun animasyon serbest.
-- **Panel** (başvuru formu, katılımcı/organizatör/jüri/yönetici ekranları): sade, veri yoğun; animasyon yalnızca geri bildirim (hover, geçiş, ilerleme). Tablo/form okunabilirliği önce gelir. Dinozor maskot olarak küçük yer alır (boş durum, 404, başarı).
+- **Panel, giriş ve başvuru sayfaları**: piksel dili KULLANILMAZ; standart yönetim paneli dili geçerlidir (`.ui` kapsamı, `src/app/ui.css`). Dinozor, piksel font, sert gölge yok.
+
+## Panel dili (`.ui`)
+- Yazı tipi Inter, 14 px gövde; yuvarlatılmış köşe, ince çizgi. Sınıflar: `.btn` (+ `btn-primary|danger|ghost|sm|icon`), `.input`, `.card`, `.tbl`, `.badge`, `.notice`, `.tabs/.tab`, `.hint`. `.px-*` sınıfları panelde kullanılmaz.
+- Sayfa iskeleti `src/components/panel/ui.tsx`: `PageHeader` (tek h1 + sağda en fazla bir ana düğme), `Card`, `Stat`, `Table`, `Tabs` (`?sekme=`), `Facts`, `Empty`, `Badge`. Etiketler `labels.ts` dosyalarında; ham kod/enum ekrana yazılmaz.
+- Menü ve kabuk layout'tadır (`AppShell`, `eventNav`); sayfa kendi yetkisini yine kendisi denetler (`requireCan`).
+- Ekleme/düzenleme formu `Modal` içinde açılır. Geri alınamaz işlem `ConfirmButton` veya `useKeepForm({ confirmMessage, danger })` ile onaylanır. Başarı bildirimi toast, hata formun içinde kalır.
+- `(panel)` altına `loading.tsx` ekleme: akış başlayınca 404 durum kodu 200'e döner.
 
 ## Zorunlu durumlar (PDF 25)
 Her veri/form ekranı: yükleniyor (iskelet), boş durum (açıklama + eylem), hata (anlaşılır + yeniden dene), başarı, kritik işlemde onay penceresi. Form: etiket, alan altı hata mesajı, `aria-invalid`, ilk hatalı alana odak.
@@ -30,4 +37,4 @@ Klavyeyle tam kullanım, görünür odak (`:focus-visible` hazır), kontrast ≥
 `motion` ile `whileInView` (bir kez), `useScroll/useSpring`; sürekli döngüler CSS (`transform`/`opacity`, GPU). rAF döngüleri ekran dışındayken durur ve temizlenir. Performans bütçesi: ana thread'i bloklama, canvas en fazla gerektiği kadar.
 
 ## Doğrulama
-UI değiştirince build al, Playwright ile üç palette ve 390 px genişlikte ekran görüntüsü kontrol et; konsolda hata olmamalı.
+UI değiştirince build al, Playwright ile 1280 ve 390 px (vitrinde ayrıca paletlerle) genişlikte ekran görüntüsü kontrol et; konsolda hata olmamalı.

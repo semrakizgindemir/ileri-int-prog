@@ -17,7 +17,7 @@ src/
   app/                 Next.js rotaları (yalnızca yönlendirme + sayfa bileşimi)
     (public)/          Vitrin: ana sayfa, etkinlik sayfaları, arşiv, oyun sayfaları
     (auth)/            Giriş, şifre sıfırlama, ilk giriş şifre değişimi        [Faz 1]
-    (panel)/           Rol bazlı paneller: katılımcı, eğitmen, jüri, organizatör, yönetici [Faz 1+]
+    (panel)/           Rol bazlı paneller. `panel/(home)` genel sayfalar + sistem yönetimi, `panel/etkinlik/[slug]` etkinlik çalışma alanı; ikisinin menüsü kendi `layout.tsx`'inde. Yetki layout'ta değil, her sayfada denetlenir.
     api/               Harici/uzun işlem uçları (cron, webhook, dosya indirme)
   components/
     dino/              Piksel dinozor, kaktüs, sprite yardımcıları

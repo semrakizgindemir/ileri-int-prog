@@ -48,3 +48,8 @@ Kullanıcı: çöl teması projeye ve Balıkesir'e uymuyor; yöreyi **sis, yağm
 - **Hero oyunu:** yalnızca hero'da; boşluk/↑/dokun zıplar, ↓ hızlı iner, çarpınca GAME OVER + yeniden başlat; HI `localStorage`; duraklat düğmesi; tuşlar yalnızca hero ≥%50 görünürken ve form öğelerinde değilken.
 - **Süreç parkuru:** 6 aşama `phases` verisinden; metin DOM'da (`<ol>`), tuval görsel; reduced-motion'da statik liste.
 - **Yapılmadı (bilinçli):** ses (prototipte vardı; varsayılan kapalı olacaktı — canlıya taşınmadı), piksel-blok/sis yıkım varyantları, önden dino, video kare dizisi.
+
+## Panel dili (2026-12-22) — kullanıcı kararı: "modern, standart yönetim paneli; saçma şeyler yok"
+- Piksel/cam/dino dili yalnızca **vitrinde** (ana sayfa, etkinlik vitrini, arşiv, oyun sayfası) kalır. Panel, giriş/kayıt ve başvuru sayfaları `.ui` kapsamındaki sade dile geçti (`src/app/ui.css`; Yağmur renkleri korunur).
+- Kabuk: solda role göre gruplu kalıcı menü (mobilde çekmece), üstte yol + bildirim, altta hesap. Uzun sayfalar sekmelere bölündü; ekleme formları pencerede.
+- Ayrıntılı kurallar: `.claude/skills/dino-ui/SKILL.md` → "Panel dili".

@@ -16,6 +16,7 @@ Gereksinimler: Node 22.9+ (`.nvmrc`), Docker (veya yerel PostgreSQL 16).
 ```bash
 npm install
 cp .env.example .env
+# Eski .env varsa GAME_ORIGIN=http://127.0.0.1:3000 olmalı; localhost:3001 ile oyunlar açılmaz
 docker compose up -d --wait   # Postgres + Mailpit
 npm run db:migrate        # tabloları oluştur
 npm run db:seed           # sentetik demo hesapları

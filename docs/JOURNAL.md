@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-22 — Panel baştan tasarlandı + oyun yayınında üç hata düzeltildi
+- Yapıldı (arayüz): panel, giriş/kayıt ve başvuru sayfaları standart yönetim paneli diline geçti (`src/app/ui.css`, `components/panel/*`, `Modal`/`ConfirmButton`/toast). Kalıcı rol menüsü, yol çubuğu, sekmeler, pencerede formlar, tek tip tablo/rozet/boş durum. Ayarlar'a "Kontenjan ve kurallar" sekmesi. Denetim günlüğü Türkçe işlem adları + sayfalama. Vitrin (piksel tema) değişmedi.
+- Düzeltildi: (1) yerelde oyunlar `localhost:3001`'den isteniyor ama orada sunucu yoktu → `GAME_ORIGIN=http://127.0.0.1:3000` (aynı sunucu, ayrı köken). (2) Oyun CSP'si satır içi betik/stil, WASM, modül ve `fetch`'i engelliyordu; motor çıktıları çalışmazdı → `game-headers.ts` (sandbox ve `connect-src 'self'` sınırı duruyor), `.pck`/`.data` kabul ediliyor. (3) Next proxy gövdeyi 10 MB'ta kesiyordu, büyük oyun zip'i bozuk ulaşıyordu → yükleme ucu proxy matcher dışında. (4) Son başvurusu geçmiş etkinlik "Başvuruya açık" listesindeydi.
+- Testler: 194 birim/entegrasyon, 30 e2e (üretim derlemesi) geçiyor; e2e pencere/onay akışlarına uyarlandı, oyunun gerçekten çizdiği ve 12 MB yüklemenin bozulmadığı sınanıyor.
+- Açık: gerçek bir Godot/Unity çıktısıyla denenmedi (CSP davranışı küçük bir sayfayla ölçüldü); Unity'nin `.gz/.br` sıkıştırmalı çıktısı desteklenmez. Barındırma kararı ve Blob/R2.
+
 ## 2026-12-15 — UI v2 tüm siteye uygulandı (Yağmur · cam ekran · yandan dino)
 - Yapıldı: palet sistemi (yağmur varsayılan; sis/sonbahar/afiş/gece/retro), `danger/ok` token'ları, düz kartlar, migrasyon `0015_palette_yagmur` (CHECK + DEFAULT); landing yeniden yazıldı — cam çatlama/kırılma açılışı, hero'da gerçekten oynanabilir koşu (saf motor `runner.ts`, 7 birim test), süreç parkuru, üst çubukta kaydırma koşucusu, çam tepesi ayraçları; `PageIntro` etkinlik vitrini/arşivde; favicon (`icon.svg`); layout init script'i `next/script` ile (React `<script>` uyarısı bitti).
 - Denetim: 3 etkinlik × 21 panel sayfası × 6 rol taraması — 500/konsol hatası yok, yetkisiz sayfalar 404; 33 sayfanın ekran görüntüsü yağmur paletinde tutarlı.

@@ -25,3 +25,8 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 - [x] **Saklama politikası:** transkript seçim/arşiv sonrası yapılandırılabilir sürede (`application.retention_days`, varsayılan 90 gün) `purgeExpiredTranscripts` ile silinir (PDF 24).
 - [ ] **PDF taraması sınırlılığı:** yalnızca ham nesne adları taranıyor; sıkıştırılmış nesne akışlarındaki betik görülmez. Hafifletme: indirme `attachment`+`nosniff`+sandbox CSP, satır içi gösterim yok. İleride: ClamAV/harici tarama.
 - [x] İndirme ucunun HTTP seviyesinde testi (kabul 06) ve yükleme ucunun testi (kabul 19) — dilim 3.2.
+
+## Oyun yayını (2026-12-22)
+- [x] Yerel `GAME_ORIGIN` = `http://127.0.0.1:3000`. **Eski `.env` dosyalarında `localhost:3001` kaldıysa oyunlar açılmaz.**
+- [ ] Gerçek bir Godot ve Unity web çıktısını yükleyip dene (Unity: Compression Format = Disabled).
+- [ ] Barındırma seçilince istek gövdesi sınırına bak: Vercel fonksiyonları ~4,5 MB'ta keser, oyun zip'i için doğrudan Blob/R2 yüklemesi gerekir.
