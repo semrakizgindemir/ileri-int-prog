@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/FormControls";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
@@ -13,20 +14,19 @@ export function CreateUserForm() {
       <Field id="fullName" name="fullName" label="Ad soyad" required />
       <Field id="email" name="email" type="email" label="E-posta" required />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60">{pending ? "Açılıyor…" : "Hesap aç ve davet gönder"}</button>
+      <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Açılıyor…" : "Hesap aç ve davet gönder"}</button>
     </form>
   );
 }
 
 export function ResendActivationButton({ userId }: { userId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(resendActivationAction);
+  const [state, onSubmit, pending] = useKeepForm(resendActivationAction, { toast: true });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="userId" value={userId} />
-      <button type="submit" disabled={pending} className="px-btn bg-surface px-2.5 py-1 text-xs disabled:opacity-60">
+      <button type="submit" disabled={pending} className="btn btn-sm">
         {pending ? "Gönderiliyor…" : "Aktivasyon gönder"}
       </button>
-      {state.ok && <span className="text-xs text-ok">✓</span>}
       {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
@@ -45,7 +45,7 @@ export function AssignMemberForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Kullanıcı e-postası</label>
+        <label htmlFor="email" className="label-text">Kullanıcı e-postası</label>
         <input
           id="email"
           name="email"
@@ -53,7 +53,7 @@ export function AssignMemberForm({
           list={suggestions.length > 0 ? listId : undefined}
           placeholder="örn. egitmen@demo.example"
           required
-          className="w-full border-[3px] border-[var(--border)] bg-surface px-3 py-2.5 text-base outline-offset-2 focus-visible:border-accent"
+          className="input"
         />
         {suggestions.length > 0 && (
           <datalist id={listId}>
@@ -63,13 +63,9 @@ export function AssignMemberForm({
           </datalist>
         )}
       </div>
-      <label className="block text-sm font-medium" htmlFor="role">Rol
-        <select id="role" name="role" className="mt-1 block w-full border-[3px] border-[var(--border)] bg-surface px-3 py-2">
-          {ROLE_OPTIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      </label>
+      <Select id="role" name="role" label="Rol" options={ROLE_OPTIONS} />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60">{pending ? "Atanıyor…" : "Rol ata"}</button>
+      <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Atanıyor…" : "Rol ata"}</button>
     </form>
   );
 }

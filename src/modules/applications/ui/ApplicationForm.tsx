@@ -18,7 +18,7 @@ export type RequiredFields = {
   githubUsername: boolean; portfolioUrl: boolean; experience: boolean; technologies: boolean; motivation: boolean;
 };
 
-const submit = "px-btn bg-accent px-6 py-3 text-lg text-on-accent disabled:opacity-60";
+const submit = "btn btn-primary";
 
 export default function ApplicationForm(props: {
   eventId: string; slug: string; faculties: FacultyOption[]; initial: ApplicationValues; maxMb: number;
@@ -49,12 +49,12 @@ export default function ApplicationForm(props: {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-8" noValidate>
+    <form onSubmit={onSubmit} className="space-y-7" noValidate>
       <input type="hidden" name="eventId" value={props.eventId} />
       <input type="hidden" name="transcriptFileId" value={file?.id ?? ""} />
 
-      <fieldset className="space-y-4">
-        <legend className="mb-2 font-pixel text-xl font-bold">Kişisel bilgiler</legend>
+      <fieldset className="space-y-4 border-b border-line pb-7">
+        <legend className="mb-4 text-base font-semibold">Kişisel bilgiler</legend>
         <Field id="fullName" name="fullName" label="Ad soyad" defaultValue={v.fullName} autoComplete="name" required />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="studentNo" name="studentNo" label="Öğrenci numarası" defaultValue={v.studentNo} inputMode="numeric" required />
@@ -62,8 +62,8 @@ export default function ApplicationForm(props: {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-4">
-        <legend className="mb-2 font-pixel text-xl font-bold">Öğrenim bilgileri</legend>
+      <fieldset className="space-y-4 border-b border-line pb-7">
+        <legend className="mb-4 text-base font-semibold">Öğrenim bilgileri</legend>
         <Select id="facultyId" name="facultyId" label="Fakülte / yüksekokul" value={facultyId} onChange={(e) => setFacultyId(e.target.value)} options={[["", "Seçin…"], ...props.faculties.map((f) => [f.id, f.name] as const)]} />
         <Select id="departmentId" name="departmentId" label="Bölüm" defaultValue={v.departmentId} key={facultyId} options={[["", departments.length ? "Seçin…" : "Önce fakülte seçin"], ...departments.map((d) => [d.id, d.name] as const)]} />
         <div className="grid gap-4 sm:grid-cols-3">
@@ -73,19 +73,19 @@ export default function ApplicationForm(props: {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3">
-        <legend className="mb-2 font-pixel text-xl font-bold">Transkript</legend>
-        <p className="text-sm text-muted">PDF, PNG veya JPEG; en fazla {props.maxMb} MB. Yalnızca başvuruyu değerlendiren yetkililer görür.</p>
-        <input id="transcript" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-describedby="transcript-status"
-          onChange={(e) => void onFile(e.currentTarget)} className="block w-full border-[3px] border-[var(--border)] bg-surface p-2" />
+      <fieldset className="space-y-3 border-b border-line pb-7">
+        <legend className="mb-4 text-base font-semibold">Transkript</legend>
+        <p id="transcript-hint" className="hint">PDF, PNG veya JPEG, en fazla {props.maxMb} MB. Yalnızca başvuruyu değerlendiren yetkililer görür.</p>
+        <input id="transcript" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-label="Transkript dosyası" aria-describedby="transcript-hint transcript-status"
+          onChange={(e) => void onFile(e.currentTarget)} className="input" />
         <p id="transcript-status" role="status" className="text-sm font-medium">
           {upload.busy ? "Yükleniyor…" : file ? `✓ ${file.name}` : "Henüz dosya yüklenmedi."}
         </p>
-        {upload.error && <p role="alert" className="border-[3px] border-danger bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{upload.error}</p>}
+        {upload.error && <FormMessage error={upload.error} />}
       </fieldset>
 
       <fieldset className="space-y-4">
-        <legend className="mb-2 font-pixel text-xl font-bold">Ek bilgiler</legend>
+        <legend className="mb-4 text-base font-semibold">Ek bilgiler</legend>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="githubUsername" name="githubUsername" label={`GitHub kullanıcı adı veya adresi${props.requiredFields.githubUsername ? " *" : ""}`} defaultValue={v.githubUsername} required={props.requiredFields.githubUsername} />
           <Field id="portfolioUrl" name="portfolioUrl" type="url" label={`Portfolyo (https://…)${props.requiredFields.portfolioUrl ? " *" : ""}`} defaultValue={v.portfolioUrl} required={props.requiredFields.portfolioUrl} />

@@ -1,11 +1,14 @@
+import { Megaphone, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventShell, ROLE_LABELS } from "@/components/panel/EventShell";
+import { ROLE_LABELS } from "@/components/panel/labels";
+import { Badge, Card, Empty, PageHeader, dateTime } from "@/components/panel/ui";
+import Modal from "@/components/ui/Modal";
 import { formatDateTR } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
 import type { Role } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
-import { countUnreadNotifications, listEventAnnouncements } from "@/modules/notifications/announcements";
+import { listEventAnnouncements } from "@/modules/notifications/announcements";
 import { CreateAnnouncementForm } from "@/modules/notifications/ui/NotificationForms";
 import { DispatchDueAnnouncementsButton } from "@/modules/notifications/ui/OutboxControls";
 
@@ -16,48 +19,39 @@ export default async function EventAnnouncementsPage({ params }: { params: Promi
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { user, actor } = await requireCan("announcement.manage", { eventId: event.id });
-  const [list, unreadCount] = await Promise.all([listEventAnnouncements(actor, event.id), countUnreadNotifications(actor)]);
+  const { actor } = await requireCan("announcement.manage", { eventId: event.id });
+  const list = await listEventAnnouncements(actor, event.id);
 
   return (
-    <EventShell actor={actor} userName={user.fullName} event={event} active="duyurular" unreadCount={unreadCount}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-pixel text-3xl font-bold">Duyurular ({list.length})</h1>
-        <DispatchDueAnnouncementsButton eventId={event.id} />
-      </div>
-
-      <section className="px-card p-6">
-        <h2 className="mb-4 text-xl font-bold">Yeni duyuru oluştur</h2>
-        <CreateAnnouncementForm eventId={event.id} />
-      </section>
-
-      <section className="px-card p-6 space-y-4 text-sm">
-        <h2 className="text-xl font-bold">Duyuru geçmişi</h2>
-        {list.length === 0 ? (
-          <p className="text-muted">Henüz duyuru oluşturulmamış.</p>
-        ) : (
-          <ul className="space-y-3">
+    <>
+      <PageHeader
+        title="Duyurular"
+        description="Etkinlik üyelerine panel bildirimi ve isteğe bağlı e-posta gönder."
+        actions={
+          <>
+            {list.some((a) => a.status !== "sent") && <DispatchDueAnnouncementsButton eventId={event.id} />}
+            <Modal className="btn btn-primary" trigger={<><Plus aria-hidden />Yeni duyuru</>} title="Yeni duyuru"><CreateAnnouncementForm eventId={event.id} /></Modal>
+          </>
+        }
+      />
+      <Card flush>
+        {list.length === 0 ? <Empty title="Henüz duyuru yok" icon={<Megaphone aria-hidden />}>İlk duyuruyu sağ üstteki düğmeyle oluştur.</Empty> : (
+          <ul className="divide-y divide-line">
             {list.map((a) => (
-              <li key={a.id} className="border-2 border-[var(--border)] p-4 space-y-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <strong className="text-base">{a.title}</strong>
-                  <span className="font-mono text-xs text-muted">
-                    {a.status === "sent" ? "Gönderildi ✓" : "Planlandı"} ·{" "}
-                    {formatDateTR(a.publishAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                  </span>
+              <li key={a.id} className="px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold">{a.title}</h2>
+                  <Badge tone={a.status === "sent" ? "ok" : "warn"}>{a.status === "sent" ? "Gönderildi" : "Planlandı"}</Badge>
                 </div>
-                <p className="whitespace-pre-line">{a.body}</p>
-                <div className="font-mono text-xs text-muted">
-                  Hedef:{" "}
-                  {a.audienceRoles.length === 0
-                    ? "Tüm etkinlik üyeleri"
-                    : a.audienceRoles.map((r) => ROLE_LABELS[r as Role] ?? r).join(", ")}
-                </div>
+                <p className="mt-1 whitespace-pre-line text-muted">{a.body}</p>
+                <p className="mt-2 hint">
+                  {formatDateTR(a.publishAt, dateTime)} · {a.audienceRoles.length === 0 ? "Tüm etkinlik üyeleri" : a.audienceRoles.map((r) => ROLE_LABELS[r as Role] ?? r).join(", ")}
+                </p>
               </li>
             ))}
           </ul>
         )}
-      </section>
-    </EventShell>
+      </Card>
+    </>
   );
 }

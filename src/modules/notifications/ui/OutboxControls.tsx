@@ -4,21 +4,21 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { dispatchAnnouncementsNowAction, retryOutboxAction, runOutboxNowAction } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const btnSec = "px-btn bg-surface px-3 py-1 text-xs disabled:opacity-60";
+const btn = "btn btn-primary";
+const btnSec = "btn btn-sm";
 
 export function RunOutboxNowButton() {
-  const [state, onSubmit, pending] = useKeepForm(runOutboxNowAction);
+  const [state, onSubmit, pending] = useKeepForm(runOutboxNowAction, { toast: true });
   return (
     <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-3">
-      <button type="submit" disabled={pending} className={btn}>{pending ? "İşleniyor…" : "Bekleyen e-postaları şimdi gönder"}</button>
-      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "İşleniyor…" : "Bekleyenleri şimdi gönder"}</button>
+      <FormMessage error={state.error} />
     </form>
   );
 }
 
 export function RetryOutboxButton({ outboxId }: { outboxId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(retryOutboxAction);
+  const [state, onSubmit, pending] = useKeepForm(retryOutboxAction, { toast: true });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="outboxId" value={outboxId} />
@@ -29,14 +29,14 @@ export function RetryOutboxButton({ outboxId }: { outboxId: string }) {
 }
 
 export function DispatchDueAnnouncementsButton({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(dispatchAnnouncementsNowAction);
+  const [state, onSubmit, pending] = useKeepForm(dispatchAnnouncementsNowAction, { toast: true });
   return (
     <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-3">
       <input type="hidden" name="eventId" value={eventId} />
-      <button type="submit" disabled={pending} className={btnSec}>
-        {pending ? "Dağıtılıyor…" : "Zamanı gelen planlı duyuruları dağıt"}
+      <button type="submit" disabled={pending} className="btn">
+        {pending ? "Gönderiliyor…" : "Zamanı gelenleri gönder"}
       </button>
-      <FormMessage {...state} />
+      <FormMessage error={state.error} />
     </form>
   );
 }

@@ -1,6 +1,8 @@
+import { Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventShell } from "@/components/panel/EventShell";
+import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab } from "@/components/panel/ui";
+import Modal from "@/components/ui/Modal";
 import { getBudgetReport } from "@/modules/budget/service";
 import {
   AddBudgetLineForm,
@@ -11,133 +13,109 @@ import {
   UpdateSponsorStatusForm,
   VoidExpenseForm,
 } from "@/modules/budget/ui/BudgetForms";
+import { formatTL } from "@/lib/money";
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
-import { countUnreadNotifications } from "@/modules/notifications/announcements";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sponsor, bütçe ve envanter — BAUNTEK Game Jam" };
 
-const tl = (kurus: number) => `${(kurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
+const tl = (kurus: number) => formatTL(kurus / 100);
 
-export default async function EventBudgetPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventBudgetPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ sekme?: string }> }) {
   const { slug } = await params;
+  const { sekme } = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { user, actor } = await requireCan("budget.manage", { eventId: event.id });
-  const [report, unreadCount] = await Promise.all([getBudgetReport(actor, event.id), countUnreadNotifications(actor)]);
+  const { actor } = await requireCan("budget.manage", { eventId: event.id });
+  const report = await getBudgetReport(actor, event.id);
+
+  const tab = pickTab(sekme, ["giderler", "sponsorlar", "kalemler", "envanter"]);
 
   return (
-    <EventShell actor={actor} userName={user.fullName} event={event} active="butce" unreadCount={unreadCount}>
-      <h1 className="font-pixel text-3xl font-bold">Sponsor, bütçe ve envanter</h1>
+    <>
+      <PageHeader title="Bütçe ve sponsorlar" description="Sponsor katkıları, planlanan kalemler, giderler ve envanter." />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Alınan nakdi sponsorluk" value={tl(report.sponsorIncomeKurus)} />
+        <Stat label="Toplam gider" value={tl(report.totalExpenseKurus)} sub={`eğitmen ücretleri ${tl(report.payrollExpenseKurus)}`} />
+        <Stat label="Net bakiye" value={tl(report.netKurus)} tone={report.netKurus < 0 ? "danger" : undefined} />
+        <Stat label="Kişi başı maliyet" value={tl(report.costPerParticipantKurus)} sub={`${report.participantCount} katılımcı`} />
+      </div>
+      <Tabs label="Bütçe bölümleri" base={`/panel/etkinlik/${event.slug}/butce`} active={tab} items={[
+        { key: "giderler", label: "Giderler", count: report.expenses.length }, { key: "sponsorlar", label: "Sponsorlar", count: report.sponsors.length },
+        { key: "kalemler", label: "Bütçe kalemleri", count: report.lines.length }, { key: "envanter", label: "Envanter", count: report.inventory.length },
+      ]} />
 
-      {/* MALİYET KPI KARTLARI */}
-      <section className="grid gap-3 sm:grid-cols-3">
-        <div className="px-card p-4">
-          <div className="font-mono text-xs text-muted">Alınan nakdi sponsorluk</div>
-          <div className="mt-1 font-pixel text-2xl font-bold">{tl(report.sponsorIncomeKurus)}</div>
-        </div>
-        <div className="px-card p-4">
-          <div className="font-mono text-xs text-muted">Toplam gider (Doğrudan + Eğitmen)</div>
-          <div className="mt-1 font-pixel text-2xl font-bold">{tl(report.totalExpenseKurus)}</div>
-          <div className="mt-0.5 font-mono text-[11px] text-muted">
-            Doğrudan: {tl(report.directExpenseKurus)} · Eğitmen: {tl(report.payrollExpenseKurus)}
-          </div>
-        </div>
-        <div className="px-card p-4">
-          <div className="font-mono text-xs text-muted">Net bakiye / Kişi başı maliyet</div>
-          <div className={`mt-1 font-pixel text-2xl font-bold ${report.netKurus < 0 ? "text-danger" : ""}`}>{tl(report.netKurus)}</div>
-          <div className="mt-0.5 font-mono text-[11px] text-muted">
-            {report.participantCount} katılımcı · {tl(report.costPerParticipantKurus)} / kişi
-          </div>
-        </div>
-      </section>
+      {tab === "giderler" && (
+        <Card title="Giderler" description="Gider kaydı silinmez, gerekçeyle iptal edilir." flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Gider</>} title="Gider kaydet"><RecordExpenseForm eventId={event.id} lines={report.lines} /></Modal>}>
+          {report.expenses.length === 0 ? <Empty title="Henüz gider yok" /> : (
+            <Table caption="Giderler">
+              <thead><tr><th scope="col">Açıklama</th><th scope="col">Durum</th><th scope="col" className="num">Tutar</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
+              <tbody>
+                {report.expenses.map((ex) => (
+                  <tr key={ex.id}>
+                    <td className={ex.isVoid ? "text-muted" : "font-medium"}>{ex.description}{ex.isVoid && <div className="hint">Gerekçe: {ex.voidReason}</div>}</td>
+                    <td><Badge tone={ex.isVoid ? "neutral" : "ok"}>{ex.isVoid ? "İptal" : "Geçerli"}</Badge></td>
+                    <td className={`num ${ex.isVoid ? "text-muted line-through" : "font-medium"}`}>{tl(ex.amountKurus)}</td>
+                    <td className="text-right">{!ex.isVoid && <Modal size="sm" className="btn btn-ghost btn-sm" trigger="İptal et" triggerLabel={`${ex.description}: iptal et`} title="Gideri iptal et" description={`${ex.description}, ${tl(ex.amountKurus)}`}><VoidExpenseForm eventId={event.id} expenseId={ex.id} /></Modal>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      )}
 
-      {/* SPONSOR KATKILARI */}
-      <section className="px-card p-6 space-y-4 text-sm">
-        <h2 className="text-xl font-bold">Sponsor katkıları ({report.sponsors.length})</h2>
-        <AddSponsorForm eventId={event.id} />
-        {report.sponsors.length > 0 && (
-          <ul className="space-y-2 border-t border-[var(--border)] pt-3">
-            {report.sponsors.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
-                <div>
-                  <strong>{s.sponsorName}</strong> ({s.kind === "cash" ? "Nakdi" : "Ayni"})
-                  {s.description && <span className="ml-2 text-muted">— {s.description}</span>}
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <UpdateSponsorStatusForm eventId={event.id} sponsorId={s.id} status={s.status} />
-                  <span className="font-mono font-bold">{tl(s.amountKurus)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {tab === "sponsorlar" && (
+        <Card title="Sponsor katkıları" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Sponsor</>} title="Sponsor katkısı ekle"><AddSponsorForm eventId={event.id} /></Modal>}>
+          {report.sponsors.length === 0 ? <Empty title="Henüz sponsor yok" /> : (
+            <Table caption="Sponsor katkıları">
+              <thead><tr><th scope="col">Sponsor</th><th scope="col">Tür</th><th scope="col" className="num">Tutar</th><th scope="col">Durum</th></tr></thead>
+              <tbody>
+                {report.sponsors.map((s) => (
+                  <tr key={s.id}>
+                    <td><div className="font-medium">{s.sponsorName}</div>{s.description && <div className="hint">{s.description}</div>}</td>
+                    <td>{s.kind === "cash" ? "Nakdi" : "Ayni"}</td>
+                    <td className="num font-medium">{tl(s.amountKurus)}</td>
+                    <td><UpdateSponsorStatusForm eventId={event.id} sponsorId={s.id} status={s.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      )}
 
-      {/* BÜTÇE KALEMLERİ */}
-      <section className="px-card p-6 space-y-4 text-sm">
-        <h2 className="text-xl font-bold">Bütçe kalemleri ({report.lines.length})</h2>
-        <AddBudgetLineForm eventId={event.id} />
-        {report.lines.length > 0 && (
-          <ul className="space-y-1.5 border-t border-[var(--border)] pt-3">
-            {report.lines.map((l) => (
-              <li key={l.id} className="flex justify-between border-b border-[var(--border)] py-1">
-                <span><strong>{l.category}</strong> — {l.title} ({l.type === "income" ? "Gelir" : "Gider"})</span>
-                <span className="font-mono">{tl(l.plannedKurus)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {tab === "kalemler" && (
+        <Card title="Bütçe kalemleri" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Kalem</>} title="Bütçe kalemi ekle"><AddBudgetLineForm eventId={event.id} /></Modal>}>
+          {report.lines.length === 0 ? <Empty title="Henüz bütçe kalemi yok" /> : (
+            <Table caption="Planlanan bütçe kalemleri">
+              <thead><tr><th scope="col">Kalem</th><th scope="col">Kategori</th><th scope="col">Tür</th><th scope="col" className="num">Planlanan</th></tr></thead>
+              <tbody>
+                {report.lines.map((l) => <tr key={l.id}><td className="font-medium">{l.title}</td><td>{l.category}</td><td>{l.type === "income" ? "Gelir" : "Gider"}</td><td className="num font-medium">{tl(l.plannedKurus)}</td></tr>)}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      )}
 
-      {/* GİDERLER (SİLİNMEZ, İPTAL EDİLİR) */}
-      <section className="px-card p-6 space-y-4 text-sm">
-        <h2 className="text-xl font-bold">Gerçekleşen giderler ({report.expenses.length})</h2>
-        <RecordExpenseForm eventId={event.id} lines={report.lines} />
-        {report.expenses.length > 0 && (
-          <ul className="space-y-3 border-t border-[var(--border)] pt-3">
-            {report.expenses.map((ex) => (
-              <li key={ex.id} className={`border border-[var(--border)] p-3 space-y-2 ${ex.isVoid ? "opacity-60 line-through" : ""}`}>
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span><strong>{ex.description}</strong></span>
-                  <span className="font-mono font-bold">{tl(ex.amountKurus)}</span>
-                </div>
-                {ex.isVoid ? (
-                  <p className="text-xs text-danger no-underline">İptal edildi: {ex.voidReason}</p>
-                ) : (
-                  <VoidExpenseForm eventId={event.id} expenseId={ex.id} />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {/* ENVANTER */}
-      <section className="px-card p-6 space-y-4 text-sm">
-        <div className="flex flex-wrap justify-between gap-2">
-          <h2 className="text-xl font-bold">Envanter ({report.inventory.length})</h2>
-          <span className="font-mono text-xs text-muted">Toplam envanter değeri: {tl(report.inventoryValueKurus)}</span>
-        </div>
-        <AddInventoryForm eventId={event.id} />
-        {report.inventory.length > 0 && (
-          <ul className="space-y-2 border-t border-[var(--border)] pt-3">
-            {report.inventory.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
-                <div>
-                  <strong>{i.name}</strong>{" "}
-                  <span className="font-mono text-xs text-muted">({tl(i.unitCostKurus)} / adet)</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <UpdateInventoryForm eventId={event.id} itemId={i.id} quantity={i.quantity} owner={i.owner} />
-                  <span className="font-mono font-bold">{tl(i.quantity * i.unitCostKurus)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </EventShell>
+      {tab === "envanter" && (
+        <Card title="Envanter" description={`Toplam değer ${tl(report.inventoryValueKurus)}`} flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Malzeme</>} title="Malzeme ekle"><AddInventoryForm eventId={event.id} /></Modal>}>
+          {report.inventory.length === 0 ? <Empty title="Envanter boş" /> : (
+            <Table caption="Envanter">
+              <thead><tr><th scope="col">Malzeme</th><th scope="col">Sorumlu</th><th scope="col" className="num">Adet</th><th scope="col" className="num">Birim</th><th scope="col" className="num">Toplam</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
+              <tbody>
+                {report.inventory.map((i) => (
+                  <tr key={i.id}>
+                    <td className="font-medium">{i.name}</td><td>{i.owner}</td><td className="num">{i.quantity}</td><td className="num">{tl(i.unitCostKurus)}</td><td className="num font-medium">{tl(i.quantity * i.unitCostKurus)}</td>
+                    <td className="text-right"><Modal size="sm" className="btn btn-ghost btn-icon btn-sm" trigger={<Pencil aria-hidden />} triggerLabel={`${i.name} kaydını düzenle`} title={i.name}><UpdateInventoryForm eventId={event.id} itemId={i.id} quantity={i.quantity} owner={i.owner} /></Modal></td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+      )}
+    </>
   );
 }

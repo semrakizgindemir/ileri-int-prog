@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import FormMessage from "@/components/ui/FormMessage";
 import Field from "@/components/ui/Field";
 import { loginAction, type FormState } from "../actions";
 
@@ -11,10 +12,8 @@ export default function LoginForm({ next }: { next?: string }) {
       {next && <input type="hidden" name="next" value={next} />}
       <Field id="email" name="email" type="email" label="E-posta" autoComplete="username" required autoFocus />
       <Field id="password" name="password" type="password" label="Parola" autoComplete="current-password" required />
-      {state.error && (
-        <p role="alert" className="border-[3px] border-danger bg-danger-bg px-3 py-2 text-sm font-medium text-danger">{state.error}</p>
-      )}
-      <button type="submit" disabled={pending} className="px-btn w-full justify-center bg-accent px-6 py-3 text-lg text-on-accent disabled:opacity-60">
+      <FormMessage error={state.error} />
+      <button type="submit" disabled={pending} className="btn btn-primary w-full">
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </button>
     </form>

@@ -140,7 +140,9 @@ test("Faz 9.2 — Uçtan uca kamp/jam/jüri/QR/sertifika/arşiv akışı ve arş
   await page.context().clearCookies();
   await loginOk(page, "katilimci@demo.example");
   await page.goto("/panel/etkinlik/game-jam-kamp-2026/oyun");
-  await expect(page.getByRole("button", { name: /sürümünü test et/ })).toBeVisible();
+  await page.getByRole("button", { name: /sürümünü test et/ }).click();
+  // Oyun ayrı kökenden (GAME_ORIGIN) gerçekten yüklenir ve çizer
+  await expect(page.frameLocator('iframe[title$="Önizleme"]').locator("canvas")).toBeVisible();
 
   await page.goto("/panel/etkinlik/game-jam-2026/sertifikalar");
   const pdfHref = await page.locator('a[href^="/api/certificates/"]').first().getAttribute("href");

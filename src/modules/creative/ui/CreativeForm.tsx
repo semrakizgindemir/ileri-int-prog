@@ -6,7 +6,7 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { saveCreativeInputAction } from "../actions";
 
-const btn = "px-btn bg-accent px-5 py-2.5 text-sm text-on-accent disabled:opacity-60";
+const btn = "btn btn-primary";
 
 export default function CreativeForm(props: {
   eventId: string; conceptCount: number; colorCount: number;
@@ -16,12 +16,12 @@ export default function CreativeForm(props: {
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={props.eventId} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         {Array.from({ length: props.conceptCount }).map((_, i) => (
           <Field key={i} id={`concept-${i}`} name="concepts" label={`Kavram ${i + 1}`} defaultValue={props.initial?.concepts[i] ?? ""} required />
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {Array.from({ length: props.colorCount }).map((_, i) => (
           <Field key={i} id={`color-${i}`} name="colors" type="color" label={`Renk ${i + 1}`} defaultValue={props.initial?.colors[i] ?? "#e11d48"} required />
         ))}

@@ -1,7 +1,9 @@
 "use client";
 
+import { Flag, Heart, Send } from "lucide-react";
 import Field from "@/components/ui/Field";
 import { Select } from "@/components/ui/FormControls";
+import Modal from "@/components/ui/Modal";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import {
@@ -13,18 +15,14 @@ import {
   reportMediaAction,
 } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const btnSm = "px-btn bg-accent px-3 py-1 text-xs text-on-accent disabled:opacity-60";
-const btnSec = "px-btn bg-surface px-3 py-1 text-xs disabled:opacity-60";
+const btn = "btn btn-primary";
 
 export function CreateAlbumForm({ eventId, canPublic }: { eventId: string; canPublic: boolean }) {
   const [state, onSubmit, pending] = useKeepForm(createAlbumAction, { resetOnOk: true });
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
-      <div className="min-w-[200px] flex-1">
-        <Field id="alb-title" name="title" label="Albüm başlığı" placeholder="Örn. 1. Gün — Açılış" required />
-      </div>
+      <Field id="alb-title" name="title" label="Albüm başlığı" placeholder="Örn. 1. gün, açılış" required />
       {canPublic ? (
         <Select
           id="alb-vis"
@@ -36,8 +34,8 @@ export function CreateAlbumForm({ eventId, canPublic }: { eventId: string; canPu
       ) : (
         <input type="hidden" name="visibility" value="members" />
       )}
-      <button type="submit" disabled={pending} className={btn}>{pending ? "Oluşturuluyor…" : "Albüm aç"}</button>
       <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Oluşturuluyor…" : "Albüm oluştur"}</button>
     </form>
   );
 }
@@ -50,19 +48,19 @@ export function AddMediaForm({
   albums: Array<{ id: string; title: string; visibility: string }>;
 }) {
   const [state, onSubmit, pending] = useKeepForm(addMediaAction, { resetOnOk: true });
-  if (albums.length === 0) return <p className="text-sm text-muted">Önce bir albüm oluşturun.</p>;
+  if (albums.length === 0) return <p className="text-muted">Önce bir albüm oluşturun.</p>;
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="space-y-4">
         <Select
           id="md-alb"
           name="albumId"
           label="Albüm"
           options={albums.map((a) => [a.id, `${a.title} (${a.visibility === "public" ? "Herkese açık" : "Üyeler"})`] as const)}
         />
-        <Field id="md-url" name="imageUrl" type="url" label="Görsel URL (https://…)" required />
-        <Field id="md-cap" name="caption" label="Açıklama (opsiyonel)" />
+        <Field id="md-url" name="imageUrl" type="url" label="Görsel adresi (https://…)" required />
+        <Field id="md-cap" name="caption" label="Açıklama (isteğe bağlı)" />
       </div>
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>{pending ? "Paylaşılıyor…" : "Fotoğraf paylaş"}</button>
@@ -87,56 +85,56 @@ export function MediaItemActions({
 }) {
   const [lState, onLike, lPending] = useKeepForm(likeMediaAction);
   const [cState, onCom, cPending] = useKeepForm(commentMediaAction, { resetOnOk: true });
-  const [rState, onRep, rPending] = useKeepForm(reportMediaAction);
-  const [mState, onMod, mPending] = useKeepForm(moderateMediaAction);
+  const [mState, onMod, mPending] = useKeepForm(moderateMediaAction, { toast: true });
 
   return (
-    <div className="space-y-3 border-t border-[var(--border)] pt-3 text-xs">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-3 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-1.5">
         <form onSubmit={onLike} className="inline-flex items-center gap-1">
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="mediaId" value={mediaId} />
-          <button type="submit" disabled={lPending || likedByMe} className={btnSec}>
-            {likedByMe ? `♥ Beğendin (${likeCount})` : `♡ Beğen (${likeCount})`}
+          <button type="submit" disabled={lPending || likedByMe} className="btn btn-ghost btn-sm" aria-label={likedByMe ? `Beğendin, ${likeCount} beğeni` : `Beğen, ${likeCount} beğeni`}>
+            <Heart aria-hidden className={likedByMe ? "fill-current text-danger" : ""} />{likeCount}
           </button>
-          {lState.error && <span className="text-danger">{lState.error}</span>}
+          {lState.error && <span className="text-xs text-danger">{lState.error}</span>}
         </form>
-
-        <form onSubmit={onRep} className="inline-flex items-center gap-1">
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="mediaId" value={mediaId} />
-          <select name="reason" defaultValue="inappropriate" className="border border-[var(--border)] bg-surface px-1.5 py-1">
-            <option value="inappropriate">Uygunsuz</option>
-            <option value="copyright">Telif hakkı</option>
-            <option value="privacy">Gizlilik</option>
-            <option value="other">Diğer</option>
-          </select>
-          <button type="submit" disabled={rPending} className={btnSec}>Bildir</button>
-          <FormMessage {...rState} />
-        </form>
-
+        <Modal size="sm" className="btn btn-ghost btn-sm" title="Fotoğrafı bildir" trigger={<><Flag aria-hidden />Bildir</>}>
+          <ReportForm eventId={eventId} mediaId={mediaId} />
+        </Modal>
         {canModerate && (
-          <form onSubmit={onMod} className="inline-flex items-center gap-1">
+          <form onSubmit={onMod} className="ml-auto inline-flex items-center gap-2">
             <input type="hidden" name="eventId" value={eventId} />
             <input type="hidden" name="mediaId" value={mediaId} />
-            <select name="status" defaultValue={status} className="border border-[var(--border)] bg-surface px-1.5 py-1">
+            <select key={status} name="status" defaultValue={status} disabled={mPending} aria-label="Yayın durumu" className="input input-sm" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
               <option value="visible">Görünür</option>
-              <option value="hidden">Gizle</option>
-              <option value="removed">Kaldır</option>
+              <option value="hidden">Gizli</option>
+              <option value="removed">Kaldırıldı</option>
             </select>
-            <button type="submit" disabled={mPending} className={btnSm}>Uygula</button>
-            <FormMessage {...mState} />
+            {mState.error && <span className="text-xs text-danger">{mState.error}</span>}
           </form>
         )}
       </div>
 
-      <form onSubmit={onCom} className="flex flex-wrap items-center gap-2" noValidate>
+      <form onSubmit={onCom} className="flex items-center gap-2" noValidate>
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="mediaId" value={mediaId} />
-        <input name="body" placeholder="Yorum yaz…" className="min-w-[180px] flex-1 border border-[var(--border)] bg-surface px-2 py-1" required />
-        <button type="submit" disabled={cPending} className={btnSm}>Yorumla</button>
-        <FormMessage {...cState} />
+        <input name="body" placeholder="Yorum yaz…" aria-label="Yorum" className="input input-sm min-w-0 flex-1" required />
+        <button type="submit" disabled={cPending} className="btn btn-icon btn-sm" aria-label="Yorumu gönder"><Send aria-hidden /></button>
       </form>
+      <FormMessage error={cState.error} />
     </div>
+  );
+}
+
+function ReportForm({ eventId, mediaId }: { eventId: string; mediaId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(reportMediaAction);
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="mediaId" value={mediaId} />
+      <Select id={`rep-${mediaId}`} name="reason" label="Neden" defaultValue="inappropriate" options={[["inappropriate", "Uygunsuz içerik"], ["copyright", "Telif hakkı"], ["privacy", "Gizlilik ihlali"], ["other", "Diğer"]]} />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn btn-danger">{pending ? "Gönderiliyor…" : "Bildir"}</button>
+    </form>
   );
 }

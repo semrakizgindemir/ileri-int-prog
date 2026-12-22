@@ -1,15 +1,17 @@
+import { ArrowLeftRight, Pencil, UserMinus, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventShell } from "@/components/panel/EventShell";
+import { Card, Empty, PageHeader, Table, Tabs, dateTime, pickTab } from "@/components/panel/ui";
+import Modal from "@/components/ui/Modal";
 import { formatDateTR } from "@/lib/datetime";
+import { CATEGORY_LABELS } from "@/modules/applications/labels";
 import { listTeamCreativeInputs } from "@/modules/creative/service";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { listEventMembers } from "@/modules/identity/service";
-import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { getMyActiveTeam, listEventTeams, listFormationRuns, listTeamChanges } from "@/modules/teams/service";
-import TeamControls, { RenameTeamForm, TeamMemberAdminForms } from "@/modules/teams/ui/TeamControls";
+import TeamControls, { MoveMemberForm, RemoveMemberForm, RenameTeamForm } from "@/modules/teams/ui/TeamControls";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Takımlar — BAUNTEK Game Jam" };
@@ -20,152 +22,116 @@ const CHANGE_LABEL: Record<string, string> = {
   removed: "Üye çıkarıldı",
 };
 
-export default async function EventTeamsPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventTeamsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ sekme?: string }> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   // Rol izolasyonu: jüri ve eğitmen takımlar sayfasına giremez (404).
-  const { user, actor } = await requireCan("team.access", { eventId: event.id });
+  const { actor } = await requireCan("team.access", { eventId: event.id });
   const isManager = can(actor, "team.manage", { eventId: event.id });
 
-  const [teams, runs, mine, members, changes, unreadCount] = await Promise.all([
+  const [teams, runs, mine, members, changes] = await Promise.all([
     listEventTeams(actor, event.id),
     isManager ? listFormationRuns(actor, event.id) : Promise.resolve([]),
     getMyActiveTeam(actor, event.id),
     isManager ? listEventMembers(actor, event.id) : Promise.resolve([]),
     isManager ? listTeamChanges(actor, event.id) : Promise.resolve([]),
-    countUnreadNotifications(actor),
   ]);
 
   const teamCreatives = mine ? await listTeamCreativeInputs(actor, event.id, mine.team.id) : [];
   const memberNames = Object.fromEntries(members.map((m) => [m.userId, m.fullName]));
 
-  return (
-    <EventShell actor={actor} userName={user.fullName} event={event} active="takimlar" unreadCount={unreadCount}>
-      <h1 className="font-pixel text-3xl font-bold">{isManager ? `Takımlar (${teams.length})` : "Takımım"}</h1>
+  const tab = pickTab(sp.sekme, ["takimlar", "dagitim", "gecmis"]);
+  const roleName = (r: string) => CATEGORY_LABELS[r as keyof typeof CATEGORY_LABELS] ?? r;
 
-      {mine && (
-        <section className="px-card p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold">Takımım: {mine.team.name}</h2>
-            <span className="font-mono text-xs text-muted">{mine.members.length} aktif üye</span>
-          </div>
-          <ul className="space-y-1 text-sm">
-            {mine.members.map((m) => (
-              <li key={m.member.id}>
-                <strong>{m.fullName}</strong> — <span className="font-mono text-xs text-muted">{m.member.roleInTeam}</span>
-              </li>
-            ))}
+  const teamGrid = (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {teams.map((t) => (
+        <Card key={t.id} title={t.name} actions={<span className="hint">{t.members.length} kişi</span>}>
+          <ul className="space-y-2">
+            {t.members.map((m) => <li key={m.userId} className="flex justify-between gap-3"><span>{m.fullName}</span><span className="text-muted">{roleName(m.roleInTeam)}</span></li>)}
           </ul>
-          <div className="border-t border-[var(--border)] pt-3">
-            <RenameTeamForm eventId={event.id} teamId={mine.team.id} currentName={mine.team.name} />
-          </div>
+        </Card>
+      ))}
+    </div>
+  );
 
-          {teamCreatives.length > 0 && (
-            <div className="border-t border-[var(--border)] pt-4 space-y-3">
-              <h3 className="text-lg font-bold">Takımın yaratıcı girdileri ({teamCreatives.length})</h3>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {teamCreatives.map((ci) => (
-                  <div key={ci.id} className="border border-[var(--border)] bg-surface-2 p-3 text-sm space-y-1.5">
-                    <div className="font-bold">{ci.fullName}</div>
-                    <div>Kavramlar: <strong>{ci.concepts.join(", ")}</strong></div>
-                    <div className="flex items-center gap-1.5">
-                      <span>Renkler:</span>
-                      {ci.colors.map((hex, i) => (
-                        <span key={`${ci.id}-${i}`} title={hex} className="inline-block h-4 w-4 border border-[var(--border)]" style={{ backgroundColor: hex }} />
-                      ))}
-                    </div>
-                    <p className="italic text-muted">“{ci.sentence}”</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {!isManager && !mine && (
-        <p className="px-card p-6 text-sm text-muted">Henüz bir takıma atanmadın. Takımlar kesinleştiğinde burada takım arkadaşların ve ortak yaratıcı girdileriniz görünecek.</p>
-      )}
-
-      {isManager && (
-        <>
-          <section className="px-card p-6">
-            <h2 className="mb-3 text-xl font-bold">Dengeli takım oluşturma</h2>
-            <TeamControls eventId={event.id} runs={runs} memberNames={memberNames} />
-          </section>
-
-          {teams.length > 0 && (
-            <section className="px-card p-6">
-              <h2 className="mb-4 text-xl font-bold">Manuel üye düzenleme (gerekçeli)</h2>
-              <TeamMemberAdminForms eventId={event.id} teams={teams} />
-            </section>
-          )}
-        </>
-      )}
-
-      {teams.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="text-xl font-bold">Etkinlik takımları ({teams.length})</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {teams.map((t) => (
-              <div key={t.id} className="px-card p-4 text-sm space-y-2">
-                <h3 className="font-bold">{t.name} ({t.members.length} kişi)</h3>
-                <ul className="space-y-1">
-                  {t.members.map((m) => (
-                    <li key={m.userId}>{m.fullName} — <span className="font-mono text-xs text-muted">{m.roleInTeam}</span></li>
+  if (!isManager) {
+    return (
+      <>
+        <PageHeader
+          title="Takımım"
+          description={mine ? `${mine.team.name}, ${mine.members.length} kişi` : undefined}
+          actions={mine && <Modal size="sm" trigger={<><Pencil aria-hidden />Takım adını değiştir</>} title="Takım adını değiştir"><RenameTeamForm eventId={event.id} teamId={mine.team.id} currentName={mine.team.name} /></Modal>}
+        />
+        {!mine ? <Card><Empty title="Henüz bir takımda değilsin" icon={<UsersRound aria-hidden />}>Takımlar kesinleştiğinde takım arkadaşların ve ortak girdileriniz burada görünür.</Empty></Card> : (
+          <>
+            <Card title="Üyeler" flush>
+              <ul className="divide-y divide-line">
+                {mine.members.map((m) => <li key={m.member.id} className="flex justify-between gap-3 px-5 py-3"><span className="font-medium">{m.fullName}</span><span className="text-muted">{roleName(m.member.roleInTeam)}</span></li>)}
+              </ul>
+            </Card>
+            {teamCreatives.length > 0 && (
+              <section className="space-y-3">
+                <h2 className="text-[0.9375rem] font-semibold">Yaratıcı girdilerimiz</h2>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {teamCreatives.map((ci) => (
+                    <Card key={ci.id} title={ci.fullName}>
+                      <p>{ci.concepts.join(", ")}</p>
+                      <p className="mt-1 text-muted">{ci.sentence}</p>
+                      <ul className="mt-3 flex flex-wrap gap-3">
+                        {ci.colors.map((hex, i) => <li key={`${ci.id}-${i}`} className="flex items-center gap-1.5 hint"><span aria-hidden className="size-4 rounded border border-line" style={{ backgroundColor: hex }} />{hex}</li>)}
+                      </ul>
+                    </Card>
                   ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+                </div>
+              </section>
+            )}
+            {teams.length > 0 && <section className="space-y-3"><h2 className="text-[0.9375rem] font-semibold">Tüm takımlar</h2>{teamGrid}</section>}
+          </>
+        )}
+      </>
+    );
+  }
 
-      {isManager && changes.length > 0 && (
-        <section className="px-card p-6 space-y-3 text-sm">
-          <h2 className="text-xl font-bold">Takım değişiklik geçmişi ({changes.length})</h2>
-          <div className="overflow-x-auto">
-            <div className="relative overflow-x-auto"><table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b-2 border-[var(--border)]">
-                  <th className="py-1.5 pr-3">Zaman</th>
-                  <th className="py-1.5 pr-3">İşlem</th>
-                  <th className="py-1.5 pr-3">Üye / Geçiş</th>
-                  <th className="py-1.5 pr-3">Gerekçe</th>
-                  <th className="py-1.5">Yapan</th>
-                </tr>
-              </thead>
+  return (
+    <>
+      <PageHeader
+        title="Takımlar"
+        description="Dengeli dağıtım taslağı oluştur, kesinleştir, gerekirse üyeleri elle düzenle."
+        actions={teams.length > 0 && (
+          <>
+            <Modal trigger={<><UserMinus aria-hidden />Üye çıkar</>} title="Üyeyi takımdan çıkar"><RemoveMemberForm eventId={event.id} teams={teams} /></Modal>
+            <Modal trigger={<><ArrowLeftRight aria-hidden />Üye taşı</>} title="Üyeyi başka takıma taşı"><MoveMemberForm eventId={event.id} teams={teams} /></Modal>
+          </>
+        )}
+      />
+      <Tabs label="Takım bölümleri" base={`/panel/etkinlik/${event.slug}/takimlar`} active={tab} items={[{ key: "takimlar", label: "Takımlar", count: teams.length }, { key: "dagitim", label: "Dağıtım" }, { key: "gecmis", label: "Değişiklik geçmişi" }]} />
+      {tab === "takimlar" && (teams.length > 0 ? teamGrid : (
+        <Card><Empty title="Henüz takım yok" icon={<UsersRound aria-hidden />}>Dağıtım sekmesinden bir taslak oluşturup uygula.</Empty></Card>
+      ))}
+      {tab === "dagitim" && <Card title="Dengeli dağıtım" description="Aynı tohum her zaman aynı dağıtımı üretir. Taslak uygulanana kadar takımlar değişmez."><TeamControls eventId={event.id} runs={runs} memberNames={memberNames} /></Card>}
+      {tab === "gecmis" && (
+        <Card title="Değişiklik geçmişi" flush>
+          {changes.length === 0 ? <Empty title="Henüz değişiklik yok" /> : (
+            <Table caption="Takım değişiklikleri">
+              <thead><tr><th scope="col">Zaman</th><th scope="col">İşlem</th><th scope="col">Üye</th><th scope="col">Gerekçe</th><th scope="col">Yapan</th></tr></thead>
               <tbody>
                 {changes.map((c) => (
-                  <tr key={c.id} className="border-b border-[var(--border)]">
-                    <td className="py-1.5 pr-3 font-mono whitespace-nowrap">
-                      {formatDateTR(c.at, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                    </td>
-                    <td className="py-1.5 pr-3 font-bold">{CHANGE_LABEL[c.type] ?? c.type}</td>
-                    <td className="py-1.5 pr-3">
-                      {c.userName ? (
-                        <>
-                          <strong>{c.userName}</strong>
-                          {c.fromTeamName || c.toTeamName ? (
-                            <span className="ml-1 text-muted">
-                              ({c.fromTeamName ?? "—"} → {c.toTeamName ?? "Dışarı"})
-                            </span>
-                          ) : null}
-                        </>
-                      ) : (
-                        <span className="text-muted">Tüm etkinlik</span>
-                      )}
-                    </td>
-                    <td className="py-1.5 pr-3 text-muted">{c.reason}</td>
-                    <td className="py-1.5">{c.byUserName}</td>
+                  <tr key={c.id}>
+                    <td className="whitespace-nowrap text-muted">{formatDateTR(c.at, dateTime)}</td>
+                    <td className="font-medium">{CHANGE_LABEL[c.type] ?? c.type}</td>
+                    <td>{c.userName ?? <span className="text-muted">Tüm etkinlik</span>}{c.userName && (c.fromTeamName || c.toTeamName) && <div className="hint">{c.fromTeamName ?? "—"} → {c.toTeamName ?? "takım dışı"}</div>}</td>
+                    <td className="text-muted">{c.reason}</td>
+                    <td>{c.byUserName}</td>
                   </tr>
                 ))}
               </tbody>
-            </table></div>
-          </div>
-        </section>
+            </Table>
+          )}
+        </Card>
       )}
-    </EventShell>
+    </>
   );
 }

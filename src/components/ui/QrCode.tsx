@@ -22,7 +22,7 @@ export default function QrCode({
       height={size}
       viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`}
       shapeRendering="crispEdges"
-      className="border-2 border-[var(--border)] bg-white"
+      className="rounded-md bg-white"
     >
       <rect width={viewBoxSize} height={viewBoxSize} fill="#ffffff" />
       <path d={path} fill="#000000" />

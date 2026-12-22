@@ -4,38 +4,42 @@ import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { expireAndPromoteAction, issueOffersForAcceptedAction, respondToOfferAction } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const secBtn = "px-btn bg-surface px-4 py-2 text-sm disabled:opacity-60";
+const btn = "btn btn-primary";
+const secBtn = "btn";
 
 export function OrganizerAdmissionActions({ eventId, uninvitedAcceptedCount }: { eventId: string; uninvitedAcceptedCount: number }) {
-  const [issState, onIssue, issPending] = useKeepForm(issueOffersForAcceptedAction);
-  const [expState, onExpire, expPending] = useKeepForm(expireAndPromoteAction);
+  const [issState, onIssue, issPending] = useKeepForm(issueOffersForAcceptedAction, { toast: true });
+  const [expState, onExpire, expPending] = useKeepForm(expireAndPromoteAction, { toast: true });
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-3">
-        <form onSubmit={onIssue}>
-          <input type="hidden" name="eventId" value={eventId} />
-          <button type="submit" disabled={issPending} className={btn}>
-            {issPending ? "Gönderiliyor…" : `Asillere davet gönder (${uninvitedAcceptedCount})`}
-          </button>
-        </form>
+      <div className="flex flex-wrap gap-2">
         <form onSubmit={onExpire}>
           <input type="hidden" name="eventId" value={eventId} />
           <button type="submit" disabled={expPending} className={secBtn}>
-            {expPending ? "İşleniyor…" : "Süresi dolanları kapat ve yedekten çağır"}
+            {expPending ? "İşleniyor…" : "Yedekten çağır"}
+          </button>
+        </form>
+        <form onSubmit={onIssue}>
+          <input type="hidden" name="eventId" value={eventId} />
+          <button type="submit" disabled={issPending || uninvitedAcceptedCount === 0} className={btn}>
+            {issPending ? "Gönderiliyor…" : `Asillere davet gönder (${uninvitedAcceptedCount})`}
           </button>
         </form>
       </div>
-      <FormMessage {...issState} />
-      <FormMessage {...expState} />
+      <FormMessage error={issState.error} />
+      <FormMessage error={expState.error} />
     </div>
   );
 }
 
 export function OfferResponseForm({ eventId }: { eventId: string }) {
   const [okState, onOk, okPending] = useKeepForm(respondToOfferAction);
-  const [noState, onNo, noPending] = useKeepForm(respondToOfferAction);
+  const [noState, onNo, noPending] = useKeepForm(respondToOfferAction, {
+    confirmMessage: "Daveti reddedersen yerin yedek listedeki adaya geçer.",
+    confirmLabel: "Daveti reddet",
+    danger: true,
+  });
 
   return (
     <div className="mt-4 space-y-3">

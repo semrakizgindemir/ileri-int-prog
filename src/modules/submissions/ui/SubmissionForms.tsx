@@ -1,16 +1,17 @@
 "use client";
 
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Badge } from "@/components/panel/ui";
 import Field from "@/components/ui/Field";
 import { TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { finalizeVersionAction, reviewGamePublishAction, saveGameAction } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const btnSm = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
-const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
+const btn = "btn btn-primary";
+const btnSec = "btn btn-sm";
 
 export function GameInfoForm({
   eventId,
@@ -23,15 +24,15 @@ export function GameInfoForm({
 }) {
   const [state, onSubmit, pending] = useKeepForm(saveGameAction);
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="teamId" value={teamId} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field id="gm-title" name="title" label="Oyun adı" defaultValue={initial?.title ?? ""} required />
-        <Field id="gm-genre" name="genre" label="Tür (örn. Bulmaca, Platform)" defaultValue={initial?.genre ?? ""} />
-        <Field id="gm-engine" name="engine" label="Motor (örn. Godot, Unity, Canvas)" defaultValue={initial?.engine ?? ""} />
+        <Field id="gm-genre" name="genre" label="Tür" placeholder="Bulmaca, platform…" defaultValue={initial?.genre ?? ""} />
+        <Field id="gm-engine" name="engine" label="Oyun motoru" placeholder="Godot, Unity, Canvas…" defaultValue={initial?.engine ?? ""} />
       </div>
-      <Field id="gm-gh" name="githubUrl" type="url" label="GitHub bağlantısı (opsiyonel)" defaultValue={initial?.githubUrl ?? ""} placeholder="https://github.com/..." />
+      <Field id="gm-gh" name="githubUrl" type="url" label="GitHub bağlantısı (isteğe bağlı)" defaultValue={initial?.githubUrl ?? ""} placeholder="https://github.com/..." />
       <TextArea id="gm-desc" name="description" label="Oyun açıklaması ve kontroller" defaultValue={initial?.description ?? ""} rows={4} required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>
@@ -86,28 +87,28 @@ export function UploadHtml5ZipForm({ eventSlug }: { eventSlug: string }) {
     <form onSubmit={onUpload} className="space-y-3" noValidate>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="html5-zip" className="mb-1 block text-sm font-medium">HTML5 oyun paketi (.zip, kökte index.html)</label>
+          <label htmlFor="html5-zip" className="label-text">HTML5 oyun paketi (.zip, kökte index.html)</label>
           <input
             id="html5-zip"
             type="file"
             accept=".zip,application/zip"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="w-full border-2 border-[var(--border)] bg-surface px-3 py-1.5 text-sm"
+            className="input"
           />
         </div>
         <div>
-          <label htmlFor="ver-notes" className="mb-1 block text-sm font-medium">Sürüm notu (opsiyonel)</label>
+          <label htmlFor="ver-notes" className="label-text">Sürüm notu (isteğe bağlı)</label>
           <input
             id="ver-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Örn. Ses efektleri eklendi"
-            className="w-full border-2 border-[var(--border)] bg-surface px-3 py-1.5 text-sm"
+            className="input"
           />
         </div>
       </div>
       <FormMessage {...msg} />
-      <button type="submit" disabled={busy || !file} className={btn}>{busy ? "Yükleniyor…" : "Yeni HTML5 sürümü yükle"}</button>
+      <button type="submit" disabled={busy || !file} className={btn}><Upload aria-hidden />{busy ? "Yükleniyor…" : "Yeni HTML5 sürümü yükle"}</button>
     </form>
   );
 }
@@ -123,46 +124,33 @@ export function FinalizeVersionButton({
   versionId: string;
   isFinal: boolean;
 }) {
-  const [state, onSubmit, pending] = useKeepForm(finalizeVersionAction);
-  if (isFinal) return <span className="border-2 border-[var(--border)] bg-surface-2 px-2 py-0.5 font-mono text-xs font-bold">Kesinleşen sürüm ✓</span>;
+  const [state, onSubmit, pending] = useKeepForm(finalizeVersionAction, { toast: true });
+  if (isFinal) return <Badge tone="ok">Kesinleşen sürüm</Badge>;
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="teamId" value={teamId} />
       <input type="hidden" name="versionId" value={versionId} />
-      <button type="submit" disabled={pending} className={btnSm}>{pending ? "İşleniyor…" : "Jüri için kesinleştir"}</button>
-      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btnSec}>{pending ? "İşleniyor…" : "Jüri için kesinleştir"}</button>
+      <FormMessage error={state.error} />
     </form>
   );
 }
 
-export function ReviewPublishForm({ eventId, gameId, status }: { eventId: string; gameId: string; status: string }) {
-  const [pubState, onPub, pubPending] = useKeepForm(reviewGamePublishAction);
-  const [rejState, onRej, rejPending] = useKeepForm(reviewGamePublishAction, {
-    confirmMessage: "Bu oyunu yayın onayı aşamasında reddetmek istediğine emin misin?",
-  });
+/** Yayın kararı: yayınlama ve ret ayrı pencerelerde (Modal) kullanılır. */
+export function ReviewDecisionForm({ eventId, gameId, decision }: { eventId: string; gameId: string; decision: "published" | "rejected" }) {
+  const [state, onSubmit, pending] = useKeepForm(reviewGamePublishAction);
+  const publish = decision === "published";
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      {status !== "published" && (
-        <form onSubmit={onPub} className="inline-flex items-center gap-2">
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="gameId" value={gameId} />
-          <input type="hidden" name="decision" value="published" />
-          <input name="note" placeholder="Yayın notu (opsiyonel)" className="border border-[var(--border)] bg-surface px-2 py-1 text-xs" />
-          <button type="submit" disabled={pubPending} className={btnSm}>{pubPending ? "Yayınlanıyor…" : "Yayınla"}</button>
-          <FormMessage {...pubState} />
-        </form>
-      )}
-      {status !== "rejected" && (
-        <form onSubmit={onRej} className="inline-flex items-center gap-2">
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="gameId" value={gameId} />
-          <input type="hidden" name="decision" value="rejected" />
-          <input name="note" placeholder="Red gerekçesi" className="border border-[var(--border)] bg-surface px-2 py-1 text-xs" />
-          <button type="submit" disabled={rejPending} className={btnSec}>Reddet</button>
-          <FormMessage {...rejState} />
-        </form>
-      )}
-    </div>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="gameId" value={gameId} />
+      <input type="hidden" name="decision" value={decision} />
+      <TextArea id={`rv-${decision}-${gameId}`} name="note" label={publish ? "Yayın notu (isteğe bağlı)" : "Ret gerekçesi"} rows={3} />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={publish ? btn : "btn btn-danger"}>
+        {pending ? "İşleniyor…" : publish ? "Yayınla" : "Reddet"}
+      </button>
+    </form>
   );
 }

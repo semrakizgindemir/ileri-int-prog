@@ -1,13 +1,13 @@
 "use client";
 
+import { Check } from "lucide-react";
 import Field from "@/components/ui/Field";
-import { TextArea } from "@/components/ui/FormControls";
+import { Checkbox, TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { createAnnouncementAction, markReadAction } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const btnSec = "px-btn bg-surface px-3 py-1 text-xs disabled:opacity-60";
+const btn = "btn btn-primary";
 
 const ROLE_OPTS = [
   ["participant", "Katılımcılar"],
@@ -18,11 +18,11 @@ const ROLE_OPTS = [
 ] as const;
 
 export function MarkReadButton({ notificationId }: { notificationId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(markReadAction);
+  const [state, onSubmit, pending] = useKeepForm(markReadAction, { toast: true });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="notificationId" value={notificationId} />
-      <button type="submit" disabled={pending} className={btnSec}>{pending ? "İşaretleniyor…" : "Okundu işaretle"}</button>
+      <button type="submit" disabled={pending} className="btn btn-ghost btn-sm"><Check aria-hidden />{pending ? "İşaretleniyor…" : "Okundu işaretle"}</button>
       {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
@@ -37,27 +37,19 @@ export function CreateAnnouncementForm({ eventId }: { eventId: string }) {
       <TextArea id="ann-body" name="body" label="Duyuru metni" rows={4} required />
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Hedef kitle (hiçbiri seçilmezse tüm etkinlik üyelerine gider)</legend>
-        <div className="flex flex-wrap gap-4 text-sm">
+        <legend className="label-text">Hedef kitle</legend>
+        <p className="hint">Seçim yapılmazsa tüm etkinlik üyelerine gider.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2.5">
           {ROLE_OPTS.map(([val, label]) => (
-            <label key={val} className="inline-flex items-center gap-2">
-              <input type="checkbox" name="audienceRoles" value={val} />
-              <span>{label}</span>
-            </label>
+            <Checkbox key={val} id={`aud-${val}`} name="audienceRoles" value={val} label={label} />
           ))}
         </div>
       </fieldset>
 
-      <div className="grid gap-3 sm:grid-cols-2 items-end">
-        <Field id="ann-pub" name="publishAt" type="datetime-local" label="Planlı yayın zamanı (boş = hemen)" />
-        <label className="inline-flex items-center gap-2 pb-2 text-sm">
-          <input type="checkbox" name="sendEmail" value="1" />
-          <span>E-posta kuyruğuna da ekle</span>
-        </label>
-      </div>
-
+      <Field id="ann-pub" name="publishAt" type="datetime-local" label="Yayın zamanı (boşsa hemen)" />
+      <Checkbox id="ann-mail" name="sendEmail" value="1" label="E-posta olarak da gönder" />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className={btn}>{pending ? "Gönderiliyor…" : "Duyuruyu yayınla / planla"}</button>
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Gönderiliyor…" : "Duyuruyu yayınla"}</button>
     </form>
   );
 }

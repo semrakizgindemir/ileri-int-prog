@@ -12,7 +12,7 @@ export default function RegisterForm() {
       <Field id="fullName" name="fullName" label="Ad soyad" autoComplete="name" required autoFocus />
       <Field id="email" name="email" type="email" label="BAÜN e-posta adresi" autoComplete="username" required />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className="px-btn w-full justify-center bg-accent px-6 py-3 text-lg text-on-accent disabled:opacity-60">
+      <button type="submit" disabled={pending} className="btn btn-primary w-full">
         {pending ? "Gönderiliyor…" : "Kayıt ol"}
       </button>
     </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2, X } from "lucide-react";
 import Field from "@/components/ui/Field";
 import { Select, TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
@@ -17,14 +18,12 @@ import {
   updateSessionAction,
 } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const btnSm = "px-btn bg-accent px-3 py-1.5 text-xs text-on-accent disabled:opacity-60";
-const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
+const btn = "btn btn-primary";
 
 export function CreateSessionForm({ eventId }: { eventId: string }) {
   const [state, onSubmit, pending] = useKeepForm(createSessionAction, { resetOnOk: true });
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <Field id="ts-title" name="title" label="Oturum başlığı" required />
       <div className="grid gap-3 sm:grid-cols-3">
@@ -48,9 +47,7 @@ export function EditSessionForm({
 }) {
   const [state, onSubmit, pending] = useKeepForm(updateSessionAction);
   return (
-    <details className="border border-[var(--border)] bg-surface-2 p-3 text-xs">
-      <summary className="cursor-pointer font-bold">Oturum bilgilerini düzenle</summary>
-      <form onSubmit={onSubmit} className="mt-3 space-y-3" noValidate>
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="sessionId" value={session.id} />
         <Field id={`es-t-${session.id}`} name="title" label="Oturum başlığı" defaultValue={session.title} required />
@@ -59,11 +56,10 @@ export function EditSessionForm({
           <Field id={`es-s-${session.id}`} name="startsAt" type="datetime-local" label="Başlangıç" defaultValue={session.startsAtLocal} required />
           <Field id={`es-e-${session.id}`} name="endsAt" type="datetime-local" label="Bitiş" defaultValue={session.endsAtLocal} required />
         </div>
-        <TextArea id={`es-d-${session.id}`} name="description" label="Açıklama" defaultValue={session.description ?? ""} rows={2} />
+        <TextArea id={`es-d-${session.id}`} name="description" label="Açıklama" defaultValue={session.description ?? ""} rows={3} />
         <FormMessage {...state} />
-        <button type="submit" disabled={pending} className={btnSm}>{pending ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</button>
+        <button type="submit" disabled={pending} className={btn}>{pending ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</button>
       </form>
-    </details>
   );
 }
 
@@ -78,10 +74,10 @@ export function AssignInstructorForm({
 }) {
   const [state, onSubmit, pending] = useKeepForm(assignInstructorAction);
   if (instructors.length === 0) {
-    return <p className="text-xs text-muted">Atanabilecek eğitmen yok — Üyeler sayfasından eğitmen rolü ekleyin.</p>;
+    return <p className="text-muted">Atanabilecek eğitmen yok. Üyeler sayfasından eğitmen rolü ekleyin.</p>;
   }
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
       <Select
@@ -97,8 +93,8 @@ export function AssignInstructorForm({
         defaultValue="instructor"
         options={[["instructor", "Eğitmen"], ["assistant_instructor", "Yardımcı eğitmen"]]}
       />
-      <button type="submit" disabled={pending} className={btnSm}>{pending ? "Atanıyor…" : "Eğitmen ata"}</button>
       <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Atanıyor…" : "Eğitmen ata"}</button>
     </form>
   );
 }
@@ -115,54 +111,63 @@ export function RemoveInstructorButton({
   fullName: string;
 }) {
   const [state, onSubmit, pending] = useKeepForm(removeInstructorAction, {
-    confirmMessage: `${fullName} adlı eğitmeni bu oturumdan çıkarmak istediğine emin misin?`,
+    confirmMessage: `${fullName} bu oturumdan çıkarılacak.`,
+    confirmLabel: "Çıkar",
+    danger: true,
+    toast: true,
   });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-1">
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="userId" value={userId} />
-      <button type="submit" disabled={pending} title="Oturumdan çıkar" className="ml-1 font-mono text-[11px] text-danger hover:underline">
-        {pending ? "…" : "×"}
+      <button type="submit" disabled={pending} aria-label={`${fullName} oturumdan çıkar`} title="Oturumdan çıkar" className="grid size-5 cursor-pointer place-items-center rounded-full text-muted hover:text-danger">
+        <X aria-hidden className="size-3.5" />
       </button>
-      {state.error && <span className="text-[11px] text-danger">{state.error}</span>}
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
 }
 
 export function DeleteMaterialButton({ eventId, sessionId, materialId }: { eventId: string; sessionId: string; materialId: string }) {
   const [state, onSubmit, pending] = useKeepForm(deleteMaterialAction, {
-    confirmMessage: "Bu eğitim materyalini silmek istediğine emin misin?",
+    confirmMessage: "Bu eğitim materyali silinecek.",
+    confirmLabel: "Sil",
+    danger: true,
+    toast: true,
   });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-1">
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="materialId" value={materialId} />
-      <button type="submit" disabled={pending} className="font-mono text-[11px] text-danger underline underline-offset-2">
-        {pending ? "Siliniyor…" : "Sil"}
+      <button type="submit" disabled={pending} className="btn btn-ghost btn-icon btn-sm" aria-label="Materyali sil" title="Materyali sil">
+        <Trash2 aria-hidden />
       </button>
-      {state.error && <span className="text-[11px] text-danger">{state.error}</span>}
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
 }
 
 export function DeleteSessionButton({ eventId, sessionId }: { eventId: string; sessionId: string }) {
   const [state, onSubmit, pending] = useKeepForm(deleteSessionAction, {
-    confirmMessage: "Bu eğitim oturumunu ve bağlı materyal/soruları silmek istediğine emin misin?",
+    confirmMessage: "Oturum, bağlı materyal ve sorularla birlikte silinecek.",
+    confirmLabel: "Oturumu sil",
+    danger: true,
+    toast: true,
   });
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
-      <button type="submit" disabled={pending} className={btnSec}>{pending ? "Siliniyor…" : "Oturumu sil"}</button>
-      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn btn-ghost btn-icon btn-sm" aria-label="Oturumu sil" title="Oturumu sil"><Trash2 aria-hidden /></button>
+      <FormMessage error={state.error} />
     </form>
   );
 }
 
 export function AnswerQuestionForm({ eventId, sessionId, questionId }: { eventId: string; sessionId: string; questionId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(answerQuestionAction, { resetOnOk: true });
+  const [state, onSubmit, pending] = useKeepForm(answerQuestionAction, { resetOnOk: true, toast: true });
   return (
     <form onSubmit={onSubmit} className="mt-2 flex flex-wrap items-end gap-2" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
@@ -171,63 +176,52 @@ export function AnswerQuestionForm({ eventId, sessionId, questionId }: { eventId
       <div className="min-w-[220px] flex-1">
         <Field id={`ans-${questionId}`} name="answer" label="Yanıtınız" required />
       </div>
-      <button type="submit" disabled={pending} className={btnSm}>{pending ? "Kaydediliyor…" : "Yanıtla"}</button>
-      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn">{pending ? "Kaydediliyor…" : "Yanıtla"}</button>
+      <FormMessage error={state.error} />
     </form>
   );
 }
 
-export function QuickSessionForms({
-  eventId,
-  sessionId,
-  canTeach,
-  canFeedback,
-}: {
-  eventId: string;
-  sessionId: string;
-  canTeach: boolean;
-  canFeedback: boolean;
-}) {
-  const [mState, onMat, mPending] = useKeepForm(addMaterialAction, { resetOnOk: true });
-  const [qState, onQ, qPending] = useKeepForm(askQuestionAction, { resetOnOk: true });
-  const [fState, onF, fPending] = useKeepForm(submitFeedbackAction);
-
+export function AddMaterialForm({ eventId, sessionId }: { eventId: string; sessionId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(addMaterialAction, { resetOnOk: true });
   return (
-    <div className="mt-3 space-y-4 border-t border-[var(--border)] pt-3">
-      {canTeach && (
-        <form onSubmit={onMat} className="space-y-2" noValidate>
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="sessionId" value={sessionId} />
-          <div className="grid gap-2 sm:grid-cols-3">
-            <Field id={`m-t-${sessionId}`} name="title" label="Materyal başlığı" required />
-            <Select id={`m-k-${sessionId}`} name="kind" label="Tür" defaultValue="link" options={[["link", "Bağlantı"], ["pdf", "PDF"], ["code", "Kod"], ["video", "Video"], ["note", "Not"]]} />
-            <Field id={`m-u-${sessionId}`} name="url" type="url" label="URL (https://…)" />
-          </div>
-          <FormMessage {...mState} />
-          <button type="submit" disabled={mPending} className={btnSm}>Materyal ekle</button>
-        </form>
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <form onSubmit={onQ} className="space-y-2" noValidate>
-          <input type="hidden" name="eventId" value={eventId} />
-          <input type="hidden" name="sessionId" value={sessionId} />
-          <Field id={`q-${sessionId}`} name="question" label="Soru sor" required />
-          <FormMessage {...qState} />
-          <button type="submit" disabled={qPending} className={btnSm}>Soruyu gönder</button>
-        </form>
-        {canFeedback && (
-          <form onSubmit={onF} className="space-y-2" noValidate>
-            <input type="hidden" name="eventId" value={eventId} />
-            <input type="hidden" name="sessionId" value={sessionId} />
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Select id={`f-r-${sessionId}`} name="rating" label="Puan (1–5)" defaultValue="5" options={[["5", "5 — Çok iyi"], ["4", "4 — İyi"], ["3", "3 — Orta"], ["2", "2 — Gelişmeli"], ["1", "1 — Zayıf"]]} />
-              <Field id={`f-c-${sessionId}`} name="comment" label="Yorum" />
-            </div>
-            <FormMessage {...fState} />
-            <button type="submit" disabled={fPending} className={btnSm}>Değerlendir</button>
-          </form>
-        )}
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <Field id={`m-t-${sessionId}`} name="title" label="Materyal başlığı" required />
+      <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <Select id={`m-k-${sessionId}`} name="kind" label="Tür" defaultValue="link" options={[["link", "Bağlantı"], ["pdf", "PDF"], ["code", "Kod"], ["video", "Video"], ["note", "Not"]]} />
+        <Field id={`m-u-${sessionId}`} name="url" type="url" label="Adres (https://…)" />
       </div>
-    </div>
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Ekleniyor…" : "Materyal ekle"}</button>
+    </form>
+  );
+}
+
+export function AskQuestionForm({ eventId, sessionId }: { eventId: string; sessionId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(askQuestionAction, { resetOnOk: true });
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <TextArea id={`q-${sessionId}`} name="question" label="Sorun" rows={3} required />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Gönderiliyor…" : "Soruyu gönder"}</button>
+    </form>
+  );
+}
+
+export function SessionFeedbackForm({ eventId, sessionId }: { eventId: string; sessionId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(submitFeedbackAction);
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <Select id={`f-r-${sessionId}`} name="rating" label="Puan" defaultValue="5" options={[["5", "5 (çok iyi)"], ["4", "4 (iyi)"], ["3", "3 (orta)"], ["2", "2 (gelişmeli)"], ["1", "1 (zayıf)"]]} />
+      <TextArea id={`f-c-${sessionId}`} name="comment" label="Yorum (isteğe bağlı)" rows={3} />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Gönderiliyor…" : "Değerlendirmeyi gönder"}</button>
+    </form>
   );
 }

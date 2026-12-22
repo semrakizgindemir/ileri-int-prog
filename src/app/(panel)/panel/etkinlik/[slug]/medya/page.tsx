@@ -1,13 +1,14 @@
+import { FolderPlus, ImagePlus, Images } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EventShell } from "@/components/panel/EventShell";
+import { Badge, Card, Empty, PageHeader, dateTime, type Tone } from "@/components/panel/ui";
+import Modal from "@/components/ui/Modal";
 import { formatDateTR } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { listEventMediaGallery } from "@/modules/media/service";
 import { AddMediaForm, CreateAlbumForm, MediaItemActions } from "@/modules/media/ui/MediaForms";
-import { countUnreadNotifications } from "@/modules/notifications/announcements";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Medya galerisi — BAUNTEK Game Jam" };
@@ -19,96 +20,66 @@ const REPORT_REASON_LABEL: Record<string, string> = {
   other: "Diğer",
 };
 
+const MEDIA_STATUS: Record<string, { label: string; tone: Tone }> = {
+  visible: { label: "Görünür", tone: "ok" }, hidden: { label: "Gizli", tone: "neutral" }, removed: { label: "Kaldırıldı", tone: "danger" },
+};
+
 export default async function EventMediaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   // Rol izolasyonu: jüri medya galerisine giremez (404).
-  const { user, actor } = await requireCan("media.access", { eventId: event.id });
+  const { actor } = await requireCan("media.access", { eventId: event.id });
   const canModerate = can(actor, "media.moderate", { eventId: event.id });
 
-  const [gallery, unreadCount] = await Promise.all([
-    listEventMediaGallery(actor, event.id),
-    countUnreadNotifications(actor),
-  ]);
+  const gallery = await listEventMediaGallery(actor, event.id);
 
   return (
-    <EventShell actor={actor} userName={user.fullName} event={event} active="medya" unreadCount={unreadCount}>
-      <h1 className="font-pixel text-3xl font-bold">{canModerate ? "Medya galerisi ve moderasyon" : "Etkinlik medya galerisi"}</h1>
-
-      <section className="px-card p-6 space-y-5">
-        <div>
-          <h2 className="mb-3 text-xl font-bold">Yeni albüm</h2>
-          <CreateAlbumForm eventId={event.id} canPublic={canModerate} />
-        </div>
-        <div className="border-t border-[var(--border)] pt-5">
-          <h2 className="mb-3 text-xl font-bold">Fotoğraf paylaş</h2>
-          <AddMediaForm eventId={event.id} albums={gallery.albums} />
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold">Paylaşımlar ({gallery.items.length})</h2>
-        {gallery.items.length === 0 ? (
-          <p className="px-card p-6 text-sm text-muted">Henüz paylaşılmış fotoğraf yok.</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {gallery.items.map((item) => (
-              <article key={item.id} className="px-card p-4 space-y-3 text-sm">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
-                  <span>
-                    <strong>{item.authorName}</strong> · {item.albumTitle} ({item.albumVisibility === "public" ? "Herkese açık" : "Üyeler"})
-                  </span>
-                  <span className="font-mono">
-                    {formatDateTR(item.createdAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                  </span>
+    <>
+      <PageHeader
+        title="Medya galerisi"
+        description={canModerate ? "Paylaşımları izle, bildirilenleri gizle veya kaldır." : "Etkinlikten fotoğraflar. Beğen, yorum yap, kendi fotoğraflarını paylaş."}
+        actions={
+          <>
+            <Modal size="sm" trigger={<><FolderPlus aria-hidden />Albüm</>} title="Yeni albüm"><CreateAlbumForm eventId={event.id} canPublic={canModerate} /></Modal>
+            <Modal className="btn btn-primary" trigger={<><ImagePlus aria-hidden />Fotoğraf paylaş</>} title="Fotoğraf paylaş"><AddMediaForm eventId={event.id} albums={gallery.albums} /></Modal>
+          </>
+        }
+      />
+      {gallery.items.length === 0 ? <Card><Empty title="Henüz fotoğraf yok" icon={<Images aria-hidden />}>{gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
+        <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {gallery.items.map((item) => (
+            <article key={item.id} className="card overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.imageUrl} alt={item.caption ?? "Etkinlik fotoğrafı"} className="aspect-video w-full bg-surface-2 object-cover" />
+              <div className="space-y-3 p-4">
+                <div>
+                  {item.caption && <p className="font-medium">{item.caption}</p>}
+                  <p className="hint">{item.authorName} · {item.albumTitle}{item.albumVisibility === "public" ? " (herkese açık)" : ""} · {formatDateTR(item.createdAt, dateTime)}</p>
                 </div>
                 {canModerate && (item.status !== "visible" || item.reportCount > 0) && (
-                  <div className="border border-danger bg-surface-2 p-2.5 text-xs space-y-1">
-                    <div className="font-mono font-bold text-danger">
-                      Durum: {item.status} {item.reportCount > 0 ? `· ${item.reportCount} bildirim` : ""}
+                  <div className="notice notice-warn">
+                    <div>
+                      <p className="flex flex-wrap items-center gap-2"><Badge tone={MEDIA_STATUS[item.status]?.tone}>{MEDIA_STATUS[item.status]?.label ?? item.status}</Badge>{item.reportCount > 0 && `${item.reportCount} bildirim`}</p>
+                      {item.reports.length > 0 && (
+                        <ul className="mt-1.5 text-[0.8125rem]">
+                          {item.reports.map((rep) => <li key={rep.id}>{REPORT_REASON_LABEL[rep.reason] ?? rep.reason}, {rep.reporterName}{rep.note ? `: ${rep.note}` : ""}</li>)}
+                        </ul>
+                      )}
                     </div>
-                    {item.reports.length > 0 && (
-                      <ul className="space-y-0.5 text-muted">
-                        {item.reports.map((rep) => (
-                          <li key={rep.id}>
-                            <strong>{REPORT_REASON_LABEL[rep.reason] ?? rep.reason}</strong> — {rep.reporterName}
-                            {rep.note ? `: “${rep.note}”` : ""}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
                   </div>
                 )}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.imageUrl}
-                  alt={item.caption ?? "Etkinlik fotoğrafı"}
-                  className="h-52 w-full border-2 border-[var(--border)] object-cover bg-surface-2"
-                />
-                {item.caption && <p>{item.caption}</p>}
-
                 {item.comments.length > 0 && (
-                  <ul className="space-y-1 border-t border-[var(--border)] pt-2 text-xs">
-                    {item.comments.map((c) => (
-                      <li key={c.id}><strong>{c.authorName}:</strong> {c.body}</li>
-                    ))}
+                  <ul className="space-y-1 text-[0.8125rem]">
+                    {item.comments.map((c) => <li key={c.id}><span className="font-medium">{c.authorName}</span> <span className="text-muted">{c.body}</span></li>)}
                   </ul>
                 )}
-
-                <MediaItemActions
-                  eventId={event.id}
-                  mediaId={item.id}
-                  likeCount={item.likeCount}
-                  likedByMe={item.likedByMe}
-                  status={item.status}
-                  canModerate={canModerate}
-                />
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    </EventShell>
+                <MediaItemActions eventId={event.id} mediaId={item.id} likeCount={item.likeCount} likedByMe={item.likedByMe} status={item.status} canModerate={canModerate} />
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

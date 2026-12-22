@@ -8,14 +8,10 @@ export const metadata: Metadata = { title: "Yeni parola belirle — BAUNTEK Game
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="px-card p-7">
-          <h1 className="font-pixel text-3xl font-bold">Yeni parola belirle</h1>
-          <p className="mb-6 mt-1 text-muted">Güvenli bir parola seç. Bu bağlantı tek kullanımlıktır.</p>
-          <SetPasswordForm token={token} purpose="password_reset" />
-        </div>
-      </div>
-    </main>
+    <>
+      <h1 className="text-xl font-semibold tracking-tight">Yeni parola belirle</h1>
+      <p className="mb-6 mt-1 text-muted">Güvenli bir parola seç. Bu bağlantı tek kullanımlıktır.</p>
+      <SetPasswordForm token={token} purpose="password_reset" />
+    </>
   );
 }

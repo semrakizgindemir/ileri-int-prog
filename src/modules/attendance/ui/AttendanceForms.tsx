@@ -8,8 +8,8 @@ import QrCode from "@/components/ui/QrCode";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { checkInQrAction, issueQrAction, notifyLowAttendanceAction, recordManualAttendanceAction, type QrIssueState } from "../actions";
 
-const btn = "px-btn bg-accent px-4 py-2 text-sm text-on-accent disabled:opacity-60";
-const btnSec = "px-btn bg-surface px-3 py-1.5 text-xs disabled:opacity-60";
+const btn = "btn btn-primary";
+const btnSec = "btn btn-sm";
 
 export function QrIssueForm({
   eventId,
@@ -69,30 +69,29 @@ export function QrIssueForm({
           className={
             projecting
               ? "fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-bg p-8 text-center"
-              : "flex flex-wrap items-center gap-6 border-2 border-[var(--border)] bg-surface-2 p-5"
+              : "flex flex-wrap items-center gap-6 rounded-lg border border-line bg-surface-2/50 p-5"
           }
         >
           <div className={expired ? "opacity-30 grayscale" : ""}>
             <QrCode value={qrUrl} size={projecting ? 340 : 196} label={`${state.sessionTitle ?? "Oturum"} yoklama QR kodu`} />
           </div>
-          <div className="min-w-0 flex-1 space-y-2 text-sm">
-            <div className="font-bold text-base">{state.sessionTitle}</div>
-            <div className={`font-mono text-lg font-bold ${expired ? "text-danger" : ""}`}>
-              {expired ? "SÜRESİ DOLDU — yeni QR üretin" : `Kalan süre: ${mm}:${ss}`}
+          <div className={projecting ? "space-y-3" : "min-w-0 flex-1 space-y-2"}>
+            <div className={projecting ? "text-2xl font-semibold" : "text-base font-semibold"}>{state.sessionTitle}</div>
+            <div className={`text-lg font-semibold tabular-nums ${expired ? "text-danger" : ""}`}>
+              {expired ? "Süresi doldu, yeni kod üretin" : `Kalan süre: ${mm}:${ss}`}
             </div>
-            <p className="text-xs text-muted">
-              Katılımcılar telefon kamerasıyla bu QR kodu okutup doğrudan yoklama onay sayfasına geçebilir veya kodu yapıştırabilir.
+            <p className="text-muted">
+              Katılımcılar kodu telefon kamerasıyla okutunca yoklama onay sayfası açılır.
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" onClick={() => copy(qrUrl)} className={btnSec}>{copied ? "Kopyalandı ✓" : "Bağlantıyı kopyala"}</button>
-              <button type="button" onClick={() => copy(state.qrToken!)} className={btnSec}>Ham kodu kopyala</button>
+            <div className={`flex flex-wrap gap-2 pt-1 ${projecting ? "justify-center" : ""}`}>
+              <button type="button" onClick={() => copy(qrUrl)} className={btnSec}>{copied ? "Kopyalandı" : "Bağlantıyı kopyala"}</button>
               <button type="button" onClick={() => setProjecting((v) => !v)} className={btnSec}>
                 {projecting ? "Projeksiyondan çık" : "Tam ekran projeksiyon"}
               </button>
             </div>
-            <details className="pt-1 text-xs text-muted">
-              <summary className="cursor-pointer">Ham QR jetonu (elle giriş için)</summary>
-              <code className="mt-1 block break-all border border-[var(--border)] bg-surface p-2 font-mono text-[11px]">{state.qrToken}</code>
+            <details className="disclosure pt-1">
+              <summary>Elle giriş kodunu göster</summary>
+              <code className="mt-2 block break-all rounded-md border border-line bg-surface p-2 font-mono text-xs">{state.qrToken}</code>
             </details>
           </div>
         </div>
@@ -104,16 +103,16 @@ export function QrIssueForm({
 export function QrCheckInForm({ eventId, initialToken }: { eventId: string; initialToken?: string }) {
   const [state, onSubmit, pending] = useKeepForm(checkInQrAction, { resetOnOk: true });
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       {initialToken && (
-        <p role="status" className="border-2 border-[var(--border)] bg-surface-2 px-3 py-2 text-xs font-medium">
-          QR bağlantısından yoklama kodun otomatik dolduruldu — onaylamak için aşağıdaki düğmeye bas.
+        <p role="status" className="notice">
+          Yoklama kodun QR bağlantısından alındı. Onaylamak için düğmeye bas.
         </p>
       )}
       <Field id="qr-token" name="token" label="QR yoklama kodu" defaultValue={initialToken ?? ""} required />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className={btn}>{pending ? "Gönderiliyor…" : "Yoklamayı onayla"}</button>
+      <button type="submit" disabled={pending} className={`${btn} w-full sm:w-auto`}>{pending ? "Gönderiliyor…" : "Yoklamayı onayla"}</button>
     </form>
   );
 }
@@ -129,31 +128,33 @@ export function ManualAttendanceForm({
 }) {
   const [state, onSubmit, pending] = useKeepForm(recordManualAttendanceAction, { resetOnOk: true });
   return (
-    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Select id="ma-sess" name="sessionId" label="Oturum" options={sessions.map((s) => [s.id, s.title] as const)} />
         <Select id="ma-user" name="userId" label="Katılımcı" options={participants.map((p) => [p.userId, p.fullName] as const)} />
         <Select id="ma-st" name="status" label="Durum" defaultValue="present" options={[["present", "Katıldı"], ["late", "Geç"], ["excused", "Mazeretli"], ["absent", "Katılmadı"]]} />
       </div>
       <Field id="ma-reason" name="reason" label="Not / değişiklik gerekçesi" />
       <FormMessage {...state} />
-      <button type="submit" disabled={pending || sessions.length === 0 || participants.length === 0} className={btn}>Kaydet</button>
+      <button type="submit" disabled={pending || sessions.length === 0 || participants.length === 0} className={btn}>{pending ? "Kaydediliyor…" : "Yoklamayı kaydet"}</button>
     </form>
   );
 }
 
 export function NotifyLowAttendanceButton({ eventId, atRiskCount }: { eventId: string; atRiskCount: number }) {
   const [state, onSubmit, pending] = useKeepForm(notifyLowAttendanceAction, {
-    confirmMessage: `Eşik altındaki ${atRiskCount} katılımcıya devam riski bildirimi gönderilsin mi?`,
+    confirmMessage: `Eşik altındaki ${atRiskCount} katılımcıya devam uyarısı gönderilecek.`,
+    confirmLabel: "Gönder",
+    toast: true,
   });
   return (
     <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-3">
       <input type="hidden" name="eventId" value={eventId} />
       <button type="submit" disabled={pending || atRiskCount === 0} className={btnSec}>
-        {pending ? "Gönderiliyor…" : `Eşik altındakilere uyarı gönder (${atRiskCount})`}
+        {pending ? "Gönderiliyor…" : `Eşik altındakileri uyar (${atRiskCount})`}
       </button>
-      <FormMessage {...state} />
+      <FormMessage error={state.error} />
     </form>
   );
 }

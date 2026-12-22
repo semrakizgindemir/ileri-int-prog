@@ -1,5 +1,6 @@
 "use client";
 
+import { Play, X } from "lucide-react";
 import { useState } from "react";
 
 /**
@@ -8,7 +9,7 @@ import { useState } from "react";
 export default function GamePreviewToggle({
   title,
   previewUrl,
-  label = "Oyunu tarayıcıda test et ▶",
+  label = "Oyunu tarayıcıda test et",
 }: {
   title: string;
   previewUrl: string;
@@ -17,20 +18,20 @@ export default function GamePreviewToggle({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="space-y-3">
+    <div className={open ? "w-full space-y-3" : ""}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="px-btn bg-surface px-3 py-1.5 text-xs"
+        className="btn btn-sm"
       >
-        {open ? "Önizlemeyi kapat" : label}
+        {open ? <><X aria-hidden />Önizlemeyi kapat</> : <><Play aria-hidden />{label}</>}
       </button>
       {open && (
-        <div className="border-2 border-[var(--border)] bg-black p-1">
+        <div className="overflow-hidden rounded-lg border border-line bg-black">
           <iframe
             title={`${title} — Önizleme`}
             src={previewUrl}
-            sandbox="allow-scripts allow-pointer-lock allow-fullscreen"
+            sandbox="allow-scripts allow-pointer-lock"
             referrerPolicy="no-referrer"
             allow="fullscreen"
             className="h-[460px] w-full bg-black"

@@ -1,11 +1,12 @@
+import { ChevronLeft, ChevronRight, ExternalLink, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EventShell } from "@/components/panel/EventShell";
+import { APPLICATION_TONE, STUDENT_TONE } from "@/components/panel/labels";
+import { Badge, Card, Facts, PageHeader } from "@/components/panel/ui";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import { getEventBySlug } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
-import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { listApplicationsForReview, listCriteria } from "@/modules/selection/service";
 import { EvaluationForm, ManualDecisionForm, RefreshGithubForm, StudentStatusForm } from "@/modules/selection/ui/ApplicationReviewForms";
 
@@ -16,11 +17,10 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
   const { slug, id } = await params;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { user, actor } = await requireCan("application.review", { eventId: event.id });
-  const [allApps, criteria, unreadCount] = await Promise.all([
+  const { actor } = await requireCan("application.review", { eventId: event.id });
+  const [allApps, criteria] = await Promise.all([
     listApplicationsForReview(actor, event.id),
     listCriteria(actor, event.id),
-    countUnreadNotifications(actor),
   ]);
   const idx = allApps.findIndex((a) => a.id === id);
   if (idx < 0) notFound();
@@ -28,99 +28,96 @@ export default async function ApplicationReviewPage({ params }: { params: Promis
   const prevApp = idx > 0 ? allApps[idx - 1] : null;
   const nextApp = idx < allApps.length - 1 ? allApps[idx + 1] : null;
 
+  const base = `/panel/etkinlik/${event.slug}/basvurular`;
+  const texts = [["Teknolojiler", app.technologies], ["Deneyim", app.experience], ["Motivasyon", app.motivation]].filter((t): t is [string, string] => !!t[1]);
+
   return (
-    <EventShell actor={actor} userName={user.fullName} event={event} active="basvurular" unreadCount={unreadCount}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="text-sm font-medium underline underline-offset-4">← Başvuru listesi ({idx + 1}/{allApps.length})</Link>
-          <h1 className="mt-2 font-pixel text-3xl font-bold">{app.fullName}</h1>
+    <>
+      <PageHeader
+        back={{ href: base, label: "Başvuru listesi" }}
+        title={app.fullName}
+        badge={<Badge tone={APPLICATION_TONE[app.status]}>{STATUS_LABELS[app.status]}</Badge>}
+        actions={
+          <>
+            <span className="hint mr-1">{idx + 1} / {allApps.length}</span>
+            {prevApp && <Link href={`${base}/${prevApp.id}`} className="btn btn-icon" aria-label={`Önceki aday: ${prevApp.fullName}`} title={prevApp.fullName}><ChevronLeft aria-hidden /></Link>}
+            {nextApp && <Link href={`${base}/${nextApp.id}`} className="btn btn-icon" aria-label={`Sonraki aday: ${nextApp.fullName}`} title={nextApp.fullName}><ChevronRight aria-hidden /></Link>}
+          </>
+        }
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
+          <Card
+            title="Aday bilgileri"
+            actions={
+              <>
+                <a href={`/api/files/${app.transcriptFileId}`} className="btn btn-sm"><FileText aria-hidden />Transkripti indir</a>
+                {app.portfolioUrl && <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm"><ExternalLink aria-hidden />Portfolyo</a>}
+              </>
+            }
+          >
+            <Facts items={[
+              ["Öğrenci no", app.studentNo], ["Kategori", CATEGORY_LABELS[app.category as keyof typeof CATEGORY_LABELS] ?? app.category],
+              ["Fakülte", app.facultyName], ["Bölüm", app.departmentName],
+              ["Sınıf", app.grade === 0 ? "Hazırlık" : `${app.grade}. sınıf`], ["GNO", app.gpa],
+              ["E-posta", app.email], ["Telefon", app.phone],
+            ]} />
+            {texts.length > 0 && (
+              <dl className="mt-5 space-y-4 border-t border-line pt-5">
+                {texts.map(([k, v]) => <div key={k}><dt className="hint">{k}</dt><dd className="mt-0.5 whitespace-pre-line">{v}</dd></div>)}
+              </dl>
+            )}
+          </Card>
+
+          {app.githubUsername && (
+            <Card title="GitHub profili" description={`@${app.githubUsername}`} actions={<RefreshGithubForm eventId={event.id} applicationId={app.id} />}>
+              {!app.github ? <p className="text-muted">Henüz sorgulanmadı.</p> : app.github.status !== "ok" ? (
+                <p className="text-muted">GitHub bilgisi alınamadı ({app.github.status}): {app.github.errorMessage}</p>
+              ) : (
+                <Facts cols={3} items={[
+                  ["GitHub puanı", app.github.computedScore], ["Açık depo", app.github.publicRepos ?? 0], ["Son 12 ay aktif depo", app.github.followers ?? 0],
+                  ["README oranı", `%${app.github.totalStars ?? 0}`], ["Diller", app.github.topLanguages?.join(", ") || "—"],
+                ]} />
+              )}
+            </Card>
+          )}
+
+          {app.evaluations.length > 0 && (
+            <Card title="Değerlendirici puanları" flush>
+              <ul className="divide-y divide-line">
+                {app.evaluations.map((ev) => (
+                  <li key={ev.evaluatorUserId} className="flex justify-between gap-4 px-5 py-3">
+                    <div className="min-w-0"><div className="font-medium">{ev.evaluatorName}</div>{ev.privateNote && <p className="text-muted">{ev.privateNote}</p>}</div>
+                    <span className="font-medium tabular-nums">{ev.totalScore.toFixed(1)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {prevApp && (
-            <Link href={`/panel/etkinlik/${event.slug}/basvurular/${prevApp.id}`} className="px-btn bg-surface px-3 py-1.5 text-xs">
-              ← {prevApp.fullName.split(" ")[0]}
-            </Link>
-          )}
-          {nextApp && (
-            <Link href={`/panel/etkinlik/${event.slug}/basvurular/${nextApp.id}`} className="px-btn bg-accent px-3 py-1.5 text-xs text-on-accent">
-              {nextApp.fullName.split(" ")[0]} →
-            </Link>
-          )}
+
+        <div className="space-y-6">
+          <Card title="Toplam puan" actions={<span className="text-xl font-semibold tabular-nums">{app.score.finalScore.toFixed(2)}</span>}>
+            {app.hasPreviousRejection
+              ? <p className="text-muted">Önceki etkinlikte ret aldığı için +{app.score.prevRejectedBonus} öncelik puanı eklendi.</p>
+              : <p className="text-muted">Değerlendirici puanları, GitHub puanı ve sınıf önceliğinden hesaplanır.</p>}
+          </Card>
+          <Card title="Transkript inceleme" actions={<Badge tone={STUDENT_TONE[app.studentStatus]}>{STUDENT_STATUS_LABELS[app.studentStatus]}</Badge>}>
+            <StudentStatusForm eventId={event.id} applicationId={app.id} current={app.studentStatus} />
+          </Card>
+          <Card title="Benim puanım" description="Diğer değerlendiricilerden bağımsız kaydedilir.">
+            <EvaluationForm eventId={event.id} applicationId={app.id} criteria={criteria}
+              initialScores={app.myEvaluation?.scores ?? {}} initialNote={app.myEvaluation?.privateNote ?? ""} />
+          </Card>
+          <Card title="Elle karar" description="Otomatik sıralamayı geçersiz kılar, gerekçe zorunludur.">
+            <ManualDecisionForm eventId={event.id} applicationId={app.id}
+              currentDecision={app.decision?.decision ?? "accepted"}
+              currentRank={app.decision?.rankOrder ? String(app.decision.rankOrder) : ""}
+              currentReason={app.decision?.reason ?? ""} />
+          </Card>
         </div>
       </div>
-
-      <section className="px-card p-6 space-y-3 text-sm">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div><span className="text-muted">Öğrenci no:</span> <strong>{app.studentNo}</strong></div>
-          <div><span className="text-muted">E-posta:</span> <strong>{app.email}</strong></div>
-          <div><span className="text-muted">Telefon:</span> <strong>{app.phone}</strong></div>
-          <div><span className="text-muted">Fakülte / Bölüm:</span> <strong>{app.facultyName} / {app.departmentName}</strong></div>
-          <div><span className="text-muted">Sınıf / GNO:</span> <strong>{app.grade}. sınıf · {app.gpa}</strong></div>
-          <div><span className="text-muted">Kategori:</span> <strong>{CATEGORY_LABELS[app.category as keyof typeof CATEGORY_LABELS] ?? app.category}</strong></div>
-          <div><span className="text-muted">Durum:</span> <strong>{STATUS_LABELS[app.status]}</strong></div>
-          <div><span className="text-muted">Öğrenci durumu:</span> <strong>{STUDENT_STATUS_LABELS[app.studentStatus]}</strong></div>
-          <div><span className="text-muted">Toplam puan:</span> <strong>{app.score.finalScore.toFixed(2)}</strong></div>
-        </div>
-        {app.hasPreviousRejection && <p className="font-bold text-accent">Önceki etkinlikte ret aldığı için öncelik bonusu (+{app.score.prevRejectedBonus}) uygulandı.</p>}
-        <div className="pt-2 flex flex-wrap gap-3">
-          <a href={`/api/files/${app.transcriptFileId}`} className="px-btn bg-surface px-4 py-2 text-sm">Transkripti indir</a>
-          {app.portfolioUrl && <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="px-btn bg-surface px-4 py-2 text-sm">Portfolyo ↗</a>}
-        </div>
-        {app.technologies && <p><strong>Teknolojiler:</strong> {app.technologies}</p>}
-        {app.experience && <p><strong>Deneyim:</strong> {app.experience}</p>}
-        {app.motivation && <p><strong>Motivasyon:</strong> {app.motivation}</p>}
-      </section>
-
-      <section className="px-card p-6 space-y-3">
-        <h2 className="text-xl font-bold">Transkript inceleme</h2>
-        <StudentStatusForm eventId={event.id} applicationId={app.id} current={app.studentStatus} />
-      </section>
-
-      {app.githubUsername && (
-        <section className="px-card p-6 space-y-3">
-          <h2 className="text-xl font-bold">GitHub profili (@{app.githubUsername})</h2>
-          {app.github ? (
-            app.github.status === "ok" ? (
-              <p className="text-sm font-mono">
-                Puan: <strong>{app.github.computedScore}</strong> · Depo: {app.github.publicRepos ?? 0} · Son 12 ay aktif depo: {app.github.followers ?? 0} · README oranı: %{app.github.totalStars ?? 0}
-                {app.github.topLanguages?.length ? ` · Diller: ${app.github.topLanguages.join(", ")}` : ""}
-              </p>
-            ) : (
-              <p className="text-sm text-muted">GitHub alınamadı ({app.github.status}): {app.github.errorMessage}</p>
-            )
-          ) : (
-            <p className="text-sm text-muted">Henüz sorgulanmadı.</p>
-          )}
-          <RefreshGithubForm eventId={event.id} applicationId={app.id} />
-        </section>
-      )}
-
-      <section className="px-card p-6 space-y-4">
-        <h2 className="text-xl font-bold">Bağımsız puanım ve özel not</h2>
-        <EvaluationForm eventId={event.id} applicationId={app.id} criteria={criteria}
-          initialScores={app.myEvaluation?.scores ?? {}} initialNote={app.myEvaluation?.privateNote ?? ""} />
-        {app.evaluations.length > 0 && (
-          <div className="border-t border-[var(--border)] pt-3">
-            <h3 className="mb-2 text-sm font-bold">Tüm değerlendiriciler ({app.evaluations.length})</h3>
-            <ul className="space-y-1.5 text-sm">
-              {app.evaluations.map((ev) => (
-                <li key={ev.evaluatorUserId}>
-                  <strong>{ev.evaluatorName}:</strong> {ev.totalScore.toFixed(1)}
-                  {ev.privateNote ? ` — "${ev.privateNote}"` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-
-      <section className="px-card p-6 space-y-3">
-        <h2 className="text-xl font-bold">Gerekçeli manuel karar</h2>
-        <ManualDecisionForm eventId={event.id} applicationId={app.id}
-          currentDecision={app.decision?.decision ?? "accepted"}
-          currentRank={app.decision?.rankOrder ? String(app.decision.rankOrder) : ""}
-          currentReason={app.decision?.reason ?? ""} />
-      </section>
-    </EventShell>
+    </>
   );
 }

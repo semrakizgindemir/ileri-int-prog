@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { APPLICATION_TONE, STUDENT_TONE } from "@/components/panel/labels";
+import { Badge, Card, Facts, PageHeader } from "@/components/panel/ui";
 import { formatDateTR } from "@/lib/datetime";
 import { getMyOffer } from "@/modules/admissions/service";
 import { OfferResponseForm } from "@/modules/admissions/ui/AdmissionControls";
@@ -34,14 +36,15 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   ]);
 
   const head = (
-    <>
-      <Link href={`/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
-      <h1 className="mb-2 mt-4 font-pixel text-3xl font-bold">Başvuru</h1>
-    </>
+    <PageHeader
+      back={{ href: `/etkinlik/${event.slug}`, label: event.name }}
+      title="Başvuru"
+      description={win.closesAt ? `Son başvuru: ${formatDateTR(win.closesAt, longDate)}` : undefined}
+    />
   );
 
   if (!eligibility.eligible && !mine) {
-    return <main className="mx-auto max-w-3xl px-4 py-10">{head}<p role="alert" className="px-card p-6">{WHY[eligibility.reason] ?? "Başvuru yapamazsın."}</p></main>;
+    return <>{head}<p role="alert" className="notice notice-danger">{WHY[eligibility.reason] ?? "Başvuru yapamazsın."}</p></>;
   }
 
   const [faculties, limit, requiredFields] = await Promise.all([getFormOptions(), getTranscriptLimitBytes(event.id), getRequiredFields(event.id)]);
@@ -53,49 +56,46 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10">
+    <>
       {head}
-      {win.closesAt && <p className="mb-6 font-mono text-sm text-muted">Son başvuru: {formatDateTR(win.closesAt, longDate)}</p>}
 
       {offer && (
-        <section className="px-card mb-8 p-6" aria-labelledby="davet">
-          <h2 id="davet" className="mb-2 text-xl font-bold">Katılım daveti</h2>
+        <Card id="davet" title="Katılım daveti">
           {offer.status === "pending" && (
             <>
-              <p className="text-sm">Etkinliğe kabul edildin! Son onay tarihi: <strong>{formatDateTR(offer.expiresAt, longDate)}</strong></p>
+              <p>Etkinliğe kabul edildin. Son onay tarihi: <strong className="font-semibold">{formatDateTR(offer.expiresAt, longDate)}</strong></p>
               <OfferResponseForm eventId={event.id} />
             </>
           )}
-          {offer.status === "confirmed" && <p className="text-sm font-bold">Katılımın onaylandı. <Link href={`/panel/etkinlik/${event.slug}`} className="underline">Etkinlik paneline git →</Link></p>}
-          {offer.status === "declined" && <p className="text-sm text-muted">Katılım davetini reddettin.</p>}
-          {offer.status === "expired" && <p className="text-sm text-muted">Katılım onay süren doldu.</p>}
-        </section>
+          {offer.status === "confirmed" && <p className="flex flex-wrap items-center justify-between gap-3">Katılımın onaylandı. <Link href={`/panel/etkinlik/${event.slug}`} className="btn btn-primary btn-sm">Etkinlik paneline git</Link></p>}
+          {offer.status === "declined" && <p className="text-muted">Katılım davetini reddettin.</p>}
+          {offer.status === "expired" && <p className="text-muted">Katılım onay süren doldu.</p>}
+        </Card>
       )}
 
       {mine && (
-        <section className="px-card mb-8 p-6" aria-labelledby="durum">
-          <h2 id="durum" className="mb-3 text-xl font-bold">Başvuru durumun</h2>
-          <dl className="grid gap-3 sm:grid-cols-3">
-            <div><dt className="font-mono text-xs text-muted">SONUÇ</dt><dd className="mt-1 font-bold">{STATUS_LABELS[mine.status] ?? mine.status}</dd></div>
-            <div><dt className="font-mono text-xs text-muted">ÖĞRENCİ DURUMU</dt><dd className="mt-1 font-bold">{STUDENT_STATUS_LABELS[mine.studentStatus] ?? mine.studentStatus}</dd></div>
-            <div><dt className="font-mono text-xs text-muted">SON GÜNCELLEME</dt><dd className="mt-1 font-bold">{formatDateTR(mine.updatedAt, longDate)}</dd></div>
-          </dl>
+        <Card id="durum" title="Başvuru durumun">
+          <Facts cols={3} items={[
+            ["Sonuç", <Badge key="s" tone={APPLICATION_TONE[mine.status]}>{STATUS_LABELS[mine.status] ?? mine.status}</Badge>],
+            ["Öğrenci doğrulama", <Badge key="o" tone={STUDENT_TONE[mine.studentStatus]}>{STUDENT_STATUS_LABELS[mine.studentStatus] ?? mine.studentStatus}</Badge>],
+            ["Son güncelleme", formatDateTR(mine.updatedAt, longDate)],
+          ]} />
           {mine.status === "submitted" && <WithdrawApplicationButton eventId={event.id} />}
-        </section>
+        </Card>
       )}
 
       {!win.open && (
-        <p role="status" className="px-card p-6">
-          {mine ? "Başvuru süresi sona erdi; başvurun artık güncellenemez." : win.reason === "not_started" && win.opensAt ? `Başvurular ${formatDateTR(win.opensAt, longDate)} tarihinde açılacak.` : win.reason === "closed" ? "Başvuru süresi sona erdi." : "Bu etkinlik şu anda başvuruya açık değil."}
+        <p role="status" className="notice">
+          {mine ? "Başvuru süresi sona erdi. Başvurun artık güncellenemez." : win.reason === "not_started" && win.opensAt ? `Başvurular ${formatDateTR(win.opensAt, longDate)} tarihinde açılacak.` : win.reason === "closed" ? "Başvuru süresi sona erdi." : "Bu etkinlik şu anda başvuruya açık değil."}
         </p>
       )}
 
       {win.open && eligibility.eligible && (!mine || mine.status === "submitted") && (
-        <section className="px-card p-6">
+        <Card title={mine ? "Başvurunu güncelle" : "Başvuru formu"}>
           <ApplicationForm eventId={event.id} slug={event.slug} faculties={faculties} initial={initial} maxMb={Math.floor(limit / 1024 / 1024)} editing={!!mine}
             requiredFields={requiredFields} transcript={mine ? { id: mine.transcriptFileId, name: "Yüklenen transkript" } : null} />
-        </section>
+        </Card>
       )}
-    </main>
+    </>
   );
 }

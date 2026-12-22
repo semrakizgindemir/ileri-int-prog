@@ -34,6 +34,7 @@ test("yönetici taslak etkinlik açar; taslak herkese kapalı; tarih+tema ile ya
   const slug = `e2e-jam-${Date.now()}`;
   await loginOk(page, "admin@demo.example");
   await page.goto("/panel/yonetim/etkinlikler");
+  await page.getByRole("button", { name: "Yeni etkinlik" }).click();
   await page.getByLabel("Etkinlik adı").fill("E2E Deneme Jam");
   await page.getByLabel("Adres (örn. game-jam-2028)").fill(slug);
   await page.getByRole("button", { name: "Taslak etkinlik aç" }).click();
@@ -83,21 +84,26 @@ test("vitrin ve aşamalar: organizatör ekler, herkese açık sayfada görünür
 
   // vitrin: görünür sponsor + gizli sponsor + SSS
   await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/vitrin");
-  const sponsors = page.locator('section[aria-labelledby="h-sponsor"]');
-  await sponsors.getByLabel("Sponsor adı").last().fill(`Görünür Sponsor ${stamp}`);
-  await sponsors.getByRole("button", { name: "Ekle" }).click();
-  await expect(sponsors.getByText("Eklendi.")).toBeVisible();
-  await sponsors.getByLabel("Sponsor adı").last().fill(`Gizli Sponsor ${stamp}`);
-  await sponsors.getByLabel("Herkese açık").last().uncheck();
-  await sponsors.getByRole("button", { name: "Ekle" }).click();
-  await expect(sponsors.getByText("Eklendi.")).toBeVisible();
-  const faq = page.locator('section[aria-labelledby="h-faq"]');
-  await faq.getByLabel("Soru").last().fill(`Soru ${stamp}?`);
-  await faq.getByRole("button", { name: "Ekle" }).click();
-  await expect(faq.getByRole("alert")).toContainText("yanıt"); // yanıtsız SSS reddedilir
-  await faq.getByLabel("Yanıt").last().fill("Yanıt metni");
-  await faq.getByRole("button", { name: "Ekle" }).click();
-  await expect(faq.getByText("Eklendi.")).toBeVisible();
+  const modal = page.locator("dialog[open]");
+  const added = page.getByText("Eklendi.");
+  await page.getByRole("button", { name: "Sponsorlar: yeni kayıt" }).click();
+  await modal.getByLabel("Sponsor adı").fill(`Görünür Sponsor ${stamp}`);
+  await modal.getByRole("button", { name: "Ekle" }).click();
+  await expect(added.last()).toBeVisible();
+  await expect(modal).toHaveCount(0); // kayıttan sonra pencere kapanır
+  await page.getByRole("button", { name: "Sponsorlar: yeni kayıt" }).click();
+  await modal.getByLabel("Sponsor adı").fill(`Gizli Sponsor ${stamp}`);
+  await modal.getByLabel("Herkese açık").uncheck();
+  await modal.getByRole("button", { name: "Ekle" }).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator('section[aria-labelledby="h-sponsor"]').getByText(`Gizli Sponsor ${stamp}`)).toBeVisible();
+  await page.getByRole("button", { name: "Sıkça sorulan sorular: yeni kayıt" }).click();
+  await modal.getByLabel("Soru").fill(`Soru ${stamp}?`);
+  await modal.getByRole("button", { name: "Ekle" }).click();
+  await expect(modal.getByRole("alert")).toContainText("yanıt"); // yanıtsız SSS reddedilir
+  await modal.getByLabel("Yanıt").fill("Yanıt metni");
+  await modal.getByRole("button", { name: "Ekle" }).click();
+  await expect(modal).toHaveCount(0);
 
   // aşama: eğitim aşaması tarihli ve görünür
   await page.goto("/panel/etkinlik/game-jam-2027/ayarlar/asamalar");
@@ -122,6 +128,7 @@ test("vitrin ve aşamalar: organizatör ekler, herkese açık sayfada görünür
   await page.getByRole("button", { name: "Temayı kaydet" }).click();
   await expect(currentThemeItem).toContainText("retro");
   await page.getByRole("button", { name: "Geri yükle" }).first().click();
+  await page.getByRole("button", { name: "Uygula" }).click(); // onay penceresi
   await expect(currentThemeItem).toContainText("night");
   await page.reload();
   await expect(page.getByLabel("Renk paleti")).toHaveValue("night");
@@ -134,7 +141,7 @@ test("vitrin ve aşamalar: organizatör ekler, herkese açık sayfada görünür
 
 test("yetkisiz kullanıcı vitrin/aşama/tema ayar sayfalarında 404 görür", async ({ page }) => {
   await loginOk(page, "katilimci@demo.example");
-  for (const p of ["ayarlar", "ayarlar/tema", "ayarlar/asamalar", "ayarlar/vitrin"]) {
+  for (const p of ["ayarlar", "ayarlar/kurallar", "ayarlar/tema", "ayarlar/asamalar", "ayarlar/vitrin"]) {
     expect((await page.goto(`/panel/etkinlik/game-jam-2027/${p}`))?.status()).toBe(404);
   }
 });

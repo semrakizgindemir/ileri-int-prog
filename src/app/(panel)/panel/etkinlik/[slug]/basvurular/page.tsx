@@ -1,12 +1,13 @@
+import { Download, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EventShell } from "@/components/panel/EventShell";
+import { APPLICATION_TONE, STUDENT_TONE } from "@/components/panel/labels";
+import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab } from "@/components/panel/ui";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import { getFormOptions } from "@/modules/applications/service";
 import { getEventBySlug, getSetting } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
-import { countUnreadNotifications } from "@/modules/notifications/announcements";
 import { listApplicationsForReview, listCriteria } from "@/modules/selection/service";
 import { AutoAssignButton, CriteriaManager } from "@/modules/selection/ui/SelectionControls";
 
@@ -24,9 +25,9 @@ export default async function EventApplicationsPage({
   const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
-  const { user, actor } = await requireCan("application.review", { eventId: event.id });
+  const { actor } = await requireCan("application.review", { eventId: event.id });
 
-  const [criteria, allItems, items, faculties, quotaProg, quotaDes, unreadCount] = await Promise.all([
+  const [criteria, allItems, items, faculties, quotaProg, quotaDes] = await Promise.all([
     listCriteria(actor, event.id),
     listApplicationsForReview(actor, event.id),
     listApplicationsForReview(actor, event.id, {
@@ -40,7 +41,6 @@ export default async function EventApplicationsPage({
     getFormOptions(),
     getSetting(event.id, "quota.programmer"),
     getSetting(event.id, "quota.designer"),
-    countUnreadNotifications(actor),
   ]);
 
   // Seçim ön kontrol özeti (aktif başvurular üzerinden)
@@ -49,150 +49,110 @@ export default async function EventApplicationsPage({
   const progCount = active.filter((a) => a.category === "programmer").length;
   const desCount = active.filter((a) => a.category === "designer").length;
   const gradeBuckets = [
-    ["Hazırlık/1", active.filter((a) => a.grade <= 1).length],
+    ["Hazırlık ve 1. sınıf", active.filter((a) => a.grade <= 1).length],
     ["2. sınıf", active.filter((a) => a.grade === 2).length],
     ["3. sınıf", active.filter((a) => a.grade === 3).length],
     ["4. sınıf", active.filter((a) => a.grade === 4).length],
-    ["Uzatmalı (5–6)", active.filter((a) => a.grade >= 5).length],
+    ["5. sınıf ve üzeri", active.filter((a) => a.grade >= 5).length],
   ] as const;
 
+  const base = `/panel/etkinlik/${event.slug}/basvurular`;
+  const tab = pickTab(sp.sekme, ["adaylar", "kriterler"]);
+  const filtered = [sp.q, sp.category, sp.status, sp.studentStatus, sp.grade, sp.facultyId].some(Boolean);
+
   return (
-    <EventShell actor={actor} userName={user.fullName} event={event} active="basvurular" unreadCount={unreadCount}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-pixel text-3xl font-bold">Başvurular ve seçim ({items.length})</h1>
-        <a href={`/api/events/${event.slug}/selection/export`} className="px-btn bg-surface px-4 py-2 text-sm">CSV indir</a>
+    <>
+      <PageHeader
+        title="Başvurular"
+        description="Transkriptleri incele, adayları puanla, asil ve yedekleri belirle."
+        actions={
+          <>
+            <a href={`/api/events/${event.slug}/selection/export`} className="btn"><Download aria-hidden />CSV indir</a>
+            <AutoAssignButton eventId={event.id} />
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Aktif başvuru" value={active.length} sub={`toplam ${allItems.length}`} />
+        <Stat label="Transkript bekleyen" value={pendingTranscript} tone={pendingTranscript > 0 ? "warn" : undefined} href={`${base}?studentStatus=pending`} />
+        <Stat label="Programcı" value={progCount} sub={`kontenjan ${quotaProg}`} href={`${base}?category=programmer`} />
+        <Stat label="Tasarımcı" value={desCount} sub={`kontenjan ${quotaDes}`} href={`${base}?category=designer`} />
       </div>
 
-      {/* SEÇİM ÖN KONTROL & SINIF DAĞILIMI ÖZETİ */}
-      <section className="px-card p-5 space-y-3 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold">Ön kontrol ve sınıf dağılımı</h2>
-          {pendingTranscript > 0 && (
-            <Link
-              href={`/panel/etkinlik/${event.slug}/basvurular?studentStatus=pending`}
-              className="border-2 border-[var(--border)] bg-surface-2 px-2.5 py-0.5 font-mono text-xs font-bold underline"
-            >
-              {pendingTranscript} transkript inceleme bekliyor →
-            </Link>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3 font-mono text-xs">
-          <div className="border border-[var(--border)] bg-surface-2 p-3">
-            Programcı: <strong>{progCount}</strong> / Kontenjan {quotaProg}
-          </div>
-          <div className="border border-[var(--border)] bg-surface-2 p-3">
-            Tasarımcı: <strong>{desCount}</strong> / Kontenjan {quotaDes}
-          </div>
-          <div className="border border-[var(--border)] bg-surface-2 p-3">
-            Aktif / Toplam: <strong>{active.length}</strong> / {allItems.length}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 font-mono text-xs">
-          {gradeBuckets.map(([label, n]) => (
-            <span key={label} className="border border-[var(--border)] px-2 py-1">
-              {label}: <strong>{n}</strong>
-            </span>
-          ))}
-        </div>
-      </section>
+      <Tabs label="Başvuru bölümleri" base={base} active={tab} items={[{ key: "adaylar", label: "Adaylar" }, { key: "kriterler", label: "Değerlendirme kriterleri", count: criteria.length }]} />
 
-      <section className="px-card p-6">
-        <h2 className="mb-4 text-xl font-bold">Değerlendirme kriterleri</h2>
-        <CriteriaManager eventId={event.id} criteria={criteria} />
-      </section>
+      {tab === "kriterler" && (
+        <Card title="Değerlendirme kriterleri" description="Değerlendiriciler her adayı bu kriterlerle puanlar."><CriteriaManager eventId={event.id} criteria={criteria} /></Card>
+      )}
 
-      <section className="px-card p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-bold">Aday listesi</h2>
-          <AutoAssignButton eventId={event.id} />
-        </div>
-
-        <form method="get" className="grid gap-3 sm:grid-cols-6">
-          <input name="q" defaultValue={sp.q ?? ""} placeholder="Ad, no veya e-posta" className="border-2 border-[var(--border)] bg-surface px-3 py-1.5 text-sm sm:col-span-2" />
-          <select name="category" defaultValue={sp.category ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
-            <option value="">Tüm kategoriler</option>
-            <option value="programmer">Programcı</option>
-            <option value="designer">Tasarımcı</option>
-          </select>
-          <select name="status" defaultValue={sp.status ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
-            <option value="">Tüm kararlar</option>
-            <option value="submitted">Alındı</option>
-            <option value="accepted">Asil</option>
-            <option value="waitlisted">Yedek</option>
-            <option value="rejected">Ret</option>
-            <option value="withdrawn">Geri çekildi</option>
-          </select>
-          <select name="studentStatus" defaultValue={sp.studentStatus ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
-            <option value="">Öğrenci durumu</option>
-            <option value="pending">İnceleme bekliyor</option>
-            <option value="verified">Doğrulandı</option>
-            <option value="rejected">Reddedildi</option>
-          </select>
-          <select name="grade" defaultValue={sp.grade ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm">
-            <option value="">Tüm sınıflar</option>
-            <option value="0">Hazırlık</option>
-            <option value="1">1. sınıf</option>
-            <option value="2">2. sınıf</option>
-            <option value="3">3. sınıf</option>
-            <option value="4">4. sınıf</option>
-            <option value="5">5. sınıf (Uzatmalı)</option>
-            <option value="6">6. sınıf (Uzatmalı)</option>
-          </select>
-          <select name="facultyId" defaultValue={sp.facultyId ?? ""} className="border-2 border-[var(--border)] bg-surface px-2 py-1.5 text-sm sm:col-span-4">
-            <option value="">Tüm fakülteler</option>
-            {faculties.map((f) => (
-              <option key={f.id} value={f.id}>{f.name}</option>
-            ))}
-          </select>
-          <div className="flex gap-2 sm:col-span-2">
-            <button type="submit" className="px-btn flex-1 bg-surface px-3 py-1.5 text-sm">Filtrele</button>
-            <Link href={`/panel/etkinlik/${event.slug}/basvurular`} className="px-btn bg-surface px-3 py-1.5 text-sm">Sıfırla</Link>
-          </div>
-        </form>
-
-        {items.length === 0 ? (
-          <p className="text-sm text-muted">Eşleşen başvuru yok.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <div className="relative overflow-x-auto"><table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b-2 border-[var(--border)]">
-                  <th className="py-2 pr-3">Aday</th>
-                  <th className="py-2 pr-3">Kategori</th>
-                  <th className="py-2 pr-3">Sınıf / GNO</th>
-                  <th className="py-2 pr-3">Öğrenci</th>
-                  <th className="py-2 pr-3">Puan</th>
-                  <th className="py-2 pr-3">Karar</th>
-                  <th className="py-2">İşlem</th>
-                </tr>
-              </thead>
+      {tab === "adaylar" && (
+        <Card flush>
+          <form method="get" className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+            <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Ad, numara veya e-posta" aria-label="Aday ara" className="input input-sm min-w-40 flex-1" />
+            <select name="category" defaultValue={sp.category ?? ""} aria-label="Kategori" className="input input-sm">
+              <option value="">Tüm kategoriler</option>
+              <option value="programmer">Programcı</option>
+              <option value="designer">Tasarımcı</option>
+            </select>
+            <select name="status" defaultValue={sp.status ?? ""} aria-label="Karar" className="input input-sm">
+              <option value="">Tüm kararlar</option>
+              <option value="submitted">Alındı</option>
+              <option value="accepted">Asil</option>
+              <option value="waitlisted">Yedek</option>
+              <option value="rejected">Ret</option>
+              <option value="withdrawn">Geri çekildi</option>
+            </select>
+            <select name="studentStatus" defaultValue={sp.studentStatus ?? ""} aria-label="Öğrenci doğrulama" className="input input-sm">
+              <option value="">Tüm doğrulamalar</option>
+              <option value="pending">İnceleme bekliyor</option>
+              <option value="verified">Doğrulandı</option>
+              <option value="rejected">Reddedildi</option>
+            </select>
+            <select name="grade" defaultValue={sp.grade ?? ""} aria-label="Sınıf" className="input input-sm">
+              <option value="">Tüm sınıflar</option>
+              <option value="0">Hazırlık</option>
+              {[1, 2, 3, 4, 5, 6].map((g) => <option key={g} value={g}>{g}. sınıf</option>)}
+            </select>
+            <select name="facultyId" defaultValue={sp.facultyId ?? ""} aria-label="Fakülte" className="input input-sm max-w-52">
+              <option value="">Tüm fakülteler</option>
+              {faculties.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+            <button type="submit" className="btn btn-sm"><Search aria-hidden />Filtrele</button>
+            {filtered && <Link href={base} className="btn btn-ghost btn-sm">Temizle</Link>}
+          </form>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-5 py-2.5 hint">
+            <span className="font-medium text-fg">{items.length} aday</span>
+            {gradeBuckets.map(([label, n]) => <span key={label}>{label}: {n}</span>)}
+          </p>
+          {items.length === 0 ? <Empty title="Aday bulunamadı">{filtered ? "Filtreleri değiştirmeyi dene." : "Başvurular geldikçe burada listelenir."}</Empty> : (
+            <Table caption="Aday listesi">
+              <thead><tr><th scope="col">Aday</th><th scope="col">Kategori</th><th scope="col">Sınıf</th><th scope="col" className="num">GNO</th><th scope="col">Öğrenci</th><th scope="col" className="num">Puan</th><th scope="col">Karar</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
               <tbody>
                 {items.map((a) => (
-                  <tr key={a.id} className="border-b border-[var(--border)]">
-                    <td className="py-2 pr-3">
-                      <div className="font-bold">{a.fullName}</div>
-                      <div className="font-mono text-xs text-muted">{a.studentNo} · {a.departmentName}</div>
-                      {a.hasPreviousRejection && <span className="text-xs font-bold text-accent">Önceki ret önceliği</span>}
+                  <tr key={a.id}>
+                    <td>
+                      <Link href={`${base}/${a.id}`} className="font-medium hover:underline">{a.fullName}</Link>
+                      <div className="hint">{a.studentNo} · {a.departmentName}</div>
+                      {a.hasPreviousRejection && <div className="text-xs text-accent">Önceki ret önceliği</div>}
                     </td>
-                    <td className="py-2 pr-3">{CATEGORY_LABELS[a.category as keyof typeof CATEGORY_LABELS] ?? a.category}</td>
-                    <td className="py-2 pr-3 font-mono">{a.grade}. sınıf · {a.gpa}</td>
-                    <td className="py-2 pr-3">{STUDENT_STATUS_LABELS[a.studentStatus] ?? a.studentStatus}</td>
-                    <td className="py-2 pr-3 font-mono font-bold">{a.score.finalScore.toFixed(1)}</td>
-                    <td className="py-2 pr-3">
-                      {STATUS_LABELS[a.status] ?? a.status}
-                      {a.decision?.rankOrder ? ` #${a.decision.rankOrder}` : ""}
-                      {a.decision?.isManual ? " (M)" : ""}
+                    <td>{CATEGORY_LABELS[a.category as keyof typeof CATEGORY_LABELS] ?? a.category}</td>
+                    <td className="whitespace-nowrap">{a.grade === 0 ? "Hazırlık" : `${a.grade}. sınıf`}</td>
+                    <td className="num">{a.gpa}</td>
+                    <td><Badge tone={STUDENT_TONE[a.studentStatus]}>{STUDENT_STATUS_LABELS[a.studentStatus] ?? a.studentStatus}</Badge></td>
+                    <td className="num font-medium">{a.score.finalScore.toFixed(1)}</td>
+                    <td>
+                      <Badge tone={APPLICATION_TONE[a.status]}>{STATUS_LABELS[a.status] ?? a.status}{a.decision?.rankOrder ? ` #${a.decision.rankOrder}` : ""}</Badge>
+                      {a.decision?.isManual && <div className="mt-0.5 hint">Elle karar</div>}
                     </td>
-                    <td className="py-2">
-                      <Link href={`/panel/etkinlik/${event.slug}/basvurular/${a.id}`} className="underline underline-offset-4">İncele</Link>
-                    </td>
+                    <td className="text-right"><Link href={`${base}/${a.id}`} className="btn btn-sm">İncele</Link></td>
                   </tr>
                 ))}
               </tbody>
-            </table></div>
-          </div>
-        )}
-      </section>
-    </EventShell>
+            </Table>
+          )}
+        </Card>
+      )}
+    </>
   );
 }

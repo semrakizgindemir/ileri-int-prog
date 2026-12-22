@@ -13,6 +13,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  devIndicators: { position: "bottom-right" }, // geliştirme rozeti kenar çubuğundaki hesap alanını örtmesin
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

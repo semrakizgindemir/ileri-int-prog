@@ -6,14 +6,14 @@ import { useKeepForm } from "@/components/ui/useKeepForm";
 import { Select, TextArea } from "@/components/ui/FormControls";
 import { createEventAction, updateEventAction, updateSettingsAction, updateThemeAction } from "../actions";
 
-const submit = "px-btn bg-accent px-5 py-2.5 text-on-accent disabled:opacity-60";
+const submit = "btn btn-primary";
 
 export function CreateEventForm() {
   const [state, onSubmit, pending] = useKeepForm(createEventAction);
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Field id="name" name="name" label="Etkinlik adı" required />
-      <Field id="slug" name="slug" label="Adres (örn. game-jam-2028)" required pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+      <Field id="slug" name="slug" label="Adres (örn. game-jam-2028)" hint="Küçük harf, rakam ve tire. Sonradan değişmez." required pattern="[a-z0-9]+(-[a-z0-9]+)*" />
       <Field id="year" name="year" type="number" label="Yıl" defaultValue={new Date().getFullYear() + 1} required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={submit}>{pending ? "Açılıyor…" : "Taslak etkinlik aç"}</button>
@@ -45,7 +45,7 @@ export function EventInfoForm({ v }: { v: EventInfoValues }) {
         <Field id="startsAt" name="startsAt" type="datetime-local" label="Başlangıç" defaultValue={v.startsAt} />
         <Field id="endsAt" name="endsAt" type="datetime-local" label="Bitiş" defaultValue={v.endsAt} />
       </div>
-      <p className="text-sm text-muted">Saatler Türkiye saatidir (UTC+3).</p>
+      <p className="hint">Saatler Türkiye saatidir (UTC+3).</p>
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={submit}>{pending ? "Kaydediliyor…" : "Kaydet"}</button>
     </form>
@@ -64,16 +64,18 @@ export function SettingsForm({ eventId, fields }: { eventId: string; fields: Set
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       {groups.map((g) => (
-        <fieldset key={g} className="space-y-3">
-          <legend className="mb-2 font-mono text-xs font-bold tracking-widest text-muted">{g.toLocaleUpperCase("tr-TR")}</legend>
+        <fieldset key={g} className="border-t border-line pt-5 first-of-type:border-0 first-of-type:pt-0">
+          <legend className="float-left mb-3 w-full text-[0.9375rem] font-semibold">{g}</legend>
+          <div className="clear-both grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {fields.filter((f) => f.group === g).map((f) => {
-            const label = f.isDefault ? `${f.label} (varsayılan)` : f.label;
+            const label = f.label;
             return f.options ? (
               <Select key={f.key} id={`s-${f.key}`} name={f.key} label={label} defaultValue={String(f.value)} options={f.options} />
             ) : (
-              <Field key={f.key} id={`s-${f.key}`} name={f.key} type="number" min={0} label={label} defaultValue={f.value} required />
+              <Field key={f.key} id={`s-${f.key}`} name={f.key} type="number" min={0} label={label} defaultValue={f.value} hint={f.isDefault ? "Varsayılan değer" : undefined} required />
             );
           })}
+          </div>
         </fieldset>
       ))}
       <FormMessage {...state} />

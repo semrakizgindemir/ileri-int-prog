@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ui.css";
 
 /*
   Paletler — hepsi aynı token setini doldurur. Etkinlik teması da bu tokenları ezer (PDF 02/20).
