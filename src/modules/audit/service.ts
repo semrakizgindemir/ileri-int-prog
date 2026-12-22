@@ -31,7 +31,7 @@ export async function recordAudit(entry: AuditEntry, x: Executor = db()): Promis
  */
 export async function listAuditLogs(
   actor: Actor,
-  filters: { eventId?: string; action?: string; limit?: number } = {},
+  filters: { eventId?: string; action?: string; limit?: number; offset?: number } = {},
 ) {
   if (filters.eventId) {
     if (!can(actor, "report.read", { eventId: filters.eventId })) throw notFound();
@@ -55,8 +55,9 @@ export async function listAuditLogs(
     .leftJoin(users, eq(auditLog.actorUserId, users.id))
     .leftJoin(events, eq(auditLog.eventId, events.id))
     .where(conds.length > 0 ? and(...conds) : undefined)
-    .orderBy(desc(auditLog.at))
-    .limit(Math.min(Math.max(filters.limit ?? 100, 1), 200));
+    .orderBy(desc(auditLog.at), desc(auditLog.id))
+    .limit(Math.min(Math.max(filters.limit ?? 100, 1), 200))
+    .offset(Math.max(filters.offset ?? 0, 0));
 
   return rows;
 }
