@@ -61,3 +61,19 @@ test.describe("landing v2: cam açılışı, oynanabilir hero, süreç parkuru",
     await expect(page.locator(".stop-detail h3")).toContainText("ARŞİV", { timeout: 10_000 });
   });
 });
+
+test("açık/koyu düğmesi görünümü değiştirir ve tercih yenilemede korunur", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("intro", "1"));
+  await page.goto("/");
+  const html = page.locator("html");
+  const background = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  const dark = await background();
+  // Sunucuda çizilen düğme, sayfa etkileşime hazır olmadan tıklanırsa yanıt vermez; yalnızca mod hâlâ koyuyken yeniden tıklanır.
+  await expect(async () => {
+    if ((await html.getAttribute("data-mode")) === "dark") await page.getByRole("button", { name: "Açık / koyu görünüm" }).click();
+    expect(await html.getAttribute("data-mode")).toBe("light");
+  }).toPass();
+  expect(await background()).not.toBe(dark);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+});

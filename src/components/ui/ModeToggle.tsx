@@ -8,6 +8,7 @@ export default function ModeToggle({ className = "btn btn-ghost btn-icon" }: { c
     const root = document.documentElement;
     const next = root.dataset.mode === "light" ? "dark" : "light";
     root.dataset.mode = next;
+    window.dispatchEvent(new Event("resize")); // tuval çizimleri yeni renklerle yenilensin
     document.cookie = `mode=${next}; path=/; max-age=31536000; samesite=lax`;
   }
   return (

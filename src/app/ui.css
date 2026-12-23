@@ -20,6 +20,13 @@
   font-family: "Space Grotesk Variable", system-ui, sans-serif;
   font-size: 0.9rem; line-height: 1.5;
 }
+:root[data-mode="light"] .ui {
+  --line: rgba(20, 35, 61, 0.18); --line-strong: #3c5d8f; --field: #ffffff;
+  --warn: #7a4a00; --warn-bg: rgba(143, 85, 0, 0.1);
+  --info: #1f5fae; --info-bg: rgba(31, 95, 174, 0.1);
+  --neutral-bg: rgba(20, 35, 61, 0.08); --bar: #1f5fae;
+}
+:root[data-mode="light"] .auth-box { background: rgba(255, 255, 255, 0.96); }
 .ui :focus-visible, dialog.modal :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 
 @layer components {

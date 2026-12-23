@@ -72,7 +72,8 @@
 
 /* Açık mod (PDF 25): tek düğme. Koyu etkinlik paletlerini "yağmurlu gündüz"e çevirir; açık paletler (afiş, retro) aynı kalır. */
 :root[data-mode="light"],
-:root[data-mode="light"] [data-palette]:not([data-palette="poster"], [data-palette="retro"]) {
+:root[data-mode="light"] [data-palette]:not([data-palette="poster"], [data-palette="retro"]),
+:root[data-mode="light"] .ui {
   --bg: #eef2f8; --surface: #ffffff; --surface-2: #dfe7f3;
   --fg: #14233d; --muted: #46587a;
   --border: #3c5d8f; --shadow-c: #9db3d6; --line: rgba(20, 35, 61, 0.18);
@@ -82,6 +83,15 @@
   --sky-far: #dbe4f0; --sky-mid: #5b7bab; --sky-near: #8aa3c8; --ground: #3f5575;
   --dino-fill: #ffffff; --dino-line: #14233d; --dino-eye: #14233d; --cactus: #2f7f6a;
   color-scheme: light;
+}
+/* Oyun sahnesi bir gece görselidir: açık modda da gece renklerinde kalır (metni okunur). */
+:root[data-mode="light"] .hero {
+  --bg: #0b1220; --surface: #111d33; --surface-2: #18284a; --fg: #e9f0fa; --muted: #a8b8d0;
+  --border: #6f93c4; --shadow-c: #27508a; --line: rgba(111, 147, 196, 0.28);
+  --accent: #ffc857; --accent-2: #7db8ff; --accent-3: #d98a3a; --on-accent: #0b1220;
+  --sky-far: #060b16; --sky-mid: #1a2f52; --sky-near: #6a88b4; --ground: #0a1424;
+  --dino-fill: #e9f0fa; --dino-line: #060b16; --dino-eye: #0b1220; --cactus: #4f9aa3;
+  color: var(--fg);
 }
 
 @theme inline {
