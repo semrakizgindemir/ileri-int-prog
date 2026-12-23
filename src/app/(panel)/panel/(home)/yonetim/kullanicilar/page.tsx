@@ -2,10 +2,11 @@ import { Search, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ROLE_LABELS } from "@/components/panel/labels";
-import { Badge, Card, Empty, PageHeader, Table } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Pager, Table } from "@/components/panel/ui";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Modal from "@/components/ui/Modal";
 import { setActiveAction } from "@/modules/identity/actions";
+import { pageNumber, paginate } from "@/lib/paginate";
 import { requireCan } from "@/modules/identity/context";
 import { listUsersWithRoles } from "@/modules/identity/service";
 import { CreateUserForm, ResendActivationButton } from "@/modules/identity/ui/AdminForms";
@@ -13,10 +14,11 @@ import { CreateUserForm, ResendActivationButton } from "@/modules/identity/ui/Ad
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Kullanıcılar — BAUNTEK Game Jam" };
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; sayfa?: string }> }) {
   const sp = await searchParams;
   const { actor } = await requireCan("user.manage"); // sistem yöneticisi değilse 404
-  const users = await listUsersWithRoles(actor, sp.q);
+  const all = await listUsersWithRoles(actor, sp.q);
+  const { rows: users, page, pages } = paginate(all, pageNumber(sp.sayfa));
   return (
     <>
       <PageHeader
@@ -33,7 +35,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Ad veya e-posta ara…" aria-label="Kullanıcı ara" className="input input-sm min-w-0 flex-1 sm:max-w-xs" />
           <button type="submit" className="btn btn-sm"><Search aria-hidden />Ara</button>
           {sp.q && <Link href="/panel/yonetim/kullanicilar" className="btn btn-ghost btn-sm">Temizle</Link>}
-          <span className="hint ml-auto">{users.length} kullanıcı</span>
+          <span className="hint ml-auto">{all.length} kullanıcı</span>
         </form>
         {users.length === 0 ? <Empty title="Eşleşen kullanıcı yok">Farklı bir ad veya e-posta dene.</Empty> : (
           <Table caption="Kullanıcı listesi">
@@ -73,6 +75,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </tbody>
           </Table>
         )}
+        <Pager page={page} hasNext={page < pages} info={`Sayfa ${page} / ${pages}`} href={(n) => `/panel/yonetim/kullanicilar?${new URLSearchParams({ ...(sp.q && { q: sp.q }), sayfa: String(n) })}`} />
       </Card>
     </>
   );

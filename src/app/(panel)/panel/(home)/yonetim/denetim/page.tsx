@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, Empty, PageHeader, Table } from "@/components/panel/ui";
+import { Card, Empty, PageHeader, Pager, Table } from "@/components/panel/ui";
 import { formatDateTR } from "@/lib/datetime";
 import { AUDIT_ACTION_LABELS, AUDIT_GROUPS } from "@/modules/audit/labels";
 import { listAuditLogs } from "@/modules/audit/service";
@@ -65,13 +65,7 @@ export default async function AuditAdminPage({ searchParams }: { searchParams: P
             </tbody>
           </Table>
         )}
-        {(page > 1 || rows.length > PAGE_SIZE) && (
-          <nav aria-label="Sayfalar" className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-            {page > 1 ? <Link href={pageHref(page - 1)} className="btn btn-sm">Önceki</Link> : <span />}
-            <span className="hint">Sayfa {page}</span>
-            {rows.length > PAGE_SIZE ? <Link href={pageHref(page + 1)} className="btn btn-sm">Sonraki</Link> : <span />}
-          </nav>
-        )}
+        <Pager page={page} hasNext={rows.length > PAGE_SIZE} href={pageHref} />
       </Card>
     </>
   );

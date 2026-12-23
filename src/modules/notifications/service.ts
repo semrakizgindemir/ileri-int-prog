@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from "@/lib/paginate";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
@@ -61,7 +62,7 @@ class PermanentError extends Error {}
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** Sistem yöneticisi için e-posta kuyruğu görünümü ve özet sayıları (payload ham jeton/sır içermez). */
-export async function listEmailOutbox(actor: Actor, filters: { status?: string } = {}) {
+export async function listEmailOutbox(actor: Actor, filters: { status?: string; page?: number } = {}) {
   if (!can(actor, "user.manage")) throw forbidden();
   const validStatuses = new Set(["pending", "sending", "sent", "failed"]);
   const st = filters.status && validStatuses.has(filters.status) ? filters.status : undefined;
@@ -73,7 +74,8 @@ export async function listEmailOutbox(actor: Actor, filters: { status?: string }
       .from(emailOutbox)
       .where(st ? eq(emailOutbox.status, st as "pending" | "sending" | "sent" | "failed") : undefined)
       .orderBy(desc(emailOutbox.createdAt))
-      .limit(100),
+      .limit(PAGE_SIZE + 1) // fazladan satır yalnızca "sonraki sayfa var mı" sorusunu yanıtlar
+      .offset(((filters.page ?? 1) - 1) * PAGE_SIZE),
   ]);
   const map = new Map(counts.map((c) => [c.status, Number(c.n)]));
   return {
@@ -82,7 +84,8 @@ export async function listEmailOutbox(actor: Actor, filters: { status?: string }
       sent: map.get("sent") ?? 0,
       failed: map.get("failed") ?? 0,
     },
-    items,
+    items: items.slice(0, PAGE_SIZE),
+    hasNext: items.length > PAGE_SIZE,
   };
 }
 

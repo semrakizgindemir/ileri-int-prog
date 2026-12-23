@@ -1,5 +1,7 @@
 "use client";
 
+import UploadProgress from "@/components/ui/UploadProgress";
+import { uploadWithProgress } from "@/lib/upload";
 import { useState } from "react";
 
 const MAX_EDGE = 1600;
@@ -26,7 +28,7 @@ async function optimize(file: File): Promise<{ body: Blob; name: string }> {
 /** Dosya seçilince yükler; formdaki `name` alanına dönen adres yazılır. */
 export default function ImageUpload(props: { eventSlug: string; purpose: "media" | "team"; name: string; label: string; initial?: string | null }) {
   const [url, setUrl] = useState(props.initial ?? "");
-  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  const [state, setState] = useState<{ busy?: boolean; error?: string; percent?: number }>({});
   const id = `img-${props.name}`;
 
   async function onFile(input: HTMLInputElement) {
@@ -35,8 +37,12 @@ export default function ImageUpload(props: { eventSlug: string; purpose: "media"
     setState({ busy: true });
     const { body, name } = await optimize(file);
     try {
-      const res = await fetch(`/api/events/${encodeURIComponent(props.eventSlug)}/images?purpose=${props.purpose}`, { method: "POST", body, headers: { "x-file-name": encodeURIComponent(name), "content-type": "application/octet-stream" } });
-      const out = (await res.json()) as { url?: string; error?: string };
+      const res = await uploadWithProgress<{ url?: string }>(
+        `/api/events/${encodeURIComponent(props.eventSlug)}/images?purpose=${props.purpose}`, body,
+        { "x-file-name": encodeURIComponent(name), "content-type": "application/octet-stream" },
+        (percent) => setState({ busy: true, percent }),
+      );
+      const out = res.data;
       if (!res.ok || !out.url) return setState({ error: out.error ?? "Görsel yüklenemedi." });
       setUrl(out.url);
       setState({});
@@ -59,6 +65,7 @@ export default function ImageUpload(props: { eventSlug: string; purpose: "media"
         </div>
       )}
       <input id={id} type="file" accept="image/png,image/jpeg" className="input" onChange={(e) => void onFile(e.currentTarget)} />
+      <UploadProgress percent={state.busy ? (state.percent ?? 0) : null} />
       <p role="status" className="hint">{state.busy ? "Yükleniyor…" : state.error ? <span className="text-danger">{state.error}</span> : "PNG veya JPEG."}</p>
     </div>
   );

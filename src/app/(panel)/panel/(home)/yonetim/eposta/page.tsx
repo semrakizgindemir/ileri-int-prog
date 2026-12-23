@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, Empty, PageHeader, Table, dateTime, type Tone } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Pager, Table, dateTime, type Tone } from "@/components/panel/ui";
 import { formatDateTR } from "@/lib/datetime";
+import { pageNumber } from "@/lib/paginate";
 import { requireCan } from "@/modules/identity/context";
 import { listEmailOutbox } from "@/modules/notifications/service";
 import { resetTemplateAction } from "@/modules/notifications/actions";
@@ -24,10 +25,10 @@ const TEMPLATE: Record<string, string> = {
   admission_offer: "Katılım daveti", announcement: "Duyuru", reminder: "Hatırlatma", certificate_revoked: "Sertifika iptali",
 };
 
-export default async function EmailOutboxAdminPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function EmailOutboxAdminPage({ searchParams }: { searchParams: Promise<{ status?: string; sayfa?: string }> }) {
   const sp = await searchParams;
   const { actor } = await requireCan("user.manage"); // sistem yöneticisi değilse 404
-  const [data, templates] = await Promise.all([listEmailOutbox(actor, { status: sp.status }), listTemplates(actor)]);
+  const [data, templates] = await Promise.all([listEmailOutbox(actor, { status: sp.status, page: pageNumber(sp.sayfa) }), listTemplates(actor)]);
   const { pending, sent, failed } = data.summary;
   const base = "/panel/yonetim/eposta";
   const filters: Array<[string, string, number | undefined]> = [["", "Tümü", undefined], ["pending", "Bekleyen", pending], ["sent", "Gönderilen", sent], ["failed", "Hatalı", failed]];
@@ -63,6 +64,7 @@ export default async function EmailOutboxAdminPage({ searchParams }: { searchPar
             </tbody>
           </Table>
         )}
+        <Pager page={pageNumber(sp.sayfa)} hasNext={data.hasNext} href={(n) => `${base}?${new URLSearchParams({ ...(sp.status && { status: sp.status }), sayfa: String(n) })}`} />
       </Card>
       <Card title="E-posta şablonları" flush>
         <ul className="divide-y divide-line">

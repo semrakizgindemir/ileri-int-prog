@@ -1,5 +1,7 @@
 "use client";
 
+import UploadProgress from "@/components/ui/UploadProgress";
+import { uploadWithProgress } from "@/lib/upload";
 import { useState } from "react";
 import Field from "@/components/ui/Field";
 import { Select, TextArea } from "@/components/ui/FormControls";
@@ -28,7 +30,7 @@ export default function ApplicationForm(props: {
   const [state, onSubmit, pending] = useKeepForm(saveApplicationAction);
   const [facultyId, setFacultyId] = useState(props.initial.facultyId);
   const [file, setFile] = useState(props.transcript);
-  const [upload, setUpload] = useState<{ busy: boolean; error?: string }>({ busy: false });
+  const [upload, setUpload] = useState<{ busy: boolean; error?: string; percent?: number }>({ busy: false });
   const departments = props.faculties.find((f) => f.id === facultyId)?.departments ?? [];
   const v = props.initial;
 
@@ -39,8 +41,12 @@ export default function ApplicationForm(props: {
     setUpload({ busy: true });
     if (f.size > props.maxMb * 1024 * 1024) { setUpload({ busy: false, error: `Dosya en fazla ${props.maxMb} MB olabilir.` }); input.value = ""; return; }
     try {
-      const res = await fetch(`/api/events/${encodeURIComponent(props.slug)}/transcript`, { method: "POST", body: f, headers: { "x-file-name": encodeURIComponent(f.name), "content-type": "application/octet-stream" } });
-      const body = (await res.json()) as { fileId?: string; name?: string; error?: string };
+      const res = await uploadWithProgress<{ fileId?: string; name?: string }>(
+        `/api/events/${encodeURIComponent(props.slug)}/transcript`, f,
+        { "x-file-name": encodeURIComponent(f.name), "content-type": "application/octet-stream" },
+        (percent) => setUpload({ busy: true, percent }),
+      );
+      const body = res.data;
       if (!res.ok || !body.fileId) { setUpload({ busy: false, error: body.error ?? "Dosya yüklenemedi." }); input.value = ""; return; }
       setFile({ id: body.fileId, name: body.name ?? f.name });
       setUpload({ busy: false });
@@ -79,6 +85,7 @@ export default function ApplicationForm(props: {
         <p id="transcript-hint" className="hint">PDF, PNG veya JPEG, en fazla {props.maxMb} MB. Yalnızca başvuruyu değerlendiren yetkililer görür.</p>
         <input id="transcript" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-label="Transkript dosyası" aria-describedby="transcript-hint transcript-status"
           onChange={(e) => void onFile(e.currentTarget)} className="input" />
+        <UploadProgress percent={upload.busy ? (upload.percent ?? 0) : null} />
         <p id="transcript-status" role="status" className="text-sm font-medium">
           {upload.busy ? "Yükleniyor…" : file ? `✓ ${file.name}` : "Henüz dosya yüklenmedi."}
         </p>

@@ -133,3 +133,15 @@ export function BarRow({ label, value, max, suffix }: { label: string; value: nu
 
 export const dateTime = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } as const;
 export const dateTimeLong = { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" } as const;
+
+/** Sunucu taraflı sayfalama bağlantıları. `href` sayfa numarasından adres üretir. */
+export function Pager({ page, hasNext, href, info }: { page: number; hasNext: boolean; href: (n: number) => string; info?: string }) {
+  if (page === 1 && !hasNext) return null;
+  return (
+    <nav aria-label="Sayfalar" className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
+      {page > 1 ? <Link href={href(page - 1)} className="btn btn-sm">Önceki</Link> : <span />}
+      <span className="hint">{info ?? `Sayfa ${page}`}</span>
+      {hasNext ? <Link href={href(page + 1)} className="btn btn-sm">Sonraki</Link> : <span />}
+    </nav>
+  );
+}

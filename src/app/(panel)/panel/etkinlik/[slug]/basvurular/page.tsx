@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { APPLICATION_TONE, STUDENT_TONE } from "@/components/panel/labels";
-import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Pager, Stat, Table, Tabs, pickTab } from "@/components/panel/ui";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
+import { pageNumber, paginate } from "@/lib/paginate";
 import { getFormOptions } from "@/modules/applications/service";
 import { getEventBySlug, getSetting } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
@@ -56,11 +57,12 @@ export default async function EventApplicationsPage({
     ["5. sınıf ve üzeri", active.filter((a) => a.grade >= 5).length],
   ] as const;
 
+  const { rows: pageItems, page, pages } = paginate(items, pageNumber(sp.sayfa));
   const base = `/panel/etkinlik/${event.slug}/basvurular`;
   const tab = pickTab(sp.sekme, ["adaylar", "kriterler"]);
   /** Doğrulama süzgecini değiştirir, diğer süzgeçleri korur. */
   const filterHref = (studentStatus: string) => {
-    const next = new URLSearchParams(Object.entries({ ...sp, studentStatus, sekme: undefined }).filter((e): e is [string, string] => !!e[1]));
+    const next = new URLSearchParams(Object.entries({ ...sp, studentStatus, sekme: undefined, sayfa: undefined }).filter((e): e is [string, string] => !!e[1]));
     return next.size ? `${base}?${next}` : base;
   };
   const filtered = [sp.q, sp.category, sp.status, sp.studentStatus, sp.grade, sp.facultyId].some(Boolean);
@@ -136,7 +138,7 @@ export default async function EventApplicationsPage({
             <Table caption="Aday listesi">
               <thead><tr><th scope="col">Aday</th><th scope="col">Kategori</th><th scope="col">Sınıf</th><th scope="col" className="num">GNO</th><th scope="col">Öğrenci</th><th scope="col" className="num">Puan</th><th scope="col">Karar</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
               <tbody>
-                {items.map((a) => (
+                {pageItems.map((a) => (
                   <tr key={a.id}>
                     <td>
                       <Link href={`${base}/${a.id}`} className="font-medium hover:underline">{a.fullName}</Link>
@@ -158,6 +160,7 @@ export default async function EventApplicationsPage({
               </tbody>
             </Table>
           )}
+          <Pager page={page} hasNext={page < pages} info={`Sayfa ${page} / ${pages}`} href={(n) => `${base}?${new URLSearchParams(Object.entries({ ...sp, sayfa: String(n) }).filter((e): e is [string, string] => !!e[1]))}`} />
         </Card>
       )}
     </>

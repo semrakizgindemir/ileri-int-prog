@@ -1,5 +1,7 @@
 "use client";
 
+import UploadProgress from "@/components/ui/UploadProgress";
+import { uploadWithProgress } from "@/lib/upload";
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,7 +68,8 @@ export function UploadHtml5ZipForm({ eventSlug }: { eventSlug: string }) {
   const router = useRouter();
   const [notes, setNotes] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [percent, setPercent] = useState<number | null>(null);
+  const busy = percent !== null;
   const [msg, setMsg] = useState<{ error?: string; ok?: string }>({});
 
   async function onUpload(e: React.FormEvent) {
@@ -75,23 +78,19 @@ export function UploadHtml5ZipForm({ eventSlug }: { eventSlug: string }) {
       setMsg({ error: "Önce içinde index.html bulunan bir .zip paketi seçin." });
       return;
     }
-    setBusy(true);
+    setPercent(0);
     setMsg({});
     try {
-      const buf = await file.arrayBuffer();
-      const res = await fetch(`/api/events/${eventSlug}/submission/upload`, {
-        method: "POST",
-        headers: {
-          "content-type": "application/octet-stream",
-          "x-version-notes": encodeURIComponent(notes),
-        },
-        body: buf,
-      });
-      const json = (await res.json().catch(() => ({}))) as { error?: string; versionNo?: number; fileCount?: number };
+      const res = await uploadWithProgress<{ versionNo?: number; fileCount?: number }>(
+        `/api/events/${eventSlug}/submission/upload`,
+        file,
+        { "content-type": "application/octet-stream", "x-version-notes": encodeURIComponent(notes) },
+        setPercent,
+      );
       if (!res.ok) {
-        setMsg({ error: json.error ?? "Yükleme başarısız." });
+        setMsg({ error: res.data.error ?? "Yükleme başarısız." });
       } else {
-        setMsg({ ok: `Sürüm v${json.versionNo} yüklendi (${json.fileCount} dosya). Jüri için kesinleştirebilirsiniz.` });
+        setMsg({ ok: `Sürüm v${res.data.versionNo} yüklendi (${res.data.fileCount} dosya). Jüri için kesinleştirebilirsiniz.` });
         setNotes("");
         setFile(null);
         router.refresh();
@@ -99,7 +98,7 @@ export function UploadHtml5ZipForm({ eventSlug }: { eventSlug: string }) {
     } catch {
       setMsg({ error: "Ağ hatası oluştu; lütfen tekrar deneyin." });
     } finally {
-      setBusy(false);
+      setPercent(null);
     }
   }
 
@@ -127,6 +126,7 @@ export function UploadHtml5ZipForm({ eventSlug }: { eventSlug: string }) {
           />
         </div>
       </div>
+      <UploadProgress percent={percent} />
       <FormMessage {...msg} />
       <button type="submit" disabled={busy || !file} className={btn}><Upload aria-hidden />{busy ? "Yükleniyor…" : "Yeni HTML5 sürümü yükle"}</button>
     </form>
