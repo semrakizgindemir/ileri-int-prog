@@ -10,8 +10,9 @@
 | Yoklama & Hakediş | Repudiation / Tampering / Info Disclosure | HMAC-SHA256 imzalı kısa ömürlü QR (`timingSafeEqual`), DB `UNIQUE(session, user)`, onaylı hakediş DB immutability tetikleyicisi + `payroll_adjustments` append-only tetikleyicisi, SQL'de `user_id` sahiplik filtresi. | `tests/integration/camp.test.ts` (kabul 08, 09, 16, 17, 18) |
 | Takım, Jam & HTML5 Oyun | Info Disclosure / Tampering / XSS | Canlı DB aktif üyelik kontrolü (önbelleksiz), `reveal_at` tema kapısı + `jam.theme.peek` denetimi, teslim süre kilidi, zip bombası (`maxOutputLength`) + yol geçişi + uzantı beyaz listesi, `src/proxy.ts` ayrı `GAME_ORIGIN` host izolasyonu + `sandbox allow-scripts` (`allow-same-origin` YOK). | `tests/integration/faz5-jam.test.ts` (kabul 10–13, 23), `src/modules/submissions/html5-zip.test.ts` |
 | Jüri & Halk Oylaması | Tampering / Spoofing | Ağırlık toplamı=100 + kilit DB tetikleyicisi, onaylı puan DB kilidi, çıkar çatışması kontrolü, sayaçsız `UNIQUE(event, user) + COUNT(*)` oy tutarlılığı, oy gizliliği (`audit_log`'da `gameId` yok). | `tests/integration/judging.test.ts` (kabul 14, 15, 24) |
-| Sertifika & Arşiv | Spoofing / Info Disclosure / Tampering | 128-bit tahmin edilemez `verify_code`, anlık iptal + PDF `GECERSIZ` damgası, arşivde sabitlenmiş tema sürümü, kişisel verisiz açık sütun listeleri ve `assertNotArchived` yazma kilidi. | `tests/integration/faz7-8.test.ts` (kabul 20, 22), `tests/integration/authz-matrix.test.ts` |
+| Sertifika & Arşiv | Spoofing / Info Disclosure / Tampering | 128-bit tahmin edilemez `verify_code`, anlık iptal + PDF "GEÇERSİZ / İPTAL EDİLDİ" damgası, arşivde sabitlenmiş tema sürümü, kişisel verisiz açık sütun listeleri ve `assertNotArchived` yazma kilidi. | `tests/integration/faz7-8.test.ts` (kabul 20, 22), `tests/integration/authz-matrix.test.ts` |
 | Denetim, Log & CSP | Repudiation / XSS / Info Disclosure | `audit_log` üzerinde `BEFORE UPDATE OR DELETE` append-only DB tetikleyicisi (`0001_audit_append_only.sql`); `src/lib/log.ts` PII beyaz listeli logger + ESLint `no-console`; `src/proxy.ts` istek başı taze kriptografik nonce'lu CSP (`strict-dynamic`, `frame-ancestors 'none'`). | `tests/integration/identity.test.ts`, `src/lib/log.test.ts`, `src/proxy.test.ts`, `tests/e2e/hardening-a11y.spec.ts` |
+| Görsel yükleme | Tampering / DoS / Info Disclosure | Yalnız içerik denetiminden geçen PNG/JPEG, akışta boyut sınırı, kota ve hız sınırı; galeri görseli görme yetkisi olmayana 404; `sandbox` CSP + `nosniff`. | `tests/integration/event-extras.test.ts` |
 | Bakım & Veri Saklama | Data Retention / DoS | `/api/cron/cleanup` süresi dolmuş oturum/jeton/hız sınırı sayaçlarını ve `application.retention_days` sonrası transkript dosyalarını depodan siler. | `tests/integration/authz-matrix.test.ts` |
 
 ## 2. OWASP ASVS Kontrol Özeti
@@ -24,6 +25,16 @@
 - **V12 (Dosya ve Kaynaklar):** ✔ Magic-byte, PDF aktif içerik reddi, ZIP bombası/yol geçişi koruması, UUID depolama anahtarları, ayrı `GAME_ORIGIN`.
 - **V13–V14 (API ve Yapılandırma):** ✔ Route handler'larda `assertSameOrigin` CSRF kontrolü, istek başına taze nonce'lu CSP (`src/proxy.ts`), cron uçlarında fail-closed `timingSafeEqual`, tüm ayarlar veritabanında, sırlar `.env`'de.
 
-## 3. Bilinen Sınırlılıklar
-- PDF taraması ham nesne adlarına bakar (sıkıştırılmış nesne akışlarındaki betikler görülmez; indirme `attachment + nosniff + sandbox CSP` ile hafifletilir).
-- Bulut Blob/R2 depolama adaptörü (`FileStorage`) dağıtım ortamı kesinleştirildikten sonra etkinleştirilir.
+## 3. Hız sınırları
+| İşlem | Sınır |
+|---|---|
+| Giriş | 15 dakikada IP başına 30, e-posta başına 8 |
+| Kayıt / parola sıfırlama | saatte IP başına 10, e-posta başına 3 |
+| Tüm yazma işlemleri | kullanıcı başına dakikada 120 |
+| Görsel yükleme | kullanıcı başına saatte 60 |
+
+## 4. Bilinen sınırlılıklar
+- PDF taraması ham nesne adlarına bakar (sıkıştırılmış akışlardaki betikler görülmez; indirme `attachment + nosniff + sandbox CSP` ile hafifletilir). Antivirüs taraması yok.
+- Görsellerdeki EXIF bilgisi tarayıcıda yeniden kodlamayla silinir; API'ye doğrudan gönderilen dosyada sunucu silmez.
+- Forma eklenmeden bırakılan görsel yüklemeleri otomatik silinmez (transkript yetimleri silinir).
+- Bulut Blob/R2 depolama uygulaması yok; canlı HTTPS dağıtımı yapılmadı.

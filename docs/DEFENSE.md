@@ -83,3 +83,12 @@ Her özellik bitince şablonla bir bölüm eklenir (`.claude/skills/defense-note
 - **Sağ panel:** `basvurular/@detay/(.)[id]` kesen rota. Listeden tıklanınca aday panelde, adres doğrudan açılınca tam sayfada gelir; ikisi de aynı `ReviewDetail` bileşenini, dolayısıyla aynı yetki denetimini kullanır.
 - **Canlı değişiklik provası:** yeni bir durak adı `PHASES` dizisinden, bir sayfanın durağı `eventNav.tsx` içindeki `stage` değerinden değişir.
 
+
+## Denetim turu: eksik maddeler — 2026-12-23
+**Ne yaptık:** Şartnameyle kod tek tek karşılaştırıldı; ✅ görünen maddelerdeki eksikler de kapatıldı (PDF 01–21, 25, 27). Ayrıntı: `CHANGELOG.md`.
+**Mimari:** Zamana bağlı işler tek yerde (`src/jobs.ts`); Vercel'de cron ucu, kendi sunucusunda uygulama içi zamanlayıcı aynı fonksiyonu çağırır. İşler yinelenebilir; danışma kilidi iki sunucunun aynı anda çalışmasını önler.
+**Veri modeli:** `application_questions`, `email_templates`, `media_tags` (kişi **veya** takım, CHECK), `certificate_templates`, `organizer_tasks`, `equipment_loans`, `meals`. Stok aşımı servis (satır kilidi) **ve** tetikleyiciyle engellenir.
+**Güvenlik:** Yüklenen görseller içerik denetiminden geçer ve görme yetkisi olmayana 404 döner; yazma işlemlerinde kullanıcı başına hız sınırı; organizatör artık başkalarının e-postasını listeleyemez.
+**Ders:** `datetime-local` saat dilimi taşımaz; sunucu UTC'deyse 3 saat kayar. Tek yardımcı (`localDate`) ile çözüldü.
+**Bilinen sınırlılık:** `SECURITY.md` §4; canlı dağıtım yok.
+**Canlı değişiklik provası:** Yeni hatırlatma = `jobs.ts`'te bir `ReminderSource` yazıp `REMINDER_SOURCES`'a eklemek. Yeni belge türü = `CERTIFICATE_KINDS` + etiket/metin + migrasyonda CHECK.

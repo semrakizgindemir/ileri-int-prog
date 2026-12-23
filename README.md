@@ -6,6 +6,9 @@ Kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten, yıllar içi
 - Yol haritası: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - Tasarım yönü: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Mimari ve klasör yapısı: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Veri modeli: [`docs/ER.md`](docs/ER.md) · yetki matrisi: [`docs/PERMISSIONS.md`](docs/PERMISSIONS.md) · API: [`docs/API.md`](docs/API.md)
+- Güvenlik ve tehdit analizi: [`docs/SECURITY.md`](docs/SECURITY.md) · kurulum/dağıtım/yedek: [`docs/DEPLOY.md`](docs/DEPLOY.md)
+- Test raporu: [`docs/TEST-REPORT.md`](docs/TEST-REPORT.md) · sürüm notları: [`CHANGELOG.md`](CHANGELOG.md)
 - Gereksinim izlenebilirliği: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) · kabul testleri: [`docs/TESTS.md`](docs/TESTS.md)
 - Claude Code için çalışma kuralları: [`CLAUDE.md`](CLAUDE.md) ve `.claude/skills/`
 

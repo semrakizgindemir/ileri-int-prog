@@ -32,4 +32,4 @@ Durum: ⬜ yok · 🟡 yazıldı/başarısız · ✅ geçiyor.
 | 24 | Eş zamanlı oylar tutarlı kalır | judging | ✅ | `tests/integration/judging.test.ts` (kabul 24; 10 paralel mükerrer → 1, 20 paralel seçmen → 20; sayaçsız COUNT) |
 
 ## Test raporu
-CI her çalıştırmada rapor üretir (Faz 9'da `docs/TEST-REPORT.md` olarak özetlenir).
+Son çalıştırmanın özeti: `docs/TEST-REPORT.md`.

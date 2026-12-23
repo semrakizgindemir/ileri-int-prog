@@ -6,7 +6,7 @@ CLAUDE.md              Projeye giriş: komutlar, kurallar, skill listesi
 db/
   migrations/          Drizzle SQL migrasyonları (commit'lenir, elle düzenlenmez)
   seed/                SADECE sentetik örnek veri (3 örnek etkinlik, demo rol hesapları)
-docs/                  ROADMAP, REQUIREMENTS, TESTS, DESIGN, ARCHITECTURE, DEFENSE (+ ileride ER, SECURITY, API)
+docs/                  gereksinim, mimari, ER, yetki matrisi, API, güvenlik, dağıtım, test raporu, savunma
 scripts/               Yedekleme/geri yükleme, bakım betikleri
 tests/
   integration/         Gerçek Postgres'e karşı servis/repo testleri
@@ -23,7 +23,9 @@ src/
     dino/              Piksel dinozor, kaktüs, sprite yardımcıları
     landing/           Vitrin bölümleri
     ui/                Tüm sayfalarda ortak bileşenler (buton, form alanı, tablo…)
-  lib/                 Altyapı: db, env, errors, clock (iş kuralı YOK)
+  lib/                 Altyapı: db, env, errors, clock, csv, pdf, sayfalama, yükleme (iş kuralı YOK)
+  jobs.ts              Zamana bağlı işler: modül servislerini bir araya getirir
+  scheduler.ts         Kendi sunucusunda dakikalık zamanlayıcı (`instrumentation.ts` başlatır)
   modules/             İş alanları (aşağıda), her biri kendi katmanlarıyla
 ```
 
@@ -34,7 +36,7 @@ Rotalar yalnızca ihtiyaç olduğunda oluşturulur (boş klasör bırakılmaz); 
 
 - `components/` `repo`/`db` import etmez.
 - Modüle özgü bileşenler `src/modules/<alan>/ui/` içinde; birden çok modülün kullandığı genel bileşenler `src/components/ui/`'de.
-- Güvenlik başlıkları/CSP nonce gibi istek öncesi işler `src/proxy.ts` (Next 16'da eski middleware) içinde olacak [Faz 1].
+- Güvenlik başlıkları/CSP nonce gibi istek öncesi işler `src/proxy.ts` (Next 16'da eski middleware) içindedir.
 - Modüller birbirinin **service**'ini çağırır; başkasının tablosuna/`repo`'suna dokunmaz.
 - `lib/` altyapıdır, iş kuralı içermez. Zamana bağlı kurallar `Clock` ile (test edilebilirlik).
 - Hata: servis `AppError` fırlatır, giriş noktası `toPublicError` ile güvenli mesaja çevirir.
@@ -69,5 +71,21 @@ Neden modüler? PDF 21 arayüz/iş mantığı/veri erişimi ayrımı ve yeniden 
 
 Her modül klasöründe `README.md` (sorumluluk, kurallar, ilgili kabul testleri) vardır.
 
+## Teknoloji gerekçeleri
+| Seçim | Neden | Elenen seçenek |
+|---|---|---|
+| Next.js (App Router) + React | Sayfa, sunucu eylemi ve API tek projede; sunucu bileşenleri gizli veriyi istemciye taşımaz | ayrı SPA + API: iki dağıtım, iki doğrulama katmanı |
+| TypeScript `strict` + `noUncheckedIndexedAccess` | Tip hataları derlemede yakalanır (PDF 21) | JavaScript |
+| PostgreSQL | İlişkisel veri; kısıt, tetikleyici, transaction ve danışma kilidi ile yarış koşulları veritabanında çözülür | belge veritabanı: mükerrer/kontenjan kuralı uygulamaya kalır |
+| Drizzle | SQL'e yakın, tip güvenli; migrasyonlar okunabilir SQL | ağır ORM: üretilen sorguyu savunmada açıklamak zor |
+| Zod | Girdi şeması tek yerde, sunucuda zorunlu | elle doğrulama |
+| Kendi oturum katmanı (argon2) | Veritabanı oturumu anında iptal edilebilir | JWT: iptal güç |
+| Vitest + Playwright | Gerçek PostgreSQL'e karşı entegrasyon, gerçek tarayıcıda uçtan uca | yalnız sahte nesneli birim testi |
+
+## Ortamlar, uzun işlemler, dış servisler (PDF 21)
+- Geliştirme, test (`TEST_DATABASE_URL`, her testte boşaltılır) ve üretim ayrı veritabanı ve `.env` kullanır.
+- E-posta istek içinde gönderilmez: aynı transaction'da kuyruğa yazılır, zamanlayıcı gönderir ve hata olursa yeniden dener.
+- GitHub kesilirse başvuru ve seçim sürer; hata kaydedilir.
+
 ## Dağıtım hedefi
-Vercel (sunucusuz) + Neon Postgres + özel nesne depolama (Blob/R2) + e-posta sağlayıcısı + Cron. Sunucu diskine yazılmaz; HTML5 oyunları ikinci origin'den sunulur. Aynı kod `docker-compose` ile VPS'e de taşınabilir. *(Barındırma kararı kesinleşince güncellenecek.)*
+Kalıcı diskli tek sunucu (VPS) + PostgreSQL + ters vekil (HTTPS); ayrıntı `DEPLOY.md`. Vercel için nesne depolama uygulaması gerekir ve henüz yazılmadı. Şimdilik yerelde çalışır.

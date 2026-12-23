@@ -16,7 +16,7 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 - [x] Landing sahte verisi (`landing-data.ts`) → DB (Faz 2'de bağlandı)
 
 ## Açık kararlar
-- [ ] Barındırma: Vercel + Neon + Blob/R2 + Resend + Cron **mu**, VPS mi
+- [ ] Barındırma: Vercel + Neon + Blob/R2 + Resend + Cron **mu**, VPS mi — 2026-12-23: "şimdilik yerelde". PDF 27 canlı HTTPS istiyor; teslimden önce karar verilmeli (`DEPLOY.md`).
 - [x] Varsayılan palet: **Yağmur** (karar 2026-12-15; cam ekran açılışı + yandan poster dino)
 
 ## Dosya altyapısı borçları (Faz 3 / dilim 1 ile doğdu)
@@ -30,3 +30,9 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 - [x] Yerel `GAME_ORIGIN` = `http://127.0.0.1:3000`. **Eski `.env` dosyalarında `localhost:3001` kaldıysa oyunlar açılmaz.**
 - [ ] Gerçek bir Godot ve Unity web çıktısını yükleyip dene (Unity: Compression Format = Disabled).
 - [ ] Barındırma seçilince istek gövdesi sınırına bak: Vercel fonksiyonları ~4,5 MB'ta keser, oyun zip'i için doğrudan Blob/R2 yüklemesi gerekir.
+
+## Denetim turu (2026-12-23)
+- [x] Tüm `datetime-local` girdileri Türkiye saati sayılır: yeni tarih alanında `localDate` (`src/lib/zod-date.ts`) veya `parseLocalTR` kullan.
+- [ ] Forma eklenmeden bırakılan görsel yüklemeleri temizlenmiyor.
+- [ ] Sunucuda EXIF temizliği yok (tarayıcı yeniden kodluyor).
+- [ ] Geliştirme bağımlılıklarında `npm audit` uyarıları (Vitest/drizzle-kit ana sürüm yükseltmesi).

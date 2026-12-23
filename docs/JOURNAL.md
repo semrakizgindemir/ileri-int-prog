@@ -2,6 +2,11 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-23 — Denetim turu: eksik maddeler tamamlandı
+- Yapıldı: PDF 01, 02, 03, 06, 09, 10, 12, 14–21, 25, 27 eksikleri (ayrıntı `CHANGELOG.md`); tarih saat dilimi hatası; ER, yetki matrisi, API, dağıtım, test raporu belgeleri; yedek/geri yükleme ilk kez denendi.
+- Doğrulama: typecheck, lint (0 hata), 209/209 birim/entegrasyon, 31/31 e2e, 24/24 kabul, build.
+- Açık: PDF 27 canlı HTTPS uygulaması (karar "şimdilik yerelde"); `KRITIK-NOTLAR.md` "Denetim turu" maddeleri.
+
 ## 2026-12-22 — Prototip gerçek panele uygulandı
 - Yapıldı: üst çubuk + altı duraklı parkur (menü), "Menü" çekmecesi, Ctrl K araması, organizatör Genel bakışında sıradaki işler + geri sayım + günlük başvuru ve sınıf grafikleri, başvurularda doğrulama süzgeçleri ve aday için sağ panel (kesen rota), giriş/kayıt/parola sayfalarında landing sahnesi. Bütün panel sayfaları ortak stil katmanından yeni görünüme geçti.
 - Denetim: tüm rollerde ekran taraması temiz (500/404, konsol hatası, taşma, etiketsiz öğe yok); tsc, lint, 199 birim/entegrasyon, build, e2e (30 + 1 yeni sağ panel testi) geçti.
