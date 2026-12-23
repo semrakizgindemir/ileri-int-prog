@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { rateLimited } from "@/lib/errors";
 import { systemClock, type Clock } from "@/lib/clock";
 import { rateLimits } from "./schema";
 import { sha256 } from "./tokens";
@@ -27,4 +28,11 @@ export async function reset(key: string, windowSec: number, clock: Clock = syste
   const winMs = windowSec * 1000;
   const windowStart = new Date(Math.floor(clock.now().getTime() / winMs) * winMs);
   await db().delete(rateLimits).where(sql`${rateLimits.key} = ${sha256(key)} AND ${rateLimits.windowStart} = ${windowStart}`);
+}
+
+/** Oturumlu yazma istekleri için ortak sınır: dakikada 120. İş akışlarının üstünde, otomatik istek yağmurunun altında. */
+export const WRITES_PER_MINUTE = 120;
+export async function limitWrites(userId: string, clock: Clock = systemClock): Promise<void> {
+  const { allowed, retryAfterSec } = await hit(`write:${userId}`, WRITES_PER_MINUTE, 60, clock);
+  if (!allowed) throw rateLimited(`Çok hızlı istek gönderiyorsunuz. ${retryAfterSec} saniye sonra tekrar deneyin.`);
 }

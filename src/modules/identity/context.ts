@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { can, type Action, type Resource } from "./authorization";
 import { loadActor } from "./service";
+import { limitWrites } from "./rate-limit";
 import { validateSession } from "./session";
 
 const PROD = process.env.NODE_ENV === "production";
@@ -40,6 +41,8 @@ export const getCurrentUser = cache(async () => {
 export async function requireUser(next?: string) {
   const current = await getCurrentUser();
   if (!current) redirect(next ? `/giris?next=${encodeURIComponent(next)}` : "/giris");
+  // Server Action çağrıları (yazma) kullanıcı başına sınırlanır (PDF 23); sayfa görüntüleme sayılmaz.
+  if ((await headers()).has("next-action")) await limitWrites(current.user.id);
   return current;
 }
 

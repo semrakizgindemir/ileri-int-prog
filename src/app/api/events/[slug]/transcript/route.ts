@@ -6,6 +6,7 @@ import { getTranscriptLimitBytes, uploadTranscript } from "@/modules/application
 import { getEventBySlug } from "@/modules/events/service";
 import { readLimited } from "@/modules/files/inspect";
 import { getCurrentUser } from "@/modules/identity/context";
+import { limitWrites } from "@/modules/identity/rate-limit";
 
 const json = (body: unknown, status: number) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -18,6 +19,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     assertSameOrigin(req.headers);
     const current = await getCurrentUser();
     if (!current) return json({ error: "Oturum açmanız gerekiyor." }, 401);
+    await limitWrites(current.user.id);
     const event = await getEventBySlug((await params).slug);
     if (!event || event.status !== "published") throw notFound();
 

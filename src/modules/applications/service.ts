@@ -12,7 +12,7 @@ import { files } from "../files/schema";
 import { assertOwnedFile, deleteFile, listActiveFilesOlderThan, purgeSystemFile, storeUpload } from "../files/service";
 import type { FileStorage } from "../files/storage";
 import { can, type Actor } from "../identity/authorization";
-import { getStudentEligibility } from "../identity/service";
+import { addApplicantMembership, getStudentEligibility } from "../identity/service";
 import { hit } from "../identity/rate-limit";
 import { enqueueEmail } from "../notifications/service";
 import * as repo from "./repo";
@@ -142,6 +142,7 @@ export async function submitApplication(actor: Actor, eventId: string, input: un
   try {
     return await db().transaction(async (tx) => {
       const row = await repo.insert({ ...data, eventId, userId: actor.userId }, tx);
+      await addApplicantMembership(actor.userId, eventId, tx);
       await recordAudit({ actorUserId: actor.userId, action: "application.submit", resourceType: "application", resourceId: row.id, eventId }, tx);
       await enqueueEmail({ to: email, template: "application_received", payload: { userId: actor.userId, eventName: event.name, eventSlug: event.slug } }, clock, tx);
       return row;

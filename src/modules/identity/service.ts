@@ -187,6 +187,13 @@ export async function setUserActive(actor: Actor, targetUserId: string, active: 
 }
 
 // ---------------------------------------------------------------- etkinlik üyeliği (çoklu organizatör, çoklu rol)
+/**
+ * Başvuru sahibine "başvuran" rolü (PDF 01). Rol hiçbir yetki açmaz; rol hedefli duyuruların adrese ulaşmasını sağlar.
+ * Yetki denetimi yoktur: yalnızca başvuru servisi, kişinin KENDİ başvurusuyla aynı işlemde çağırır.
+ */
+export const addApplicantMembership = (userId: string, eventId: string, tx: Parameters<typeof repo.insertMembership>[1]) =>
+  repo.insertMembership({ userId, eventId, role: "applicant" }, tx);
+
 export async function assignMember(actor: Actor, input: { userId: string; eventId: string; role: Role }) {
   const role = roleSchema.safeParse(input.role);
   if (!role.success) throw validationError("Geçersiz rol.");
@@ -266,6 +273,8 @@ export async function listUsersWithRoles(actor: Actor, q?: string) {
 /** `/uyeler` rol atama otomatik tamamlaması için aktif kullanıcı e-postaları (yalnızca `member.manage`). */
 export async function listAssignableUsers(actor: Actor, eventId: string) {
   if (!can(actor, "member.manage", { eventId })) throw notFound();
+  // Bütün hesapların ad/e-postası yalnızca hesap yöneticisine önerilir; organizatör adresi kendisi yazar (PDF 24).
+  if (!can(actor, "user.manage")) return [];
   return db().select({ email: users.email, fullName: users.fullName }).from(users).where(eq(users.isActive, true)).limit(300);
 }
 
