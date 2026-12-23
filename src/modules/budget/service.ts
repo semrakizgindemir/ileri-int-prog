@@ -1,14 +1,16 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { localDate } from "@/lib/zod-date";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
-import { eventMemberships } from "../identity/schema";
+import { eventMemberships, users } from "../identity/schema";
 import { listAllPayroll } from "../payroll/service";
-import { budgetExpenses, budgetLines, CONTRIBUTION_KINDS, CONTRIBUTION_STATUSES, inventoryItems, LINE_TYPES, sponsorContributions } from "./schema";
+import { teams } from "../teams/schema";
+import { budgetExpenses, budgetLines, CONTRIBUTION_KINDS, CONTRIBUTION_STATUSES, inventoryItems, LINE_TYPES, sponsorContributions, equipmentLoans, meals, organizerTasks, TASK_STATUSES } from "./schema";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
@@ -191,4 +193,99 @@ export async function getBudgetReport(actor: Actor, eventId: string) {
     expenses,
     inventory,
   };
+}
+
+// ---------------------------------------------------------------- görev dağılımı, ekipman teslimi, ikram planı (PDF 18)
+const taskSchema = z.object({
+  title: z.string().trim().min(2, "Görev en az 2 karakter olmalı.").max(200),
+  assigneeId: z.union([z.uuid(), z.literal("")]).transform((v) => v || null),
+  dueAt: z.union([z.literal(""), localDate]).transform((v) => v || null),
+}).strict();
+
+const mealSchema = z.object({
+  servedAt: localDate,
+  title: z.string().trim().min(2, "Öğün adı en az 2 karakter olmalı.").max(100),
+  menu: z.string().trim().max(500).transform((v) => v || null),
+  headcount: z.coerce.number().int().min(0).max(10000),
+}).strict();
+
+async function assertPlanner(actor: Actor, eventId: string) {
+  if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
+}
+
+/** Görev atanabilecek kişiler: etkinliğin organizatörleri. */
+export async function listOrganizers(actor: Actor, eventId: string) {
+  if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  return db().select({ id: users.id, name: users.fullName }).from(eventMemberships).innerJoin(users, eq(eventMemberships.userId, users.id))
+    .where(and(eq(eventMemberships.eventId, eventId), eq(eventMemberships.role, "organizer"))).orderBy(users.fullName);
+}
+
+export async function addOrganizerTask(actor: Actor, eventId: string, input: unknown) {
+  await assertPlanner(actor, eventId);
+  const p = taskSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  if (p.data.assigneeId && !(await listOrganizers(actor, eventId)).some((o) => o.id === p.data.assigneeId)) throw validationError("Görev yalnızca bu etkinliğin organizatörüne atanabilir.");
+  const [row] = await db().insert(organizerTasks).values({ eventId, ...p.data }).returning();
+  return row!;
+}
+
+export async function setOrganizerTaskStatus(actor: Actor, eventId: string, taskId: string, status: string) {
+  await assertPlanner(actor, eventId);
+  const s = z.enum(TASK_STATUSES).safeParse(status);
+  if (!s.success || !isUuid(taskId)) throw validationError("Geçersiz görev durumu.");
+  const [row] = await db().update(organizerTasks).set({ status: s.data }).where(and(eq(organizerTasks.id, taskId), eq(organizerTasks.eventId, eventId))).returning();
+  if (!row) throw notFound();
+  return row;
+}
+
+/** Envanterden takıma teslim; kalan adet yetmiyorsa reddedilir (satır kilidiyle, eş zamanlı teslimde de). */
+export async function loanEquipment(actor: Actor, eventId: string, input: { itemId: string; teamId: string; quantity: unknown }) {
+  await assertPlanner(actor, eventId);
+  const quantity = z.coerce.number().int().min(1, "Adet en az 1 olmalı.").safeParse(input.quantity);
+  if (!quantity.success) throw validationError(quantity.error.issues[0]!.message);
+  if (!isUuid(input.itemId) || !isUuid(input.teamId)) throw notFound();
+  return db().transaction(async (tx) => {
+    const [item] = await tx.select().from(inventoryItems).where(and(eq(inventoryItems.id, input.itemId), eq(inventoryItems.eventId, eventId))).for("update");
+    const [team] = await tx.select({ id: teams.id }).from(teams).where(and(eq(teams.id, input.teamId), eq(teams.eventId, eventId)));
+    if (!item || !team) throw notFound();
+    const open = await tx.select({ q: equipmentLoans.quantity }).from(equipmentLoans).where(and(eq(equipmentLoans.itemId, item.id), isNull(equipmentLoans.returnedAt)));
+    const free = item.quantity - open.reduce((sum, l) => sum + l.q, 0);
+    if (quantity.data > free) throw validationError(`Yeterli stok yok (boşta ${free} adet).`);
+    const [row] = await tx.insert(equipmentLoans).values({ eventId, itemId: item.id, teamId: team.id, quantity: quantity.data }).returning();
+    await recordAudit({ actorUserId: actor.userId, action: "budget.equipment_loan", resourceType: "equipment_loan", resourceId: row!.id, eventId }, tx);
+    return row!;
+  });
+}
+
+export async function returnEquipment(actor: Actor, eventId: string, loanId: string) {
+  await assertPlanner(actor, eventId);
+  if (!isUuid(loanId)) throw notFound();
+  const [row] = await db().update(equipmentLoans).set({ returnedAt: new Date() })
+    .where(and(eq(equipmentLoans.id, loanId), eq(equipmentLoans.eventId, eventId), isNull(equipmentLoans.returnedAt))).returning();
+  if (!row) throw notFound();
+  await recordAudit({ actorUserId: actor.userId, action: "budget.equipment_return", resourceType: "equipment_loan", resourceId: row.id, eventId });
+  return row;
+}
+
+export async function addMeal(actor: Actor, eventId: string, input: unknown) {
+  await assertPlanner(actor, eventId);
+  const p = mealSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const [row] = await db().insert(meals).values({ eventId, ...p.data }).returning();
+  return row!;
+}
+
+export async function getOperationsPlan(actor: Actor, eventId: string) {
+  if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  const [tasks, loans, mealRows, teamRows] = await Promise.all([
+    db().select({ task: organizerTasks, assignee: users.fullName }).from(organizerTasks).leftJoin(users, eq(organizerTasks.assigneeId, users.id))
+      .where(eq(organizerTasks.eventId, eventId)).orderBy(organizerTasks.createdAt),
+    db().select({ loan: equipmentLoans, itemName: inventoryItems.name, teamName: teams.name }).from(equipmentLoans)
+      .innerJoin(inventoryItems, eq(equipmentLoans.itemId, inventoryItems.id)).innerJoin(teams, eq(equipmentLoans.teamId, teams.id))
+      .where(eq(equipmentLoans.eventId, eventId)).orderBy(desc(equipmentLoans.loanedAt)),
+    db().select().from(meals).where(eq(meals.eventId, eventId)).orderBy(meals.servedAt),
+    db().select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.eventId, eventId)).orderBy(teams.name),
+  ]);
+  return { tasks, loans, meals: mealRows, teams: teamRows };
 }

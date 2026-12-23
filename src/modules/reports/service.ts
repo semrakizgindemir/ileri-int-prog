@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
+import { renderPdf } from "@/lib/pdf";
 import { notFound } from "@/lib/errors";
 import { admissionOffers } from "../admissions/schema";
 import { applications, faculties } from "../applications/schema";
@@ -89,21 +90,32 @@ export async function compareEventReports(actor: Actor, eventIds: string[]): Pro
   return Promise.all(unique.map((id) => getEventReport(actor, id)));
 }
 
+const METRICS = [
+  ["Başvuru", "applications"], ["Doğrulanan Öğrenci", "verifiedStudents"], ["Kabul Edilen", "accepted"], ["Onaylı Katılımcı", "confirmedParticipants"],
+  ["Takım", "teams"], ["Kesinleşen Oyun", "submittedGames"], ["Yayınlanan Oyun", "publishedGames"], ["Geçerli Sertifika", "validCertificates"],
+] as const;
+
+/** Aynı özetin PDF hali (PDF 19). */
+export async function exportEventReportPdf(actor: Actor, eventId: string): Promise<Buffer> {
+  const r = await getEventReport(actor, eventId);
+  await recordAudit({ actorUserId: actor.userId, action: "report.export", resourceType: "event", resourceId: eventId, eventId, metadata: { format: "pdf" } });
+  return renderPdf([
+    { text: `${r.eventName} (${r.year}) - Etkinlik Raporu`, size: 18 },
+    ...METRICS.map(([label, key], i) => ({ text: `${label}: ${r.funnel[key]}`, gap: i === 0 ? 30 : undefined })),
+    { text: "Kategoriye göre başvuru", size: 13, gap: 28 },
+    { text: `Programcı: ${r.byCategory.programmer}` },
+    { text: `Tasarımcı: ${r.byCategory.designer}` },
+    { text: "Fakülteye göre başvuru", size: 13, gap: 28 },
+    ...r.byFaculty.map((f) => ({ text: `${f.facultyName}: ${f.count}` })),
+  ]);
+}
+
 /** Kişisel verisiz toplu özet CSV dışa aktarımı (denetimli). */
 export async function exportEventReportCsv(actor: Actor, eventId: string): Promise<string> {
   const r = await getEventReport(actor, eventId);
   await recordAudit({ actorUserId: actor.userId, action: "report.export", resourceType: "event", resourceId: eventId, eventId });
   return toCsv(
-    [
-      { metric: "Başvuru", value: r.funnel.applications },
-      { metric: "Doğrulanan Öğrenci", value: r.funnel.verifiedStudents },
-      { metric: "Kabul Edilen", value: r.funnel.accepted },
-      { metric: "Onaylı Katılımcı", value: r.funnel.confirmedParticipants },
-      { metric: "Takım", value: r.funnel.teams },
-      { metric: "Kesinleşen Oyun", value: r.funnel.submittedGames },
-      { metric: "Yayınlanan Oyun", value: r.funnel.publishedGames },
-      { metric: "Geçerli Sertifika", value: r.funnel.validCertificates },
-    ],
+    METRICS.map(([metric, key]) => ({ metric, value: r.funnel[key] })),
     [
       { header: "Metrik", value: (x) => x.metric },
       { header: "Değer", value: (x) => x.value },

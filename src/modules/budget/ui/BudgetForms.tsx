@@ -12,6 +12,11 @@ import {
   updateInventoryAction,
   updateSponsorStatusAction,
   voidExpenseAction,
+  addMealAction,
+  addTaskAction,
+  loanEquipmentAction,
+  returnEquipmentAction,
+  setTaskStatusAction,
 } from "../actions";
 
 const btn = "btn btn-primary";
@@ -142,6 +147,77 @@ export function UpdateInventoryForm({
       <Field id={`io-${itemId}`} name="owner" label="Sorumlu kişi / birim" defaultValue={owner} required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>{pending ? "Kaydediliyor…" : "Güncelle"}</button>
+    </form>
+  );
+}
+
+export function AddTaskForm({ eventId, organizers }: { eventId: string; organizers: Array<{ id: string; name: string }> }) {
+  const [state, onSubmit, pending] = useKeepForm(addTaskAction, { resetOnOk: true });
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <Field id="task-title" name="title" label="Görev" maxLength={200} required />
+      <Select id="task-who" name="assigneeId" label="Sorumlu" options={[["", "Atanmadı"], ...organizers.map((o) => [o.id, o.name] as const)]} />
+      <Field id="task-due" name="dueAt" type="datetime-local" label="Son tarih (isteğe bağlı)" />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Ekleniyor…" : "Görev ekle"}</button>
+    </form>
+  );
+}
+
+export function TaskStatusForm({ eventId, taskId, status, title }: { eventId: string; taskId: string; status: string; title: string }) {
+  const [state, onSubmit, pending] = useKeepForm(setTaskStatusAction, { toast: true });
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="taskId" value={taskId} />
+      <label className="sr-only" htmlFor={`ts-${taskId}`}>{title} durumu</label>
+      <select key={status} id={`ts-${taskId}`} name="status" defaultValue={status} disabled={pending} className="input" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+        <option value="todo">Bekliyor</option><option value="doing">Sürüyor</option><option value="done">Bitti</option>
+      </select>
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+    </form>
+  );
+}
+
+export function LoanForm({ eventId, items, teams }: { eventId: string; items: Array<{ id: string; name: string }>; teams: Array<{ id: string; name: string }> }) {
+  const [state, onSubmit, pending] = useKeepForm(loanEquipmentAction, { resetOnOk: true });
+  if (!items.length || !teams.length) return <p className="text-muted">Önce envantere malzeme ekleyip takımları oluşturun.</p>;
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <Select id="loan-item" name="itemId" label="Malzeme" options={items.map((i) => [i.id, i.name] as const)} />
+      <Select id="loan-team" name="teamId" label="Takım" options={teams.map((t) => [t.id, t.name] as const)} />
+      <Field id="loan-qty" name="quantity" type="number" min={1} label="Adet" defaultValue={1} required />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Kaydediliyor…" : "Teslim et"}</button>
+    </form>
+  );
+}
+
+export function ReturnButton({ eventId, loanId, label }: { eventId: string; loanId: string; label: string }) {
+  const [state, onSubmit, pending] = useKeepForm(returnEquipmentAction, { toast: true });
+  return (
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="loanId" value={loanId} />
+      <button type="submit" disabled={pending} className="btn btn-sm">İade al<span className="sr-only">: {label}</span></button>
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+    </form>
+  );
+}
+
+export function AddMealForm({ eventId }: { eventId: string }) {
+  const [state, onSubmit, pending] = useKeepForm(addMealAction, { resetOnOk: true });
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <Field id="meal-title" name="title" label="Öğün" placeholder="Öğle yemeği" maxLength={100} required />
+      <Field id="meal-at" name="servedAt" type="datetime-local" label="Zaman" required />
+      <Field id="meal-count" name="headcount" type="number" min={0} label="Kişi sayısı" defaultValue={0} required />
+      <Field id="meal-menu" name="menu" label="Menü / not" maxLength={500} />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Ekleniyor…" : "Öğün ekle"}</button>
     </form>
   );
 }

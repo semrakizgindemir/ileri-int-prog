@@ -2,9 +2,10 @@
 
 import Field from "@/components/ui/Field";
 import { Select } from "@/components/ui/FormControls";
+import { TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
-import { issueBulkCertificatesAction, issueCertificateAction, revokeCertificateAction } from "../actions";
+import { issueBulkCertificatesAction, issueCertificateAction, revokeCertificateAction, saveCertificateTemplateAction } from "../actions";
 
 const btn = "btn btn-primary";
 
@@ -31,6 +32,7 @@ export function IssueCertificateForm({
             ["participant", "Katılım Sertifikası"],
             ["winner", "Başarı ve Ödül Sertifikası"],
             ["instructor", "Eğitmen Teşekkür Belgesi"],
+            ["assistant", "Yardımcı Eğitmen Teşekkür Belgesi"],
             ["jury", "Jüri Teşekkür Belgesi"],
           ]}
         />
@@ -60,7 +62,8 @@ export function BulkIssueCertificatesForm({ eventId }: { eventId: string }) {
         defaultValue="participant"
         options={[
           ["participant", "Tüm uygun katılımcılar: Katılım Sertifikası"],
-          ["instructor", "Tüm eğitmen ve yardımcılar: Eğitmen Teşekkür Belgesi"],
+          ["instructor", "Tüm eğitmenler: Eğitmen Teşekkür Belgesi"],
+          ["assistant", "Tüm yardımcı eğitmenler: Yardımcı Eğitmen Teşekkür Belgesi"],
           ["jury", "Tüm jüri üyeleri: Jüri Teşekkür Belgesi"],
         ]}
       />
@@ -90,6 +93,22 @@ export function RevokeCertificateForm({ eventId, certificateId }: { eventId: str
       <Field id={`rev-${certificateId}`} name="reason" label="İptal gerekçesi (en az 5 karakter)" required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className="btn btn-danger">{pending ? "İptal ediliyor…" : "Belgeyi iptal et"}</button>
+    </form>
+  );
+}
+
+export function CertificateTemplateForm({ eventId, template: t }: { eventId: string; template: { kind: string; title: string; body: string; signer: string } }) {
+  const [state, onSubmit, pending] = useKeepForm(saveCertificateTemplateAction);
+  return (
+    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="kind" value={t.kind} />
+      <Field id={`ct-title-${t.kind}`} name="title" label="Başlık" defaultValue={t.title} maxLength={80} required />
+      <TextArea id={`ct-body-${t.kind}`} name="body" label="Metin" defaultValue={t.body} rows={4} maxLength={600} required />
+      <p className="hint">{"{{ad}} ve {{etkinlik}} belge düzenlenirken doldurulur."}</p>
+      <Field id={`ct-signer-${t.kind}`} name="signer" label="İmza satırı (isteğe bağlı)" defaultValue={t.signer} maxLength={120} />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Kaydediliyor…" : "Şablonu kaydet"}</button>
     </form>
   );
 }

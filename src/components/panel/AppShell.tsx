@@ -4,6 +4,7 @@ import { Bell, ChevronRight, ExternalLink, LogOut, Menu, X } from "lucide-react"
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import ModeToggle from "@/components/ui/ModeToggle";
 import { logoutAction } from "@/modules/identity/actions";
 import QuickSearch from "./QuickSearch";
 import StageTrack from "./StageTrack";
@@ -104,6 +105,7 @@ export default function AppShell({
           </div>
           <span className="flex-1" />
           <QuickSearch items={all.map(({ href, label, icon }) => ({ href, label, icon }))} applicantsHref={applicantsHref} />
+          <ModeToggle />
           <Link href="/panel/bildirimler" className="btn btn-ghost btn-icon relative" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : "Bildirimler"} title="Bildirimler">
             <Bell aria-hidden />
             {unreadCount > 0 && <span aria-hidden className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center bg-accent px-1 font-mono text-[0.625rem] font-bold text-on-accent">{unreadCount > 99 ? "99+" : unreadCount}</span>}

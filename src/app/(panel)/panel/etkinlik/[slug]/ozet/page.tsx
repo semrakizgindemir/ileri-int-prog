@@ -48,7 +48,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
       <PageHeader
         title="Raporlar"
         description="Başvurudan sertifikaya kadar etkinliğin sayıları."
-        actions={<a href={`/api/events/${event.slug}/reports/export`} className="btn"><Download aria-hidden />Özet CSV indir</a>}
+        actions={<><a href={`/api/events/${event.slug}/reports/export`} className="btn"><Download aria-hidden />Özet CSV indir</a><a href={`/api/events/${event.slug}/reports/export?format=pdf`} className="btn"><Download aria-hidden />PDF indir</a></>}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">

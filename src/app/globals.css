@@ -70,6 +70,20 @@
   --dino-fill: #535353; --dino-line: #535353; --dino-eye: #f7f7f7; --cactus: #535353;
 }
 
+/* Açık mod (PDF 25): tek düğme. Koyu etkinlik paletlerini "yağmurlu gündüz"e çevirir; açık paletler (afiş, retro) aynı kalır. */
+:root[data-mode="light"],
+:root[data-mode="light"] [data-palette]:not([data-palette="poster"], [data-palette="retro"]) {
+  --bg: #eef2f8; --surface: #ffffff; --surface-2: #dfe7f3;
+  --fg: #14233d; --muted: #46587a;
+  --border: #3c5d8f; --shadow-c: #9db3d6; --line: rgba(20, 35, 61, 0.18);
+  --accent: #8f5500; --accent-2: #1f5fae; --accent-3: #9a4f14; --on-accent: #ffffff;
+  --band: #2c4a75; --on-band: #ffffff;
+  --danger: #b91c1c; --danger-bg: #fef2f2; --ok: #166534; --ok-bg: #f0fdf4;
+  --sky-far: #dbe4f0; --sky-mid: #5b7bab; --sky-near: #8aa3c8; --ground: #3f5575;
+  --dino-fill: #ffffff; --dino-line: #14233d; --dino-eye: #14233d; --cactus: #2f7f6a;
+  color-scheme: light;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

@@ -6,7 +6,11 @@ import { createEvent, getSettings, updateSettings } from "@/modules/events/servi
 import { __setStorageForTests } from "@/modules/files/storage";
 import { inAppNotifications } from "@/modules/notifications/schema";
 import { createTrainingSession, deleteTrainingSession, updateTrainingSession } from "@/modules/training/service";
-import { uploadMediaImage, canSeeMediaFile, createAlbum, addMediaItem } from "@/modules/media/service";
+import { uploadMediaImage, canSeeMediaFile, createAlbum, addMediaItem, tagMediaItem } from "@/modules/media/service";
+import { addInventoryItem, loanEquipment, updateInventoryItem } from "@/modules/budget/service";
+import { equipmentLoans } from "@/modules/budget/schema";
+import { teams } from "@/modules/teams/schema";
+import { issueCertificate, listCertificateTemplates, saveCertificateTemplate } from "@/modules/certificates/service";
 import { readImage } from "@/modules/files/service";
 import { updateTeamProfile } from "@/modules/teams/service";
 import { actorOf, grant, makeEvent, makeUser } from "../fixtures/identity";
@@ -69,5 +73,38 @@ describe("etkinlik kopyalama, program bildirimi, görsel erişimi (PDF 02, 06, 1
     const outsider = await makeUser("disarida@example.edu.tr");
     await grant(adminId, outsider.id, e.id, "participant");
     await expect(updateTeamProfile(await actorOf(outsider.id), e.id, "00000000-0000-0000-0000-000000000000", { logoUrl: "", profile: "x" })).rejects.toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("etiket, ekipman stoğu, belge şablonu (PDF 16, 17, 18)", () => {
+  it("etiket hedefi etkinlik dışından olamaz; ekipman stoktan fazla verilemez (servis ve DB)", async () => {
+    const storage = new MemoryStorage();
+    __setStorageForTests(storage);
+    const admin = await actorOf((await makeUser("admin@example.edu.tr", { admin: true })).id);
+    const e = await makeEvent("operasyon");
+    const stranger = await makeUser("yabanci@example.edu.tr");
+    const album = await createAlbum(admin, e.id, { title: "Gün 1" });
+    const item = await addMediaItem(admin, e.id, { albumId: album.id, imageUrl: "", videoUrl: "https://example.org/v" });
+    await expect(tagMediaItem(admin, e.id, item.id, { userId: stranger.id })).rejects.toMatchObject({ code: "validation" });
+
+    const [team] = await db().insert(teams).values({ eventId: e.id, name: "Takım A" }).returning();
+    const stock = await addInventoryItem(admin, e.id, { name: "Tablet", quantity: 2, unitCostKurus: 0, owner: "Depo" });
+    await expect(loanEquipment(admin, e.id, { itemId: stock.id, teamId: team!.id, quantity: 3 })).rejects.toMatchObject({ code: "validation" });
+    await loanEquipment(admin, e.id, { itemId: stock.id, teamId: team!.id, quantity: 2 });
+    await expect(db().insert(equipmentLoans).values({ eventId: e.id, itemId: stock.id, teamId: team!.id, quantity: 1 })).rejects.toThrow();
+    await expect(updateInventoryItem(admin, e.id, stock.id, { quantity: 1, owner: "Depo" })).rejects.toThrow();
+    __setStorageForTests(undefined);
+  });
+
+  it("şablon yalnızca yeni belgeyi etkiler", async () => {
+    const admin = await actorOf((await makeUser("admin@example.edu.tr", { admin: true })).id);
+    const e = await makeEvent("belge");
+    const juror = await makeUser("juri@example.edu.tr");
+    const before = await issueCertificate(admin, e.id, { userId: juror.id, kind: "jury" });
+    await saveCertificateTemplate(admin, e.id, { kind: "jury", title: "Jüri Belgesi", body: "Sayın {{ad}}, teşekkürler.", signer: "Kurul" });
+    const after = await issueCertificate(admin, e.id, { userId: juror.id, kind: "participant", skipEligibilityCheck: true });
+    expect(before.snapshot.title).toBe("Jüri Teşekkür Belgesi");
+    expect(after.snapshot.title).toBe("Katılım Sertifikası");
+    expect((await listCertificateTemplates(admin, e.id)).find((t) => t.kind === "jury")?.signer).toBe("Kurul");
   });
 });

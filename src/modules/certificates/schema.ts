@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
-import { check, index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
 
-export const CERTIFICATE_KINDS = ["participant", "winner", "instructor", "jury"] as const;
+export const CERTIFICATE_KINDS = ["participant", "winner", "instructor", "assistant", "jury"] as const;
 export const CERTIFICATE_STATUSES = ["valid", "revoked"] as const;
 const list = (xs: readonly string[]) => sql.raw(xs.map((x) => `'${x}'`).join(", "));
 
@@ -13,6 +13,10 @@ export type CertificateSnapshot = {
   eventYear: number;
   kindLabel: string;
   issuedDateTR: string;
+  // Şablon düzenlenme anında kopyalanır: sonradan değişen şablon eski belgeyi değiştirmez.
+  title?: string;
+  body?: string;
+  signer?: string;
 };
 
 /**
@@ -43,5 +47,23 @@ export const certificates = pgTable(
     check("certificates_kind", sql`${t.kind} in (${list(CERTIFICATE_KINDS)})`),
     check("certificates_status", sql`${t.status} in (${list(CERTIFICATE_STATUSES)})`),
     check("certificates_revoke_reason", sql`${t.status} <> 'revoked' or (${t.revokeReason} is not null and char_length(${t.revokeReason}) >= 5)`),
+  ],
+);
+
+/** Etkinliğe özel belge şablonu (PDF 17); satır yoksa koddaki varsayılan metin kullanılır. */
+export const certificateTemplates = pgTable(
+  "certificate_templates",
+  {
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    signer: text("signer").notNull().default(""),
+    updatedBy: uuid("updated_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.kind] }),
+    check("certificate_templates_kind", sql`${t.kind} in (${list(CERTIFICATE_KINDS)})`),
+    check("certificate_templates_len", sql`char_length(${t.title}) between 2 and 80 and char_length(${t.body}) between 10 and 600 and char_length(${t.signer}) <= 120`),
   ],
 );

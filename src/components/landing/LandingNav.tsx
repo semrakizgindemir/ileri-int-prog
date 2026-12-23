@@ -1,5 +1,6 @@
 "use client";
 
+import ModeToggle from "@/components/ui/ModeToggle";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { drawDino, SIDE_TOTAL, SIDE_W } from "@/lib/pixel/draw";
@@ -51,6 +52,7 @@ export default function LandingNav({ userName }: { userName?: string | null }) {
           <Link className="hover:text-accent" href="/arsiv">Arşiv</Link>
         </div>
         <div className="flex items-center gap-3">
+          <ModeToggle className="px-btn bg-surface p-2" />
           {userName ? (
             <Link href="/panel" className="px-btn bg-accent px-4 py-1.5 text-sm text-on-accent">Panel ({userName.split(" ")[0]}) →</Link>
           ) : (

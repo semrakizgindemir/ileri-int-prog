@@ -9,6 +9,11 @@ import {
   addBudgetLine,
   addInventoryItem,
   addSponsorContribution,
+  addMeal,
+  addOrganizerTask,
+  loanEquipment,
+  returnEquipment,
+  setOrganizerTaskStatus,
   recordExpense,
   updateInventoryItem,
   updateSponsorStatus,
@@ -144,4 +149,35 @@ export async function updateInventoryAction(_prev: FormState, f: FormData): Prom
     if (status === 500) logError("action failed", e, { module: "budget" });
     return { error: message };
   }
+}
+
+/** Ortak sarmalayıcı: hata güvenli mesaja çevrilir, sayfa tazelenir. */
+async function run(f: FormData, ok: string, work: (actor: Awaited<ReturnType<typeof requireUser>>["actor"], eventId: string) => Promise<unknown>): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  try {
+    await work(actor, eventId);
+    await rev(eventId);
+    return { ok };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) logError("action failed", e, { module: "budget" });
+    return { error: message };
+  }
+}
+
+export async function addTaskAction(_prev: FormState, f: FormData): Promise<FormState> {
+  return run(f, "Görev eklendi.", (actor, eventId) => addOrganizerTask(actor, eventId, { title: str(f, "title"), assigneeId: str(f, "assigneeId"), dueAt: str(f, "dueAt") }));
+}
+export async function setTaskStatusAction(_prev: FormState, f: FormData): Promise<FormState> {
+  return run(f, "Görev güncellendi.", (actor, eventId) => setOrganizerTaskStatus(actor, eventId, str(f, "taskId"), str(f, "status")));
+}
+export async function loanEquipmentAction(_prev: FormState, f: FormData): Promise<FormState> {
+  return run(f, "Ekipman teslim edildi.", (actor, eventId) => loanEquipment(actor, eventId, { itemId: str(f, "itemId"), teamId: str(f, "teamId"), quantity: str(f, "quantity") }));
+}
+export async function returnEquipmentAction(_prev: FormState, f: FormData): Promise<FormState> {
+  return run(f, "İade alındı.", (actor, eventId) => returnEquipment(actor, eventId, str(f, "loanId")));
+}
+export async function addMealAction(_prev: FormState, f: FormData): Promise<FormState> {
+  return run(f, "Öğün eklendi.", (actor, eventId) => addMeal(actor, eventId, { servedAt: str(f, "servedAt"), title: str(f, "title"), menu: str(f, "menu"), headcount: str(f, "headcount") }));
 }

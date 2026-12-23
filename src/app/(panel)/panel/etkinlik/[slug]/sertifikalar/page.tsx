@@ -7,8 +7,8 @@ import { Badge, Card, Empty, PageHeader } from "@/components/panel/ui";
 import Modal from "@/components/ui/Modal";
 import QrCode from "@/components/ui/QrCode";
 import { env } from "@/lib/env";
-import { listEventCertificates, listMyCertificates } from "@/modules/certificates/service";
-import { BulkIssueCertificatesForm, IssueCertificateForm, RevokeCertificateForm } from "@/modules/certificates/ui/CertificateForms";
+import { listCertificateTemplates, listEventCertificates, listMyCertificates } from "@/modules/certificates/service";
+import { BulkIssueCertificatesForm, IssueCertificateForm, RevokeCertificateForm, CertificateTemplateForm } from "@/modules/certificates/ui/CertificateForms";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
@@ -24,9 +24,10 @@ export default async function EventCertificatesPage({ params }: { params: Promis
   const { actor } = await requireCan("certificate.access", { eventId: event.id });
   const isManager = can(actor, "certificate.manage", { eventId: event.id });
 
-  const [certs, members] = await Promise.all([
+  const [certs, members, templates] = await Promise.all([
     isManager ? listEventCertificates(actor, event.id) : listMyCertificates(actor, event.id),
     isManager ? listEventMembers(actor, event.id) : Promise.resolve([]),
+    isManager ? listCertificateTemplates(actor, event.id) : Promise.resolve([]),
   ]);
 
   const appUrl = env().APP_URL.replace(/\/$/, "");
@@ -43,6 +44,16 @@ export default async function EventCertificatesPage({ params }: { params: Promis
         description={isManager ? "Belge düzenle, iptal et. Her belge QR kodla doğrulanabilir." : "Belgelerini indir veya doğrulama bağlantısını paylaş."}
         actions={isManager && (
           <>
+            <Modal trigger="Şablonlar" title="Belge şablonları" description="Bu etkinliğin belgelerinde kullanılan metinler.">
+              <div className="space-y-2">
+                {templates.map((t) => (
+                  <details key={t.kind} className="rounded-lg border border-line p-3">
+                    <summary className="cursor-pointer font-medium">{t.label}</summary>
+                    <div className="mt-3"><CertificateTemplateForm eventId={event.id} template={t} /></div>
+                  </details>
+                ))}
+              </div>
+            </Modal>
             <Modal trigger="Toplu düzenle" title="Toplu sertifika düzenle" description="Seçilen gruptaki uygun üyelere tek seferde belge düzenler."><BulkIssueCertificatesForm eventId={event.id} /></Modal>
             <Modal className="btn btn-primary" trigger={<><Plus aria-hidden />Sertifika</>} title="Sertifika düzenle"><IssueCertificateForm eventId={event.id} members={uniqMembers} /></Modal>
           </>

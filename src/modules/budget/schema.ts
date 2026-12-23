@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { events } from "../events/schema";
+import { teams } from "../teams/schema";
 import { users } from "../identity/schema";
 
 export const CONTRIBUTION_KINDS = ["cash", "in_kind"] as const;
@@ -87,4 +88,54 @@ export const inventoryItems = pgTable(
     index("inventory_event_idx").on(t.eventId),
     check("inventory_qty_cost", sql`${t.quantity} >= 0 and ${t.unitCostKurus} >= 0`),
   ],
+);
+
+export const TASK_STATUSES = ["todo", "doing", "done"] as const;
+
+/** Organizatör görev dağılımı (PDF 18). */
+export const organizerTasks = pgTable(
+  "organizer_tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    assigneeId: uuid("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    status: text("status").notNull().default("todo"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("organizer_tasks_event_idx").on(t.eventId),
+    check("organizer_tasks_status", sql`${t.status} in (${list(TASK_STATUSES)})`),
+    check("organizer_tasks_title", sql`char_length(${t.title}) between 2 and 200`),
+  ],
+);
+
+/** Envanterden takıma ekipman teslimi. Stok aşımı veritabanı tetikleyicisiyle de engellenir. */
+export const equipmentLoans = pgTable(
+  "equipment_loans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id").notNull().references(() => inventoryItems.id, { onDelete: "cascade" }),
+    teamId: uuid("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+    quantity: integer("quantity").notNull(),
+    loanedAt: timestamp("loaned_at", { withTimezone: true }).notNull().defaultNow(),
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+  },
+  (t) => [index("equipment_loans_item_idx").on(t.itemId), check("equipment_loans_qty", sql`${t.quantity} > 0`)],
+);
+
+/** İkram / yemek planı. Maliyeti gider kaydı olarak tutulur. */
+export const meals = pgTable(
+  "meals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    servedAt: timestamp("served_at", { withTimezone: true }).notNull(),
+    title: text("title").notNull(),
+    menu: text("menu"),
+    headcount: integer("headcount").notNull().default(0),
+  },
+  (t) => [index("meals_event_idx").on(t.eventId, t.servedAt), check("meals_headcount", sql`${t.headcount} >= 0`)],
 );

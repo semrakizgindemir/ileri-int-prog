@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Script from "next/script";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
@@ -22,8 +22,10 @@ const init = `try{var d=document.documentElement;if(sessionStorage.getItem("intr
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Çerezden okunur: sayfa daha ilk çizimde doğru modda gelir (yanıp sönme yok).
+  const mode = (await cookies()).get("mode")?.value === "light" ? "light" : "dark";
   return (
-    <html lang="tr" data-palette="yagmur" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="tr" data-palette="yagmur" data-mode={mode} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <Script id="palette-init" strategy="beforeInteractive" nonce={nonce} dangerouslySetInnerHTML={{ __html: init }} />
         {children}

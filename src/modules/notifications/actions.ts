@@ -37,7 +37,7 @@ export async function createAnnouncementAction(_prev: FormState, f: FormData): P
       title: str(f, "title"),
       body: str(f, "body"),
       audienceRoles,
-      ...(publishAtRaw ? { publishAt: new Date(publishAtRaw) } : {}),
+      ...(publishAtRaw ? { publishAt: publishAtRaw } : {}),
       sendEmail,
     });
     const slug = (await getEventsByIds([eventId]))[0]?.slug;

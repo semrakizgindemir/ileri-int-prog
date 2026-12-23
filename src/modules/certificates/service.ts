@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
 import { formatDateTR } from "@/lib/datetime";
 import { db, isUniqueViolation } from "@/lib/db";
@@ -9,7 +10,7 @@ import { AppError, conflict, notFound, validationError } from "@/lib/errors";
 import { computeAttendanceRate } from "../attendance/rate";
 import { attendanceRecords } from "../attendance/schema";
 import { recordAudit } from "../audit/service";
-import { getEventsByIds, getSetting } from "../events/service";
+import { assertNotArchived, getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor, type Role } from "../identity/authorization";
 import { eventMemberships, users } from "../identity/schema";
 import { enqueueEmail } from "../notifications/service";
@@ -17,7 +18,7 @@ import { games } from "../submissions/schema";
 import { teamMembers } from "../teams/schema";
 import { trainingSessions } from "../training/schema";
 import { renderCertificatePdf } from "./pdf";
-import { CERTIFICATE_KINDS, certificates } from "./schema";
+import { CERTIFICATE_KINDS, certificates, certificateTemplates } from "./schema";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
@@ -25,8 +26,48 @@ const KIND_LABELS: Record<(typeof CERTIFICATE_KINDS)[number], string> = {
   participant: "Katılım Sertifikası",
   winner: "Başarı ve Ödül Sertifikası",
   instructor: "Eğitmen Teşekkür Belgesi",
+  assistant: "Yardımcı Eğitmen Teşekkür Belgesi",
   jury: "Jüri Teşekkür Belgesi",
 };
+
+const DEFAULT_BODY: Record<(typeof CERTIFICATE_KINDS)[number], string> = {
+  participant: "{{etkinlik}} eğitim kampı ve oyun geliştirme yarışmasına katılımından dolayı bu belge verilmiştir.",
+  winner: "{{etkinlik}} oyun geliştirme yarışmasında gösterdiği başarıdan dolayı bu belge verilmiştir.",
+  instructor: "{{etkinlik}} eğitim kampında verdiği eğitim için teşekkür ederiz.",
+  assistant: "{{etkinlik}} eğitim kampına yardımcı eğitmen olarak verdiği destek için teşekkür ederiz.",
+  jury: "{{etkinlik}} jürisinde görev aldığı için teşekkür ederiz.",
+};
+
+const templateSchema = z.object({
+  kind: z.enum(CERTIFICATE_KINDS, "Belge türü seçin."),
+  title: z.string().trim().min(2, "Başlık en az 2 karakter olmalı.").max(80),
+  body: z.string().trim().min(10, "Metin en az 10 karakter olmalı.").max(600),
+  signer: z.string().trim().max(120).default(""),
+}).strict();
+
+export async function listCertificateTemplates(actor: Actor, eventId: string) {
+  if (!can(actor, "certificate.manage", { eventId })) throw notFound();
+  const custom = new Map((await db().select().from(certificateTemplates).where(eq(certificateTemplates.eventId, eventId))).map((r) => [r.kind, r]));
+  return CERTIFICATE_KINDS.map((kind) => ({
+    kind,
+    label: KIND_LABELS[kind],
+    title: custom.get(kind)?.title ?? KIND_LABELS[kind],
+    body: custom.get(kind)?.body ?? DEFAULT_BODY[kind],
+    signer: custom.get(kind)?.signer ?? "",
+  }));
+}
+
+export async function saveCertificateTemplate(actor: Actor, eventId: string, input: unknown) {
+  if (!can(actor, "certificate.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
+  const p = templateSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  await db().transaction(async (tx) => {
+    await tx.insert(certificateTemplates).values({ eventId, ...p.data, updatedBy: actor.userId })
+      .onConflictDoUpdate({ target: [certificateTemplates.eventId, certificateTemplates.kind], set: { ...p.data, updatedBy: actor.userId } });
+    await recordAudit({ actorUserId: actor.userId, action: "certificate.template", resourceType: "event", resourceId: eventId, eventId, metadata: { kind: p.data.kind } }, tx);
+  });
+}
 
 /** Katılımcı sertifika koşulu: devam oranı ≥ attendance.min_rate ve (ayardan açıksa) teslim edilmiş oyun. */
 export async function checkParticipantCertificateEligibility(eventId: string, userId: string): Promise<{ eligible: boolean; reason?: string }> {
@@ -43,15 +84,12 @@ export async function checkParticipantCertificateEligibility(eventId: string, us
   }
 
   if (reqSub === 1) {
-    const memberTeams = await db().select({ teamId: teamMembers.teamId }).from(teamMembers).where(and(eq(teamMembers.eventId, eventId), eq(teamMembers.userId, userId)));
-    const hasSubmittedGame =
-      memberTeams.length > 0 &&
-      (
-        await db()
-          .select({ id: games.id })
-          .from(games)
-          .where(and(eq(games.eventId, eventId), eq(games.teamId, memberTeams[0]!.teamId)))
-      ).some(() => true);
+    const submitted = await db()
+      .select({ id: games.id })
+      .from(games)
+      .innerJoin(teamMembers, eq(teamMembers.teamId, games.teamId))
+      .where(and(eq(games.eventId, eventId), eq(teamMembers.userId, userId), isNull(teamMembers.leftAt), isNotNull(games.finalVersionId)));
+    const hasSubmittedGame = submitted.length > 0;
     if (!hasSubmittedGame) return { eligible: false, reason: "Oyun teslimi koşulu sağlanmadı." };
   }
 
@@ -80,7 +118,11 @@ export async function issueCertificate(
   const now = clock.now();
   const verifyCode = randomBytes(16).toString("base64url"); // 128-bit entropi, tahmin edilemez
   const serial = `BAUN-${event.year}-${randomBytes(3).toString("hex").toUpperCase()}`;
+  const [template] = await db().select().from(certificateTemplates).where(and(eq(certificateTemplates.eventId, eventId), eq(certificateTemplates.kind, input.kind)));
   const snapshot = {
+    title: template?.title ?? KIND_LABELS[input.kind],
+    body: (template?.body ?? DEFAULT_BODY[input.kind]).replaceAll("{{etkinlik}}", event.name).replaceAll("{{ad}}", user.fullName),
+    signer: template?.signer ?? "",
     fullName: user.fullName,
     eventName: event.name,
     eventYear: event.year,
@@ -117,7 +159,7 @@ export async function issueCertificate(
 export async function issueBulkCertificates(
   actor: Actor,
   eventId: string,
-  kind: "participant" | "instructor" | "jury",
+  kind: "participant" | "instructor" | "assistant" | "jury",
   opts: { skipEligibilityCheck?: boolean } = {},
   clock: Clock = systemClock,
 ) {
@@ -126,8 +168,10 @@ export async function issueBulkCertificates(
     kind === "participant"
       ? ["participant"]
       : kind === "instructor"
-        ? ["instructor", "assistant_instructor"]
-        : ["jury"];
+        ? ["instructor"]
+        : kind === "assistant"
+          ? ["assistant_instructor"]
+          : ["jury"];
 
   const rows = await db()
     .select({ userId: eventMemberships.userId })
@@ -217,7 +261,9 @@ export async function downloadCertificatePdf(actor: Actor, certificateId: string
     serial: cert.serial,
     fullName: cert.snapshot.fullName,
     eventName: cert.snapshot.eventName,
-    kindLabel: cert.snapshot.kindLabel,
+    title: cert.snapshot.title ?? cert.snapshot.kindLabel,
+    body: cert.snapshot.body ?? "",
+    signer: cert.snapshot.signer ?? "",
     issuedDateTR: cert.snapshot.issuedDateTR,
     verifyUrl,
     revoked: cert.status === "revoked",

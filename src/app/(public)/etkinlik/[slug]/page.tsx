@@ -175,7 +175,9 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
               {liveWall.map((m) => (
                 <figure key={m.id} className="px-card overflow-hidden p-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.imageUrl} alt={m.caption ?? m.albumTitle} referrerPolicy="no-referrer" className="h-40 w-full object-cover" />
+                  {m.kind === "video"
+                    ? <a href={m.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex h-40 w-full items-center justify-center underline">Videoyu aç ↗</a>
+                    : <img src={m.imageUrl} alt={m.caption ?? m.albumTitle} referrerPolicy="no-referrer" className="h-40 w-full object-cover" />}
                   {m.caption && <figcaption className="mt-2 px-1 text-xs text-muted">{m.caption}</figcaption>}
                 </figure>
               ))}

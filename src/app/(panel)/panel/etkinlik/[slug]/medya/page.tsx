@@ -7,8 +7,9 @@ import { formatDateTR } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
-import { listEventMediaGallery } from "@/modules/media/service";
-import { AddMediaForm, CreateAlbumForm, MediaItemActions } from "@/modules/media/ui/MediaForms";
+import { listEventMediaGallery, listTagOptions } from "@/modules/media/service";
+import { untagMediaAction } from "@/modules/media/actions";
+import { AddMediaForm, CreateAlbumForm, MediaItemActions, TagForm } from "@/modules/media/ui/MediaForms";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Medya galerisi — BAUNTEK Game Jam" };
@@ -24,15 +25,21 @@ const MEDIA_STATUS: Record<string, { label: string; tone: Tone }> = {
   visible: { label: "Görünür", tone: "ok" }, hidden: { label: "Gizli", tone: "neutral" }, removed: { label: "Kaldırıldı", tone: "danger" },
 };
 
-export default async function EventMediaPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventMediaPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ album?: string; etiket?: string; gun?: string }> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   // Rol izolasyonu: jüri medya galerisine giremez (404).
   const { actor } = await requireCan("media.access", { eventId: event.id });
   const canModerate = can(actor, "media.moderate", { eventId: event.id });
 
-  const gallery = await listEventMediaGallery(actor, event.id);
+  const [gallery, tagOptions] = await Promise.all([listEventMediaGallery(actor, event.id, { album: sp.album, tag: sp.etiket, day: sp.gun }), listTagOptions(actor, event.id)]);
+  const tagChoices = [
+    ...tagOptions.people.map((p) => [`user:${p.id}`, p.name] as const),
+    ...tagOptions.teams.map((t) => [`team:${t.id}`, `Takım: ${t.name}`] as const),
+  ];
+  const filtered = !!(sp.album || sp.etiket || sp.gun);
 
   return (
     <>
@@ -46,12 +53,23 @@ export default async function EventMediaPage({ params }: { params: Promise<{ slu
           </>
         }
       />
-      {gallery.items.length === 0 ? <Card><Empty title="Henüz fotoğraf yok" icon={<Images aria-hidden />}>{gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
+      <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Galeriyi filtrele">
+        <div><label htmlFor="f-album" className="label-text">Albüm</label>
+          <select id="f-album" name="album" defaultValue={sp.album ?? ""} className="input"><option value="">Tümü</option>{gallery.albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></div>
+        <div><label htmlFor="f-tag" className="label-text">Etiket</label>
+          <select id="f-tag" name="etiket" defaultValue={sp.etiket ?? ""} className="input"><option value="">Tümü</option>{[...tagOptions.people, ...tagOptions.teams].map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
+        <div><label htmlFor="f-day" className="label-text">Gün</label><input id="f-day" type="date" name="gun" defaultValue={sp.gun ?? ""} className="input" /></div>
+        <button type="submit" className="btn">Filtrele</button>
+        {filtered && <a href={`/panel/etkinlik/${event.slug}/medya`} className="btn btn-ghost">Temizle</a>}
+      </form>
+      {gallery.items.length === 0 ? <Card><Empty title={filtered ? "Filtreye uyan paylaşım yok" : "Henüz fotoğraf yok"} icon={<Images aria-hidden />}>{filtered ? "Filtreyi temizleyip tekrar dene." : gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
         <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {gallery.items.map((item) => (
             <article key={item.id} className="card overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.imageUrl} alt={item.caption ?? "Etkinlik fotoğrafı"} className="aspect-video w-full bg-surface-2 object-cover" />
+              {item.kind === "video"
+                ? <a href={item.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="link flex aspect-video w-full items-center justify-center bg-surface-2">Videoyu aç ↗</a>
+                : <img src={item.imageUrl} alt={item.caption ?? "Etkinlik fotoğrafı"} loading="lazy" className="aspect-video w-full bg-surface-2 object-cover" />}
               <div className="space-y-3 p-4">
                 <div>
                   {item.caption && <p className="font-medium">{item.caption}</p>}
@@ -74,6 +92,23 @@ export default async function EventMediaPage({ params }: { params: Promise<{ slu
                     {item.comments.map((c) => <li key={c.id}><span className="font-medium">{c.authorName}</span> <span className="text-muted">{c.body}</span></li>)}
                   </ul>
                 )}
+                {item.tags.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5 text-[0.8125rem]">
+                    {item.tags.map((t) => (
+                      <li key={t.id} className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5">
+                        <a href={`?etiket=${t.targetId}`}>{t.name}</a>
+                        {t.canRemove && (
+                          <form action={untagMediaAction} className="inline">
+                            <input type="hidden" name="eventId" value={event.id} />
+                            <input type="hidden" name="tagId" value={t.id} />
+                            <button type="submit" aria-label={`${t.name} etiketini kaldır`} className="text-muted">×</button>
+                          </form>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {item.status === "visible" && <TagForm eventId={event.id} mediaId={item.id} options={tagChoices} />}
                 <MediaItemActions eventId={event.id} mediaId={item.id} likeCount={item.likeCount} likedByMe={item.likedByMe} status={item.status} canModerate={canModerate} />
               </div>
             </article>

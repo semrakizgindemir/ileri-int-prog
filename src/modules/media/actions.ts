@@ -6,7 +6,7 @@ import { logError } from "@/lib/log";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import type { ALBUM_VISIBILITY, MEDIA_STATUSES, REPORT_REASONS } from "./schema";
-import { addMediaItem, commentMediaItem, createAlbum, likeMediaItem, moderateMediaItem, reportMediaItem } from "./service";
+import { addMediaItem, commentMediaItem, createAlbum, likeMediaItem, moderateMediaItem, reportMediaItem, tagMediaItem, untagMediaItem } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -40,10 +40,11 @@ export async function addMediaAction(_prev: FormState, f: FormData): Promise<For
     await addMediaItem(actor, eventId, {
       albumId: str(f, "albumId"),
       imageUrl: str(f, "imageUrl"),
+      videoUrl: str(f, "videoUrl"),
       caption: str(f, "caption"),
     });
     await rev(eventId);
-    return { ok: "Fotoğraf paylaşıldı." };
+    return { ok: "Paylaşıldı." };
   } catch (e) {
     const { status, message } = toPublicError(e);
     if (status === 500) logError("action failed", e, { module: "media" });
@@ -105,4 +106,26 @@ export async function moderateMediaAction(_prev: FormState, f: FormData): Promis
     if (status === 500) logError("action failed", e, { module: "media" });
     return { error: message };
   }
+}
+
+export async function tagMediaAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  const [kind, id] = str(f, "target").split(":");
+  try {
+    await tagMediaItem(actor, eventId, str(f, "mediaId"), kind === "team" ? { teamId: id } : { userId: id });
+    await rev(eventId);
+    return { ok: "Etiket eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) logError("action failed", e, { module: "media" });
+    return { error: message };
+  }
+}
+
+export async function untagMediaAction(f: FormData): Promise<void> {
+  const { actor } = await requireUser();
+  const eventId = str(f, "eventId");
+  await untagMediaItem(actor, eventId, str(f, "tagId"));
+  await rev(eventId);
 }

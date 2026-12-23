@@ -14,6 +14,7 @@ import {
   likeMediaAction,
   moderateMediaAction,
   reportMediaAction,
+  tagMediaAction,
 } from "../actions";
 
 const btn = "btn btn-primary";
@@ -63,10 +64,11 @@ export function AddMediaForm({
           options={albums.map((a) => [a.id, `${a.title} (${a.visibility === "public" ? "Herkese açık" : "Üyeler"})`] as const)}
         />
         <ImageUpload key={state.ok ?? ""} eventSlug={eventSlug} purpose="media" name="imageUrl" label="Fotoğraf" />
+        <Field id="md-video" name="videoUrl" type="url" label="veya video bağlantısı (https://…)" />
         <Field id="md-cap" name="caption" label="Açıklama (isteğe bağlı)" />
       </div>
       <FormMessage {...state} />
-      <button type="submit" disabled={pending} className={btn}>{pending ? "Paylaşılıyor…" : "Fotoğraf paylaş"}</button>
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Paylaşılıyor…" : "Paylaş"}</button>
     </form>
   );
 }
@@ -138,6 +140,19 @@ function ReportForm({ eventId, mediaId }: { eventId: string; mediaId: string }) 
       <Select id={`rep-${mediaId}`} name="reason" label="Neden" defaultValue="inappropriate" options={[["inappropriate", "Uygunsuz içerik"], ["copyright", "Telif hakkı"], ["privacy", "Gizlilik ihlali"], ["other", "Diğer"]]} />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className="btn btn-danger">{pending ? "Gönderiliyor…" : "Bildir"}</button>
+    </form>
+  );
+}
+
+export function TagForm({ eventId, mediaId, options }: { eventId: string; mediaId: string; options: Array<readonly [string, string]> }) {
+  const [state, onSubmit, pending] = useKeepForm(tagMediaAction, { toast: true });
+  return (
+    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="mediaId" value={mediaId} />
+      <div className="min-w-40 flex-1"><Select id={`tag-${mediaId}`} name="target" label="Kişi veya takım etiketle" options={[["", "Seçin…"], ...options]} /></div>
+      <button type="submit" disabled={pending} className="btn btn-sm">Etiketle</button>
+      {state.error && <span className="text-xs text-danger">{state.error}</span>}
     </form>
   );
 }

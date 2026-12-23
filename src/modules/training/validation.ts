@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { localDate } from "@/lib/zod-date";
 import { INSTRUCTOR_ROLES, MATERIAL_KINDS } from "./schema";
 
 const httpsOpt = z
@@ -20,8 +21,8 @@ export const sessionSchema = z
     title: z.string().trim().min(2, "Başlık en az 2 karakter olmalı.").max(160),
     description: z.string().trim().max(3000).transform((v) => v || null).optional().default(null),
     location: z.string().trim().max(200).transform((v) => v || null).optional().default(null),
-    startsAt: z.coerce.date(),
-    endsAt: z.coerce.date(),
+    startsAt: localDate,
+    endsAt: localDate,
     plannedMinutes: z.coerce.number().int().min(1).max(1440).optional(),
   })
   .strict()

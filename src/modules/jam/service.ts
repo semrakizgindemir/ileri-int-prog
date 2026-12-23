@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { localDate } from "@/lib/zod-date";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
@@ -14,15 +15,15 @@ const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 const themeSchema = z.object({
   theme: z.string().trim().min(2, "Tema en az 2 karakter olmalı.").max(200),
-  revealAt: z.coerce.date(),
+  revealAt: localDate,
 }).strict();
 
 const deadlineSchema = z.object({
-  submissionDeadline: z.coerce.date(),
+  submissionDeadline: localDate,
 }).strict();
 
 const extendSchema = z.object({
-  extendedDeadline: z.coerce.date(),
+  extendedDeadline: localDate,
   reason: z.string().trim().min(5, "Süre uzatma gerekçesi en az 5 karakter olmalı.").max(300),
 }).strict();
 

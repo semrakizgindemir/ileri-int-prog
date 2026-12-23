@@ -55,7 +55,7 @@ describe("Faz 7 & Faz 8 — Duyuru, Sertifika (kabul 22), Medya, Bütçe, Arşiv
     expect(revVerify?.status).toBe("revoked");
 
     const { pdf: revPdf } = await downloadCertificatePdf(part, cert.id);
-    expect(revPdf.toString("utf8")).toContain("GECERSIZ / IPTAL EDILDI");
+    expect(revPdf.toString("latin1")).toContain("GE\u00c7ERS\u00ddZ / \u00ddPTAL ED\u00ddLD\u00dd"); // Windows-1254
     expect(await verifyCertificateByCode("gecersiz-kod-1234567890")).toBeNull();
   });
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { localDate } from "@/lib/zod-date";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
@@ -17,7 +18,7 @@ const announcementSchema = z.object({
   title: z.string().trim().min(2, "Başlık en az 2 karakter olmalı.").max(120),
   body: z.string().trim().min(2, "İçerik en az 2 karakter olmalı.").max(4000),
   audienceRoles: z.array(z.string()).default([]).refine((rs) => rs.every((r) => VALID_ROLES.has(r)), "Geçersiz hedef rol."),
-  publishAt: z.coerce.date().optional(),
+  publishAt: localDate.optional(),
   sendEmail: z.boolean().optional().default(false),
 }).strict();
 

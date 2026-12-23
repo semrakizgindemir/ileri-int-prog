@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { toPublicError } from "@/lib/errors";
 import { logError } from "@/lib/log";
+import { parseLocalTR } from "@/lib/datetime";
 import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import type { AWARD_KINDS } from "./schema";
@@ -21,7 +22,7 @@ import {
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
-const optDate = (s: string) => (s.trim() ? new Date(s) : null);
+const optDate = (s: string) => parseLocalTR(s) ?? null; // form değeri Türkiye saatidir
 
 async function rev(eventId: string, gameSlug?: string) {
   const slug = (await getEventsByIds([eventId]))[0]?.slug;
