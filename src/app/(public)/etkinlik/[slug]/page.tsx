@@ -100,6 +100,12 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
           </section>
         )}
         {e.description && <section className="mt-12 text-left"><h2 className="mb-3 font-pixel text-2xl font-bold">Hakkında</h2><p className="whitespace-pre-line text-lg">{e.description}</p></section>}
+        {(e.location || e.contact) && (
+          <dl className="mt-10 space-y-1 text-left">
+            {e.location && <div className="flex gap-2"><dt className="font-semibold">Konum:</dt><dd>{e.location}</dd></div>}
+            {e.contact && <div className="flex gap-2"><dt className="font-semibold">İletişim:</dt><dd>{e.contact}</dd></div>}
+          </dl>
+        )}
         {e.rules && <section className="mt-10 text-left"><h2 className="mb-3 font-pixel text-2xl font-bold">Kurallar</h2><p className="whitespace-pre-line">{e.rules}</p></section>}
 
         {(["organizer", "instructor"] as const).map((k) => showcase[k].length > 0 && (

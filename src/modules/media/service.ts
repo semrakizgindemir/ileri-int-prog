@@ -2,15 +2,17 @@ import "server-only";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { isImageUrl } from "@/lib/image-url";
 import { forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { assertNotArchived } from "../events/service";
+import { storeUpload } from "../files/service";
 import { can, type Actor } from "../identity/authorization";
 import { users } from "../identity/schema";
 import { ALBUM_VISIBILITY, MEDIA_STATUSES, mediaAlbums, mediaComments, mediaItems, mediaLikes, mediaReports, REPORT_REASONS } from "./schema";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
-const httpsUrl = z.string().trim().regex(/^https:\/\/\S+$/, "Görsel adresi https:// ile başlamalı.");
+const imageUrl = z.string().trim().refine(isImageUrl, "Bir görsel yükleyin.");
 
 export async function createAlbum(actor: Actor, eventId: string, input: { title: string; visibility?: (typeof ALBUM_VISIBILITY)[number] }) {
   if (!can(actor, "media.access", { eventId })) throw notFound();
@@ -28,7 +30,7 @@ export async function addMediaItem(actor: Actor, eventId: string, input: { album
   if (!isUuid(input.albumId)) throw notFound();
   const [album] = await db().select().from(mediaAlbums).where(and(eq(mediaAlbums.id, input.albumId), eq(mediaAlbums.eventId, eventId))).limit(1);
   if (!album) throw notFound();
-  const p = httpsUrl.safeParse(input.imageUrl);
+  const p = imageUrl.safeParse(input.imageUrl);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db()
     .insert(mediaItems)
@@ -148,4 +150,29 @@ export async function listEventMediaGallery(actor: Actor, eventId: string) {
       };
     }),
   };
+}
+
+export async function uploadMediaImage(actor: Actor, eventId: string, data: Buffer, name: string, maxBytes: number) {
+  if (!can(actor, "media.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
+  const file = await storeUpload(actor, { purpose: "media", eventId, data, name, allowed: ["png", "jpeg"], maxBytes });
+  return { url: `/api/images/${file.id}` };
+}
+
+/**
+ * Yüklenen medya görselini kim görebilir: herkese açık albümdeki görünür öğe → herkes; aksi halde etkinlik üyesi
+ * (gizlenen/kaldırılan öğe yalnızca moderatör). Henüz öğeye bağlanmamış yükleme yalnızca sahibine görünür.
+ */
+export async function canSeeMediaFile(actor: Actor | null, file: { id: string; ownerUserId: string; eventId: string | null }) {
+  const rows = await db()
+    .select({ status: mediaItems.status, visibility: mediaAlbums.visibility, eventId: mediaItems.eventId })
+    .from(mediaItems)
+    .innerJoin(mediaAlbums, eq(mediaItems.albumId, mediaAlbums.id))
+    .where(eq(mediaItems.imageUrl, `/api/images/${file.id}`));
+  if (rows.length === 0) return actor?.userId === file.ownerUserId;
+  return rows.some((r) => {
+    if (r.visibility === "public" && r.status === "visible") return true;
+    if (!actor) return false;
+    return r.status === "visible" ? can(actor, "media.access", { eventId: r.eventId }) : can(actor, "media.moderate", { eventId: r.eventId });
+  });
 }

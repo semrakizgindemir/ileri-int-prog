@@ -22,6 +22,8 @@ export const events = pgTable(
     tagline: text("tagline"),
     description: text("description"),
     rules: text("rules"),
+    location: text("location"),
+    contact: text("contact"),
     applicationDeadline: timestamp("application_deadline", { withTimezone: true }),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),

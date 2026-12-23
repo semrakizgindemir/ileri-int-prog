@@ -12,9 +12,9 @@ export type Reminder = { userId: string; eventId: string; sourceId: string; titl
  * Tek bir hatırlatma: panel bildirimi + e-posta. UNIQUE(kullanıcı, tür, kaynak) sayesinde zamanlayıcı kaç kez
  * çalışırsa çalışsın kişi bir kez uyarılır; e-posta yalnızca bildirim yeni eklendiyse kuyruğa girer.
  */
-export async function deliverReminder(r: Reminder, clock: Clock = systemClock) {
+export async function deliverReminder(r: Reminder, clock: Clock = systemClock, kind: "reminder" | "system" = "reminder") {
   return db().transaction(async (tx) => {
-    const inserted = await tx.insert(inAppNotifications).values({ ...r, kind: "reminder" }).onConflictDoNothing().returning({ id: inAppNotifications.id });
+    const inserted = await tx.insert(inAppNotifications).values({ ...r, kind }).onConflictDoNothing().returning({ id: inAppNotifications.id });
     if (!inserted.length) return false;
     const user = await getUserForMail(r.userId);
     if (user) await enqueueEmail({ to: user.email, template: "reminder", payload: { userId: r.userId, title: r.title, body: r.body, link: r.link } }, clock, tx);

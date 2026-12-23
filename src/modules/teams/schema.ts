@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { bigint, check, index, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { IMAGE_URL_PATTERN } from "../../lib/image-url";
 import { CATEGORIES } from "../applications/schema";
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
@@ -40,12 +41,16 @@ export const teams = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    logoUrl: text("logo_url"),
+    profile: text("profile"),
     runId: uuid("run_id").references(() => teamFormationRuns.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique("teams_event_name").on(t.eventId, t.name),
     check("teams_name_len", sql`char_length(${t.name}) between 2 and 60`),
+    check("teams_logo_url", sql`${t.logoUrl} is null or ${t.logoUrl} ~ ${sql.raw(`'${IMAGE_URL_PATTERN}'`)}`),
+    check("teams_profile_len", sql`${t.profile} is null or char_length(${t.profile}) <= 500`),
   ],
 );
 

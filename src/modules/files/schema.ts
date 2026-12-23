@@ -3,7 +3,7 @@ import { check, index, integer, pgTable, text, timestamp, uuid } from "drizzle-o
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
 
-export const FILE_PURPOSES = ["transcript"] as const; // diğer amaçlar (oyun, medya, belge) ilgili fazlarda eklenir
+export const FILE_PURPOSES = ["transcript", "media", "public_image"] as const; // oyun paketleri ayrı depolanır
 export const FILE_TYPES = ["pdf", "png", "jpeg"] as const;
 const list = (xs: readonly string[]) => sql.raw(xs.map((x) => `'${x}'`).join(", "));
 

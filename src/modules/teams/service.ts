@@ -1,4 +1,5 @@
 import "server-only";
+import { isImageUrl } from "@/lib/image-url";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
@@ -6,6 +7,7 @@ import { db } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { assertNotArchived, getSetting } from "../events/service";
+import { storeUpload } from "../files/service";
 import { can, type Actor } from "../identity/authorization";
 import { users } from "../identity/schema";
 import { formBalancedTeams } from "./algorithm";
@@ -202,6 +204,30 @@ export async function renameTeam(actor: Actor, eventId: string, teamId: string, 
   const trimmed = name.trim();
   if (trimmed.length < 2 || trimmed.length > 60) throw validationError("Takım adı 2–60 karakter olmalı.");
   const [row] = await db().update(teams).set({ name: trimmed }).where(and(eq(teams.id, teamId), eq(teams.eventId, eventId))).returning();
+  if (!row) throw notFound();
+  return row;
+}
+
+/** Herkese açık görsel (takım logosu, oyun kapağı/ekran görüntüsü): aktif takım üyesi veya etkinlik yöneticisi yükleyebilir. */
+export async function uploadTeamImage(actor: Actor, eventId: string, data: Buffer, name: string, maxBytes: number) {
+  if (!can(actor, "event.manage", { eventId }) && !(await getMyActiveTeam(actor, eventId))) throw notFound();
+  await assertNotArchived(eventId);
+  const file = await storeUpload(actor, { purpose: "public_image", eventId, data, name, allowed: ["png", "jpeg"], maxBytes });
+  return { url: `/api/images/${file.id}` };
+}
+
+const profileSchema = z.object({
+  logoUrl: z.string().trim().transform((v) => v || null).refine((v) => v === null || isImageUrl(v), "Logo için bir görsel yükleyin."),
+  profile: z.string().trim().max(500, "Takım tanıtımı en fazla 500 karakter.").transform((v) => v || null),
+}).strict();
+
+/** Takım logosu ve tanıtımı (PDF 10): aktif takım üyesi veya organizatör. */
+export async function updateTeamProfile(actor: Actor, eventId: string, teamId: string, input: unknown) {
+  if (!can(actor, "team.manage", { eventId }) && !(await isActiveTeamMember(actor.userId, teamId))) throw notFound();
+  await assertNotArchived(eventId);
+  const p = profileSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  const [row] = await db().update(teams).set(p.data).where(and(eq(teams.id, teamId), eq(teams.eventId, eventId))).returning();
   if (!row) throw notFound();
   return row;
 }

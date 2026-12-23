@@ -17,7 +17,7 @@ export const findGameById = async (eventId: string, gameId: string, x: Executor 
 export const findPublishedGameBySlug = async (slug: string, x: Executor = db()) =>
   (
     await x
-      .select({ game: games, teamName: teams.name })
+      .select({ game: games, teamName: teams.name, teamLogoUrl: teams.logoUrl, teamProfile: teams.profile })
       .from(games)
       .innerJoin(teams, eq(games.teamId, teams.id))
       .where(and(eq(games.slug, slug), eq(games.status, "published")))

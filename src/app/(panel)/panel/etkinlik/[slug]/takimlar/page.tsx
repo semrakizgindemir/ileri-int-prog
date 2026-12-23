@@ -11,7 +11,7 @@ import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { listEventMembers } from "@/modules/identity/service";
 import { getMyActiveTeam, listEventTeams, listFormationRuns, listTeamChanges } from "@/modules/teams/service";
-import TeamControls, { MoveMemberForm, RemoveMemberForm, RenameTeamForm } from "@/modules/teams/ui/TeamControls";
+import TeamControls, { MoveMemberForm, RemoveMemberForm, RenameTeamForm, TeamProfileForm } from "@/modules/teams/ui/TeamControls";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Takımlar — BAUNTEK Game Jam" };
@@ -49,6 +49,13 @@ export default async function EventTeamsPage({ params, searchParams }: { params:
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {teams.map((t) => (
         <Card key={t.id} title={t.name} actions={<span className="hint">{t.members.length} kişi</span>}>
+          {(t.logoUrl || t.profile) && (
+            <div className="mb-3 flex items-start gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- yüklenen görsel yetkili uçtan gelir */}
+              {t.logoUrl && <img src={t.logoUrl} alt={`${t.name} logosu`} className="size-12 rounded-lg border border-line object-cover" />}
+              {t.profile && <p className="text-muted">{t.profile}</p>}
+            </div>
+          )}
           <ul className="space-y-2">
             {t.members.map((m) => <li key={m.userId} className="flex justify-between gap-3"><span>{m.fullName}</span><span className="text-muted">{roleName(m.roleInTeam)}</span></li>)}
           </ul>
@@ -63,7 +70,12 @@ export default async function EventTeamsPage({ params, searchParams }: { params:
         <PageHeader
           title="Takımım"
           description={mine ? `${mine.team.name}, ${mine.members.length} kişi` : undefined}
-          actions={mine && <Modal size="sm" trigger={<><Pencil aria-hidden />Takım adını değiştir</>} title="Takım adını değiştir"><RenameTeamForm eventId={event.id} teamId={mine.team.id} currentName={mine.team.name} /></Modal>}
+          actions={mine && (
+            <>
+              <Modal size="sm" trigger="Takım profili" title="Takım profili"><TeamProfileForm eventId={event.id} eventSlug={event.slug} teamId={mine.team.id} logoUrl={mine.team.logoUrl} profile={mine.team.profile} /></Modal>
+              <Modal size="sm" trigger={<><Pencil aria-hidden />Takım adını değiştir</>} title="Takım adını değiştir"><RenameTeamForm eventId={event.id} teamId={mine.team.id} currentName={mine.team.name} /></Modal>
+            </>
+          )}
         />
         {!mine ? <Card><Empty title="Henüz bir takımda değilsin" icon={<UsersRound aria-hidden />}>Takımlar kesinleştiğinde takım arkadaşların ve ortak girdileriniz burada görünür.</Empty></Card> : (
           <>

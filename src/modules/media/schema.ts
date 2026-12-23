@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, index, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { IMAGE_URL_PATTERN } from "../../lib/image-url";
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
 
@@ -40,7 +41,7 @@ export const mediaItems = pgTable(
   (t) => [
     index("media_items_album_idx").on(t.albumId, t.status),
     check("media_items_status", sql`${t.status} in (${list(MEDIA_STATUSES)})`),
-    check("media_items_url_https", sql`${t.imageUrl} ~ '^https://[^\\s]+$'`),
+    check("media_items_url", sql`${t.imageUrl} ~ ${sql.raw(`'${IMAGE_URL_PATTERN}'`)}`),
   ],
 );
 

@@ -25,6 +25,13 @@ export async function saveGameAction(_prev: FormState, f: FormData): Promise<For
       genre: str(f, "genre"),
       engine: str(f, "engine"),
       githubUrl: str(f, "githubUrl"),
+      technologies: str(f, "technologies"),
+      howToPlay: str(f, "howToPlay"),
+      memberTasks: str(f, "memberTasks"),
+      coverUrl: str(f, "coverUrl"),
+      screenshots: [0, 1, 2, 3, 4, 5].map((i) => str(f, `screenshot${i}`)).filter(Boolean),
+      videoUrl: str(f, "videoUrl"),
+      downloadUrl: str(f, "downloadUrl"),
     });
     await rev(eventId);
     return { ok: "Oyun bilgileri kaydedildi." };

@@ -1,5 +1,7 @@
 "use server";
 
+import { copyQuestions } from "../applications/service";
+import { copyJuryCriteria } from "../judging/service";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { toPublicError } from "@/lib/errors";
@@ -23,7 +25,14 @@ export async function createEventAction(_p: FormState, f: FormData): Promise<For
   const { actor } = await requireUser();
   let slug: string;
   try {
-    slug = (await createEvent(actor, { slug: str(f, "slug"), name: str(f, "name"), year: str(f, "year") })).slug;
+    const copyFromId = str(f, "copyFromId");
+    const created = await createEvent(actor, { slug: str(f, "slug"), name: str(f, "name"), year: str(f, "year"), copyFromId });
+    slug = created.slug;
+    // Sorular ve jüri kriterleri kendi modüllerinin kurallarından geçerek kopyalanır.
+    if (copyFromId) {
+      await copyQuestions(actor, copyFromId, created.id);
+      await copyJuryCriteria(actor, copyFromId, created.id);
+    }
   } catch (e) {
     return fail(e);
   }
@@ -35,7 +44,7 @@ export async function updateEventAction(_p: FormState, f: FormData): Promise<For
   try {
     const e = await updateEvent(actor, str(f, "eventId"), {
       name: str(f, "name"), year: str(f, "year"), status: str(f, "status"), kind: str(f, "kind"), tagline: str(f, "tagline"),
-      description: str(f, "description"), rules: str(f, "rules"),
+      description: str(f, "description"), rules: str(f, "rules"), location: str(f, "location"), contact: str(f, "contact"),
       applicationDeadline: str(f, "applicationDeadline"), startsAt: str(f, "startsAt"), endsAt: str(f, "endsAt"),
     });
     revalidatePath(`/etkinlik/${e.slug}`);

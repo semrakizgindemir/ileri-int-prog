@@ -17,7 +17,7 @@ export default async function EventSettingsPage({ params }: { params: Promise<{ 
       <Card title="Bilgiler ve tarihler">
         <EventInfoForm v={{
           id: e.id, name: e.name, year: e.year, status: e.status, kind: e.kind ?? "", tagline: e.tagline ?? "",
-          description: e.description ?? "", rules: e.rules ?? "",
+          description: e.description ?? "", rules: e.rules ?? "", location: e.location ?? "", contact: e.contact ?? "",
           applicationDeadline: toLocalInput(e.applicationDeadline), startsAt: toLocalInput(e.startsAt), endsAt: toLocalInput(e.endsAt),
         }} />
       </Card>

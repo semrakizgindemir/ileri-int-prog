@@ -20,7 +20,7 @@ export default async function EventsAdminPage() {
         description="Her yılın etkinliği ayrı bir çalışma alanıdır."
         actions={
           <Modal className="btn btn-primary" trigger={<><Plus aria-hidden />Yeni etkinlik</>} title="Yeni etkinlik" description="Taslak olarak açılır, yayınlayana kadar sitede görünmez.">
-            <CreateEventForm />
+            <CreateEventForm previous={events.map((e) => [e.id, `${e.name} (${e.year})`] as const)} />
           </Modal>
         }
       />

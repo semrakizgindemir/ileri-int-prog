@@ -53,3 +53,17 @@ export const insertShowcase = async (v: ShowcaseValues & { eventId: string; kind
 export const updateShowcase = async (id: string, v: ShowcaseValues, x: Executor = db()) =>
   (await x.update(eventShowcaseItems).set({ ...v, updatedAt: sql`now()` }).where(eq(eventShowcaseItems.id, id)).returning())[0];
 export const deleteShowcase = (id: string, x: Executor = db()) => x.delete(eventShowcaseItems).where(eq(eventShowcaseItems.id, id));
+
+/** Önceki etkinliğin ayarları, teması ve vitrin içeriği yeni etkinliğe kopyalanır (PDF 02). Tarihler kopyalanmaz. */
+export async function copyConfiguration(fromId: string, toId: string, userId: string, x: Executor) {
+  const settings = await x.select().from(eventSettings).where(eq(eventSettings.eventId, fromId));
+  if (settings.length) await x.insert(eventSettings).values(settings.map((s) => ({ eventId: toId, key: s.key, value: s.value, updatedBy: userId })));
+  const [theme] = await x.select().from(eventThemes).where(eq(eventThemes.eventId, fromId));
+  if (theme) {
+    const values = { ...theme, eventId: toId, updatedAt: undefined }; // undefined: veritabanı varsayılanı
+    await x.insert(eventThemes).values(values);
+    await x.insert(eventThemeVersions).values({ ...values, createdBy: userId });
+  }
+  const items = await x.select().from(eventShowcaseItems).where(eq(eventShowcaseItems.eventId, fromId));
+  if (items.length) await x.insert(eventShowcaseItems).values(items.map((v) => ({ ...v, id: undefined, createdAt: undefined, updatedAt: undefined, eventId: toId })));
+}

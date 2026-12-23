@@ -2,6 +2,7 @@ import { CalendarDays, ExternalLink, MessageCircleQuestion, Pencil, Plus, Star, 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge, Card, Empty, PageHeader, dateTime } from "@/components/panel/ui";
+import Calendar from "@/components/panel/Calendar";
 import Modal from "@/components/ui/Modal";
 import { formatDateTR, toLocalInput } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
@@ -55,9 +56,14 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
       />
       {sessions.length === 0 ? (
         <Card><Empty title="Henüz oturum yok" icon={<CalendarDays aria-hidden />}>{canManage ? "İlk oturumu sağ üstteki düğmeyle ekle." : "Oturumlar planlandığında burada görünür."}</Empty></Card>
-      ) : sessions.map((s) => (
+      ) : (
+        <>
+        <Card title="Takvim">
+          <Calendar items={sessions.map((s) => ({ id: s.id, title: s.title, day: toLocalInput(s.startsAt).slice(0, 10), time: toLocalInput(s.startsAt).slice(11, 16) }))} />
+        </Card>
+        {sessions.map((s) => (
+        <div key={s.id} id={`oturum-${s.id}`} className="scroll-mt-20">
         <Card
-          key={s.id}
           title={s.title}
           description={`${formatDateTR(s.startsAt, dateTime)} · ${s.plannedMinutes} dk${s.location ? ` · ${s.location}` : ""}`}
           actions={
@@ -143,7 +149,10 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
             )}
           </div>
         </Card>
-      ))}
+        </div>
+        ))}
+        </>
+      )}
     </>
   );
 }

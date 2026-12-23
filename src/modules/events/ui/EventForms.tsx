@@ -8,13 +8,15 @@ import { createEventAction, updateEventAction, updateSettingsAction, updateTheme
 
 const submit = "btn btn-primary";
 
-export function CreateEventForm() {
+export function CreateEventForm({ previous }: { previous: Array<readonly [string, string]> }) {
   const [state, onSubmit, pending] = useKeepForm(createEventAction);
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Field id="name" name="name" label="Etkinlik adı" required />
       <Field id="slug" name="slug" label="Adres (örn. game-jam-2028)" hint="Küçük harf, rakam ve tire. Sonradan değişmez." required pattern="[a-z0-9]+(-[a-z0-9]+)*" />
       <Field id="year" name="year" type="number" label="Yıl" defaultValue={new Date().getFullYear() + 1} required />
+      <Select id="copyFromId" name="copyFromId" label="Ayarları kopyala" options={[["", "Kopyalama"], ...previous]} />
+      <p className="hint">Kontenjan ve kurallar, tema, vitrin, başvuru soruları ve jüri kriterleri kopyalanır; tarihler ve kişiler kopyalanmaz.</p>
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={submit}>{pending ? "Açılıyor…" : "Taslak etkinlik aç"}</button>
     </form>
@@ -22,7 +24,7 @@ export function CreateEventForm() {
 }
 
 export type EventInfoValues = {
-  id: string; name: string; year: number; status: string; kind: string; tagline: string; description: string; rules: string;
+  id: string; name: string; year: number; status: string; kind: string; tagline: string; description: string; rules: string; location: string; contact: string;
   applicationDeadline: string; startsAt: string; endsAt: string;
 };
 
@@ -40,6 +42,8 @@ export function EventInfoForm({ v }: { v: EventInfoValues }) {
       <Field id="tagline" name="tagline" label="Kısa açıklama" defaultValue={v.tagline} />
       <TextArea id="description" name="description" label="Açıklama" defaultValue={v.description} />
       <TextArea id="rules" name="rules" label="Kurallar" defaultValue={v.rules} />
+      <Field id="location" name="location" label="Konum" defaultValue={v.location} maxLength={200} />
+      <Field id="contact" name="contact" label="İletişim (e-posta, telefon…)" defaultValue={v.contact} maxLength={200} />
       <div className="grid gap-4 sm:grid-cols-3">
         <Field id="applicationDeadline" name="applicationDeadline" type="datetime-local" label="Son başvuru" defaultValue={v.applicationDeadline} />
         <Field id="startsAt" name="startsAt" type="datetime-local" label="Başlangıç" defaultValue={v.startsAt} />

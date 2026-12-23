@@ -16,6 +16,7 @@ export const createEventSchema = z.object({
   slug: slugSchema,
   name: z.string().trim().min(3, "Ad en az 3 karakter.").max(100),
   year: z.coerce.number().int().min(2000).max(2100),
+  copyFromId: z.union([z.uuid(), z.literal("")]).optional(),
 }).strict();
 
 export const eventInfoSchema = z.object({
@@ -26,6 +27,8 @@ export const eventInfoSchema = z.object({
   tagline: optionalText(200),
   description: optionalText(5000),
   rules: optionalText(10000),
+  location: optionalText(200).optional().default(null),
+  contact: optionalText(200).optional().default(null),
   applicationDeadline: dateField,
   startsAt: dateField,
   endsAt: dateField,

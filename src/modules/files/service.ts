@@ -14,7 +14,7 @@ import { getStorage, newStorageKey, type FileStorage } from "./storage";
 type Purpose = (typeof FILE_PURPOSES)[number];
 
 // Amaç → sahibi dışında kimin erişebileceği (etkinlik kapsamlı eylem). Yeni dosya amacı buraya satır ekler.
-const REVIEWER_ACTION: Record<Purpose, Action> = { transcript: "application.review" };
+const REVIEWER_ACTION: Record<Purpose, Action> = { transcript: "application.review", media: "media.moderate", public_image: "event.manage" };
 
 export type StoreInput = { purpose: Purpose; eventId: string | null; data: Buffer; name: string; allowed: readonly DetectedType[]; maxBytes: number };
 
@@ -89,4 +89,15 @@ export async function purgeSystemFile(fileId: string, reason: string, storage: F
   });
   if (deleted) await storage.delete(deleted.storageKey).catch(() => undefined);
   return !!deleted;
+}
+
+/**
+ * Satır içi gösterilebilen görsel (yalnızca PNG/JPEG; transkript asla). Kimin görebileceğine ÇAĞIRAN karar verir:
+ * `public_image` herkese açık, `media` albüm görünürlüğüne bağlı.
+ */
+export async function readImage(fileId: string, storage: FileStorage = getStorage()) {
+  const file = /^[0-9a-f-]{36}$/i.test(fileId) ? await repo.findActive(fileId) : undefined;
+  if (!file || file.purpose === "transcript" || (file.detectedType !== "png" && file.detectedType !== "jpeg")) return null;
+  const load = () => storage.get(file.storageKey).catch(() => null);
+  return { file, load };
 }

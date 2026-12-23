@@ -45,6 +45,9 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
         )}
       </header>
 
+      {/* eslint-disable @next/next/no-img-element -- yüklenen görseller yetkili uçtan gelir */}
+      {data.game.coverUrl && <img src={data.game.coverUrl} alt={`${data.game.title} kapak görseli`} className="max-h-80 w-full rounded-lg object-cover" />}
+
       {playUrl && (
         <section className="px-card p-3" aria-label="HTML5 oyun alanı">
           {/* Kabul 23: allow-same-origin YOKTUR — opak origin sandbox iframe */}
@@ -62,6 +65,13 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
       <section className="px-card p-6 space-y-3">
         <h2 className="text-xl font-bold">Açıklama</h2>
         <p className="whitespace-pre-line text-sm">{data.game.description}</p>
+        {([["Nasıl oynanır?", data.game.howToPlay], ["Teknolojiler", data.game.technologies], ["Ekip görev dağılımı", data.game.memberTasks]] as const).map(([title, text]) => text && (
+          <div key={title}><h3 className="font-bold">{title}</h3><p className="whitespace-pre-line text-sm">{text}</p></div>
+        ))}
+        <p className="flex flex-wrap gap-4 text-sm">
+          {data.game.videoUrl && <a href={data.game.videoUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">Tanıtım videosu ↗</a>}
+          {data.game.downloadUrl && <a href={data.game.downloadUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">Oyunu indir ↗</a>}
+        </p>
         {data.game.githubUrl && (
           <p className="text-sm">
             <a href={data.game.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">
@@ -70,6 +80,19 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
           </p>
         )}
       </section>
+
+      {data.game.screenshots.length > 0 && (
+        <section aria-label="Ekran görüntüleri" className="grid gap-3 sm:grid-cols-2">
+          {data.game.screenshots.map((src, i) => <img key={src} src={src} alt={`${data.game.title} ekran görüntüsü ${i + 1}`} loading="lazy" className="w-full rounded-lg border border-line" />)}
+        </section>
+      )}
+
+      {(data.teamProfile || data.teamLogoUrl) && (
+        <section className="px-card flex items-start gap-4 p-6">
+          {data.teamLogoUrl && <img src={data.teamLogoUrl} alt={`${data.teamName} logosu`} className="size-16 rounded-lg object-cover" />}
+          <div><h2 className="text-xl font-bold">{data.teamName}</h2>{data.teamProfile && <p className="text-sm">{data.teamProfile}</p>}</div>
+        </section>
+      )}
     </main>
   );
 }

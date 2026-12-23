@@ -2,9 +2,11 @@
 
 import Field from "@/components/ui/Field";
 import { Select } from "@/components/ui/FormControls";
+import ImageUpload from "@/components/ui/ImageUpload";
+import { TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
-import { applyTeamsAction, moveMemberAction, previewTeamsAction, removeMemberAction, renameTeamAction } from "../actions";
+import { applyTeamsAction, moveMemberAction, previewTeamsAction, removeMemberAction, renameTeamAction, updateTeamProfileAction } from "../actions";
 
 const btn = "btn btn-primary";
 
@@ -121,6 +123,20 @@ export function RemoveMemberForm({ eventId, teams }: { eventId: string; teams: T
       <Field id="rm-reason" name="reason" label="Gerekçe (en az 5 karakter)" required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className="btn btn-danger">{pending ? "Çıkarılıyor…" : "Takımdan çıkar"}</button>
+    </form>
+  );
+}
+
+export function TeamProfileForm({ eventId, eventSlug, teamId, logoUrl, profile }: { eventId: string; eventSlug: string; teamId: string; logoUrl: string | null; profile: string | null }) {
+  const [state, onSubmit, pending] = useKeepForm(updateTeamProfileAction);
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="eventId" value={eventId} />
+      <input type="hidden" name="teamId" value={teamId} />
+      <ImageUpload eventSlug={eventSlug} purpose="team" name="logoUrl" label="Takım logosu" initial={logoUrl} />
+      <TextArea id="team-profile" name="profile" label="Takım tanıtımı" defaultValue={profile ?? ""} maxLength={500} />
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Kaydediliyor…" : "Profili kaydet"}</button>
     </form>
   );
 }

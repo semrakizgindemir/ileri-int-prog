@@ -398,3 +398,11 @@ export async function getMyPublicVote(actor: Actor | null, eventId: string) {
   if (!actor) return null;
   return (await repo.findPublicVote(eventId, actor.userId)) ?? null;
 }
+
+/** Yeni etkinliğe önceki etkinliğin kriterleri taslak olarak kopyalanır (PDF 02). */
+export async function copyJuryCriteria(actor: Actor, fromEventId: string, toEventId: string) {
+  if (!can(actor, "judging.manage", { eventId: fromEventId })) throw notFound();
+  const rows = await repo.listCriteria(fromEventId);
+  if (rows.length === 0) return;
+  await setJuryCriteria(actor, toEventId, rows.map(({ key, label, weight, minScore, maxScore }) => ({ key, label, weight, minScore, maxScore })));
+}

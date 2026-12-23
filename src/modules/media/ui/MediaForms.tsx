@@ -4,6 +4,7 @@ import { Flag, Heart, Send } from "lucide-react";
 import Field from "@/components/ui/Field";
 import { Select } from "@/components/ui/FormControls";
 import Modal from "@/components/ui/Modal";
+import ImageUpload from "@/components/ui/ImageUpload";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import {
@@ -42,9 +43,11 @@ export function CreateAlbumForm({ eventId, canPublic }: { eventId: string; canPu
 
 export function AddMediaForm({
   eventId,
+  eventSlug,
   albums,
 }: {
   eventId: string;
+  eventSlug: string;
   albums: Array<{ id: string; title: string; visibility: string }>;
 }) {
   const [state, onSubmit, pending] = useKeepForm(addMediaAction, { resetOnOk: true });
@@ -59,7 +62,7 @@ export function AddMediaForm({
           label="Albüm"
           options={albums.map((a) => [a.id, `${a.title} (${a.visibility === "public" ? "Herkese açık" : "Üyeler"})`] as const)}
         />
-        <Field id="md-url" name="imageUrl" type="url" label="Görsel adresi (https://…)" required />
+        <ImageUpload key={state.ok ?? ""} eventSlug={eventSlug} purpose="media" name="imageUrl" label="Fotoğraf" />
         <Field id="md-cap" name="caption" label="Açıklama (isteğe bağlı)" />
       </div>
       <FormMessage {...state} />

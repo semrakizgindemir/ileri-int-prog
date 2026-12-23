@@ -42,7 +42,7 @@ export default async function EventMediaPage({ params }: { params: Promise<{ slu
         actions={
           <>
             <Modal size="sm" trigger={<><FolderPlus aria-hidden />Albüm</>} title="Yeni albüm"><CreateAlbumForm eventId={event.id} canPublic={canModerate} /></Modal>
-            <Modal className="btn btn-primary" trigger={<><ImagePlus aria-hidden />Fotoğraf paylaş</>} title="Fotoğraf paylaş"><AddMediaForm eventId={event.id} albums={gallery.albums} /></Modal>
+            <Modal className="btn btn-primary" trigger={<><ImagePlus aria-hidden />Fotoğraf paylaş</>} title="Fotoğraf paylaş"><AddMediaForm eventId={event.id} eventSlug={event.slug} albums={gallery.albums} /></Modal>
           </>
         }
       />

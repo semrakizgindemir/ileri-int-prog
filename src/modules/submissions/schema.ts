@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { bigint, check, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { IMAGE_URL_PATTERN } from "../../lib/image-url";
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
 import { teams } from "../teams/schema";
@@ -22,6 +23,13 @@ export const games = pgTable(
     genre: text("genre"),
     engine: text("engine"),
     githubUrl: text("github_url"),
+    technologies: text("technologies"),
+    howToPlay: text("how_to_play"),
+    memberTasks: text("member_tasks"),
+    coverUrl: text("cover_url"),
+    screenshots: jsonb("screenshots").$type<string[]>().notNull().default([]),
+    videoUrl: text("video_url"),
+    downloadUrl: text("download_url"),
     status: text("status").notNull().default("draft"),
     finalVersionId: uuid("final_version_id"),
     reviewNote: text("review_note"),
@@ -32,6 +40,9 @@ export const games = pgTable(
     index("games_event_status_idx").on(t.eventId, t.status),
     check("games_status", sql`${t.status} in (${list(GAME_STATUSES)})`),
     check("games_title_len", sql`char_length(${t.title}) between 2 and 80`),
+    check("games_cover_url", sql`${t.coverUrl} is null or ${t.coverUrl} ~ ${sql.raw(`'${IMAGE_URL_PATTERN}'`)}`),
+    check("games_links_https", sql`(${t.videoUrl} is null or ${t.videoUrl} ~ '^https://[^[:space:]]+$') and (${t.downloadUrl} is null or ${t.downloadUrl} ~ '^https://[^[:space:]]+$')`),
+    check("games_screenshots_max", sql`jsonb_array_length(${t.screenshots}) <= 6`),
     check("games_slug_fmt", sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
   ],
 );

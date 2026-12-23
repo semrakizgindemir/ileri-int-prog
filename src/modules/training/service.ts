@@ -2,6 +2,10 @@ import "server-only";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { getEventsByIds } from "../events/service";
+import { listEventMembers } from "../identity/service";
+import { deliverReminder } from "../notifications/reminders";
+import { formatDateTR } from "@/lib/datetime";
 import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import * as repo from "./repo";
@@ -78,6 +82,23 @@ export async function createTrainingSession(actor: Actor, eventId: string, input
   });
 }
 
+/** Program değişikliği bildirimi (PDF 06): katılımcılar ve oturumun eğitmenleri, panel + e-posta. */
+async function notifyScheduleChange(eventId: string, session: { id: string; title: string }, body: string, recipients: string[]) {
+  const slug = (await getEventsByIds([eventId]))[0]?.slug;
+  for (const userId of new Set(recipients)) {
+    await deliverReminder(
+      { userId, eventId, sourceId: `training-change:${session.id}:${Date.now()}`, title: `Program değişikliği — ${session.title}`, body, link: `/panel/etkinlik/${slug}/egitim` },
+      undefined,
+      "system",
+    );
+  }
+}
+
+async function scheduleRecipients(actor: Actor, eventId: string, sessionId: string) {
+  const [members, teachers] = await Promise.all([listEventMembers(actor, eventId), repo.listInstructorsForSessions([sessionId])]);
+  return [...members.filter((m) => m.role === "participant").map((m) => m.userId), ...teachers.map((t) => t.row.userId)];
+}
+
 export async function updateTrainingSession(actor: Actor, eventId: string, sessionId: string, input: unknown) {
   if (!can(actor, "training.manage", { eventId })) throw notFound();
   await assertNotArchived(eventId);
@@ -86,12 +107,17 @@ export async function updateTrainingSession(actor: Actor, eventId: string, sessi
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const computedMins = Math.max(1, Math.round((p.data.endsAt.getTime() - p.data.startsAt.getTime()) / 60_000));
   const plannedMinutes = p.data.plannedMinutes ?? Math.min(1440, computedMins);
+  const before = await repo.findSession(eventId, sessionId);
   const row = await db().transaction(async (tx) => {
     const r = await repo.updateSession(eventId, sessionId, { ...p.data, plannedMinutes }, tx);
     if (r) await recordAudit({ actorUserId: actor.userId, action: "training.session_update", resourceType: "training_session", resourceId: r.id, eventId, metadata: { title: r.title } }, tx);
     return r;
   });
   if (!row) throw notFound();
+  if (before && (before.startsAt.getTime() !== row.startsAt.getTime() || before.endsAt.getTime() !== row.endsAt.getTime() || before.location !== row.location)) {
+    const when = formatDateTR(row.startsAt, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    await notifyScheduleChange(eventId, row, `"${row.title}" artık ${when}${row.location ? `, ${row.location}` : ""}.`, await scheduleRecipients(actor, eventId, row.id));
+  }
   return row;
 }
 
@@ -99,12 +125,14 @@ export async function deleteTrainingSession(actor: Actor, eventId: string, sessi
   if (!can(actor, "training.manage", { eventId })) throw notFound();
   await assertNotArchived(eventId);
   if (!isUuid(sessionId)) throw notFound();
+  const recipients = await scheduleRecipients(actor, eventId, sessionId); // silinmeden önce (eğitmen atamaları da silinir)
   const row = await db().transaction(async (tx) => {
     const r = await repo.deleteSession(eventId, sessionId, tx);
     if (r) await recordAudit({ actorUserId: actor.userId, action: "training.session_delete", resourceType: "training_session", resourceId: r.id, eventId }, tx);
     return r;
   });
   if (!row) throw notFound();
+  await notifyScheduleChange(eventId, row, `"${row.title}" oturumu programdan kaldırıldı.`, recipients);
   return row;
 }
 

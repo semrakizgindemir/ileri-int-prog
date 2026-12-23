@@ -47,7 +47,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
       {myTeam && mine && (
         <>
           {mine.game?.reviewNote && <p className={`notice ${mine.game.status === "rejected" ? "notice-danger" : ""}`}><span><strong className="font-medium">Organizatör notu:</strong> {mine.game.reviewNote}</span></p>}
-          <Card title="1. Oyun bilgileri" description={`${myTeam.team.name} takımı`}><GameInfoForm eventId={event.id} teamId={myTeam.team.id} initial={mine.game} /></Card>
+          <Card title="1. Oyun bilgileri" description={`${myTeam.team.name} takımı`}><GameInfoForm eventId={event.id} teamId={myTeam.team.id} eventSlug={event.slug} initial={mine.game} /></Card>
           {mine.game && (
             <Card title="2. HTML5 sürümü" description="Sürümü yükle, tarayıcıda dene, sonra jüri için kesinleştir."><UploadHtml5ZipForm eventSlug={event.slug} /></Card>
           )}

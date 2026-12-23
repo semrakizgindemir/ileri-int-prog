@@ -134,6 +134,13 @@
       "when": 1798035319986,
       "tag": "0018_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798035587281,
+      "tag": "0019_event_fields_images",
+      "breakpoints": true
     }
   ]
 }

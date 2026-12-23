@@ -4,6 +4,7 @@ import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { isImageUrl } from "@/lib/image-url";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { assertNotArchived, getSetting } from "../events/service";
@@ -16,6 +17,10 @@ import { signGamePreviewToken, verifyGamePreviewToken } from "./preview-token";
 import * as repo from "./repo";
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+
+const optional = (max: number) => z.string().trim().max(max, `En fazla ${max} karakter.`).transform((v) => v || null).optional().default(null);
+const httpsLink = (label: string) => z.string().trim().max(500).transform((v) => v || null)
+  .refine((v) => v === null || /^https:\/\/\S+$/.test(v), `${label} https:// ile başlamalı.`).optional().default(null);
 
 const gameSchema = z.object({
   title: z.string().trim().min(2, "Oyun adı en az 2 karakter olmalı.").max(80),
@@ -30,6 +35,13 @@ const gameSchema = z.object({
     .refine((v) => v === null || /^https:\/\/github\.com\/[^\s]+$/.test(v), "GitHub adresi https://github.com/… biçiminde olmalı.")
     .optional()
     .default(null),
+  technologies: optional(300),
+  howToPlay: optional(2000),
+  memberTasks: optional(1000),
+  coverUrl: z.string().trim().transform((v) => v || null).refine((v) => v === null || isImageUrl(v), "Kapak için bir görsel yükleyin.").optional().default(null),
+  screenshots: z.array(z.string().refine(isImageUrl, "Ekran görüntüsü için bir görsel yükleyin.")).max(6, "En fazla 6 ekran görüntüsü.").optional().default([]),
+  videoUrl: httpsLink("Tanıtım videosu"),
+  downloadUrl: httpsLink("İndirme bağlantısı"),
 }).strict();
 
 type BundleManifest = { files: Record<string, { key: string; mime: string }> };

@@ -25,9 +25,12 @@ export async function createEvent(actor: Actor, input: unknown) {
   if (!can(actor, "event.create")) throw forbidden();
   const p = createEventSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
+  const { copyFromId, ...data } = p.data;
+  if (copyFromId && !can(actor, "event.manage", { eventId: copyFromId })) throw notFound();
   try {
     return await db().transaction(async (tx) => {
-      const e = await repo.insert(p.data, tx);
+      const e = await repo.insert(data, tx);
+      if (copyFromId) await repo.copyConfiguration(copyFromId, e.id, actor.userId, tx);
       await recordAudit({ actorUserId: actor.userId, action: "event.create", resourceType: "event", resourceId: e.id, eventId: e.id, metadata: { slug: e.slug } }, tx);
       return e;
     });

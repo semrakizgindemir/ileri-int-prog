@@ -357,3 +357,9 @@ export async function purgeExpiredTranscripts(opts: { clock?: Clock; storage?: F
   }
   return { checkedEvents: candidateEvents.length, purgedFiles };
 }
+
+/** Yeni etkinliğe önceki etkinliğin ek başvuru soruları kopyalanır (PDF 02). */
+export async function copyQuestions(actor: Actor, fromEventId: string, toEventId: string) {
+  if (!can(actor, "event.manage", { eventId: fromEventId })) throw notFound();
+  for (const q of await listQuestions(fromEventId)) await addQuestion(actor, toEventId, { label: q.label, required: q.required });
+}

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge } from "@/components/panel/ui";
 import Field from "@/components/ui/Field";
 import { TextArea } from "@/components/ui/FormControls";
+import ImageUpload from "@/components/ui/ImageUpload";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
 import { finalizeVersionAction, reviewGamePublishAction, saveGameAction } from "../actions";
@@ -16,12 +17,18 @@ const btnSec = "btn btn-sm";
 export function GameInfoForm({
   eventId,
   teamId,
+  eventSlug,
   initial,
 }: {
   eventId: string;
   teamId: string;
-  initial: { title: string; description: string; genre: string | null; engine: string | null; githubUrl: string | null } | null;
+  eventSlug: string;
+  initial: {
+    title: string; description: string; genre: string | null; engine: string | null; githubUrl: string | null; technologies: string | null;
+    howToPlay: string | null; memberTasks: string | null; coverUrl: string | null; screenshots: string[]; videoUrl: string | null; downloadUrl: string | null;
+  } | null;
 }) {
+  const shots = initial?.screenshots ?? [];
   const [state, onSubmit, pending] = useKeepForm(saveGameAction);
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -33,7 +40,20 @@ export function GameInfoForm({
         <Field id="gm-engine" name="engine" label="Oyun motoru" placeholder="Godot, Unity, Canvas…" defaultValue={initial?.engine ?? ""} />
       </div>
       <Field id="gm-gh" name="githubUrl" type="url" label="GitHub bağlantısı (isteğe bağlı)" defaultValue={initial?.githubUrl ?? ""} placeholder="https://github.com/..." />
-      <TextArea id="gm-desc" name="description" label="Oyun açıklaması ve kontroller" defaultValue={initial?.description ?? ""} rows={4} required />
+      <TextArea id="gm-desc" name="description" label="Oyun açıklaması" defaultValue={initial?.description ?? ""} rows={4} required />
+      <TextArea id="gm-how" name="howToPlay" label="Nasıl oynanır? (kontroller)" defaultValue={initial?.howToPlay ?? ""} rows={3} maxLength={2000} />
+      <Field id="gm-tech" name="technologies" label="Kullanılan teknolojiler" defaultValue={initial?.technologies ?? ""} maxLength={300} />
+      <TextArea id="gm-tasks" name="memberTasks" label="Ekip içi görev dağılımı" defaultValue={initial?.memberTasks ?? ""} rows={3} maxLength={1000} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field id="gm-video" name="videoUrl" type="url" label="Tanıtım videosu bağlantısı" defaultValue={initial?.videoUrl ?? ""} placeholder="https://…" />
+        <Field id="gm-dl" name="downloadUrl" type="url" label="İndirme bağlantısı" defaultValue={initial?.downloadUrl ?? ""} placeholder="https://…" />
+      </div>
+      <ImageUpload eventSlug={eventSlug} purpose="team" name="coverUrl" label="Kapak görseli" initial={initial?.coverUrl} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {Array.from({ length: Math.min(6, shots.length + 2) }, (_, i) => (
+          <ImageUpload key={`${i}-${shots[i] ?? ""}`} eventSlug={eventSlug} purpose="team" name={`screenshot${i}`} label={`Ekran görüntüsü ${i + 1}`} initial={shots[i]} />
+        ))}
+      </div>
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>
         {pending ? "Kaydediliyor…" : initial ? "Oyun bilgilerini güncelle" : "Oyun kaydı oluştur"}
