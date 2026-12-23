@@ -49,6 +49,8 @@ export const SETTINGS = {
   "teams.size": { group: "Takımlar", label: "Hedef takım büyüklüğü", schema: int(2, 12), default: 5 },
   "teams.min_designers": { group: "Takımlar", label: "Takım başı en az tasarımcı", schema: int(0, 6), default: 1 },
   "teams.min_programmers": { group: "Takımlar", label: "Takım başı en az programcı", schema: int(0, 10), default: 1 },
+  "reminder.enabled": { group: "Hatırlatmalar", label: "Otomatik hatırlatmalar", schema: int(0, 1), default: 1, options: YES_NO_OPTS },
+  "reminder.hours_before": { group: "Hatırlatmalar", label: "Son tarihten kaç saat önce hatırlatılsın", schema: int(1, 168), default: 24 },
   "certificate.require_submission": { group: "Sertifika", label: "Katılımcı sertifikası için oyun teslimi zorunlu", schema: int(0, 1), default: 0, options: YES_NO_OPTS },
 } as const satisfies Record<string, SettingDef>;
 

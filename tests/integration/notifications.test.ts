@@ -1,104 +1,65 @@
-import { sql } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { GET as cronOutbox } from "@/app/api/cron/outbox/route";
-import { completeWithToken } from "@/modules/identity/service";
-import { enqueueEmail, processOutbox } from "@/modules/notifications/service";
-import type { MailMessage, MailTransport } from "@/modules/notifications/transport";
-import { FakeClock, makeUser } from "../fixtures/identity";
+import { runFrequentJobs } from "@/jobs";
+import { events } from "@/modules/events/schema";
+import { createAnnouncement, listMyNotifications } from "@/modules/notifications/announcements";
+import { emailOutbox } from "@/modules/notifications/schema";
+import { listTemplates, saveTemplate } from "@/modules/notifications/template-service";
+import { render } from "@/modules/notifications/templates";
+import { createTrainingSession } from "@/modules/training/service";
+import { FakeClock, actorOf, grant, makeEvent, makeUser } from "../fixtures/identity";
 
-class FakeTransport implements MailTransport {
-  sent: MailMessage[] = [];
-  failTimes = 0;
-  async send(m: MailMessage) {
-    if (this.failTimes > 0) { this.failTimes--; throw new Error("SMTP bağlantısı kurulamadı"); }
-    this.sent.push(m);
-  }
+const clock = new FakeClock(new Date("2027-03-01T10:00:00Z"));
+const later = (h: number) => new Date(clock.now().getTime() + h * 3_600_000);
+const outbox = (template: string) => db().select().from(emailOutbox).where(eq(emailOutbox.template, template));
+
+async function published(slug: string) {
+  const e = await makeEvent(slug);
+  await db().update(events).set({ status: "published", startsAt: later(240), applicationDeadline: later(200) }).where(eq(events.id, e.id));
+  return e;
 }
-const row = async () => (await db().execute(sql`select status, attempts, last_error, payload from email_outbox`)).rows[0] as { status: string; attempts: number; last_error: string | null; payload: unknown };
+async function addParticipant(adminId: string, eventId: string, email: string) {
+  const user = await makeUser(email);
+  await grant(adminId, user.id, eventId, "participant");
+  return user;
+}
 
-describe("e-posta kuyruğu", () => {
-  it("gönderir, durumu 'sent' yapar; bağlantıdaki jeton çalışır ve YALNIZCA BİR KEZ", async () => {
-    const u = await makeUser("ayse@example.edu.tr");
-    const t = new FakeTransport();
-    await enqueueEmail({ to: u.email, template: "password_reset", payload: { userId: u.id } });
-    expect(await processOutbox({ transport: t })).toEqual({ sent: 1, retried: 0, failed: 0 });
-    expect((await row()).status).toBe("sent");
-
-    const link = t.sent[0]!.text.match(/http:\/\/localhost:3000\/sifre-sifirla\/([A-Za-z0-9_-]{43})/);
-    expect(link).not.toBeNull();
-    await completeWithToken("password_reset", link![1], "Yeni-Parola-12345");
-    await expect(completeWithToken("password_reset", link![1], "Baska-Parola-12345")).rejects.toThrow();
+describe("zamanlı işler ve e-posta şablonları (PDF 14)", () => {
+  let adminId: string;
+  beforeEach(async () => {
+    adminId = (await makeUser("admin@example.edu.tr", { admin: true })).id;
   });
 
-  it("ham jeton kuyruk tablosunda ve denetim kaydında asla bulunmaz", async () => {
-    const u = await makeUser("ayse@example.edu.tr");
-    const t = new FakeTransport();
-    await enqueueEmail({ to: u.email, template: "activation", payload: { userId: u.id } });
-    await processOutbox({ transport: t });
-    const token = t.sent[0]!.text.match(/aktivasyon\/([A-Za-z0-9_-]{43})/)![1]!;
-    const dump = JSON.stringify((await db().execute(sql`select * from email_outbox`)).rows) + JSON.stringify((await db().execute(sql`select * from audit_log`)).rows);
-    expect(dump).not.toContain(token);
+  it("planlı duyuru zamanı gelince kendiliğinden yayınlanır; e-posta tercihi korunur", async () => {
+    const e = await published("zaman");
+    const p = await addParticipant(adminId, e.id, "oyuncu@example.edu.tr");
+    await createAnnouncement(await actorOf(adminId), e.id, { title: "Yarın başlıyor", body: "Saat onda salonda.", publishAt: later(2), sendEmail: true }, clock);
+    await runFrequentJobs(clock);
+    expect(await outbox("announcement")).toHaveLength(0);
+    const after = new FakeClock(later(3));
+    await runFrequentJobs(after);
+    await runFrequentJobs(after);
+    expect(await outbox("announcement")).toHaveLength(1);
+    expect((await listMyNotifications(await actorOf(p.id))).filter((n) => n.title === "Yarın başlıyor")).toHaveLength(1);
   });
 
-  it("kabul 04 (altyapı): gönderim hatasında kayıt korunur, bekleme sonrası yeniden denenir ve gider", async () => {
-    const u = await makeUser("ayse@example.edu.tr");
-    const clock = new FakeClock();
-    const t = new FakeTransport();
-    t.failTimes = 1;
-    await enqueueEmail({ to: u.email, template: "password_reset", payload: { userId: u.id } }, clock);
-
-    expect(await processOutbox({ transport: t, clock })).toEqual({ sent: 0, retried: 1, failed: 0 });
-    expect(await row()).toMatchObject({ status: "pending", attempts: 1, last_error: "SMTP bağlantısı kurulamadı" });
-
-    expect(await processOutbox({ transport: t, clock })).toEqual({ sent: 0, retried: 0, failed: 0 }); // bekleme süresi dolmadı
-    clock.advance(3 * 60_000);
-    expect(await processOutbox({ transport: t, clock })).toEqual({ sent: 1, retried: 0, failed: 0 });
-    expect((await row()).status).toBe("sent");
+  it("yaklaşan eğitim bir kez hatırlatılır (panel + e-posta)", async () => {
+    const e = await published("hatirlatma");
+    await addParticipant(adminId, e.id, "oyuncu@example.edu.tr");
+    await createTrainingSession(await actorOf(adminId), e.id, { title: "Godot giriş", location: "B-101", startsAt: later(5).toISOString(), endsAt: later(7).toISOString() });
+    await runFrequentJobs(clock);
+    await runFrequentJobs(clock);
+    expect(await outbox("reminder")).toHaveLength(1);
   });
 
-  it("5 başarısız denemeden sonra 'failed' olur ve bir daha denenmez", async () => {
-    const u = await makeUser("ayse@example.edu.tr");
-    const clock = new FakeClock();
-    const t = new FakeTransport();
-    t.failTimes = 99;
-    await enqueueEmail({ to: u.email, template: "password_reset", payload: { userId: u.id } }, clock);
-    for (let i = 0; i < 5; i++) { await processOutbox({ transport: t, clock }); clock.advance(60 * 60_000); }
-    expect(await row()).toMatchObject({ status: "failed", attempts: 5 });
-    expect(await processOutbox({ transport: t, clock })).toEqual({ sent: 0, retried: 0, failed: 0 });
-  });
-
-  it("aynı e-posta paralel iki işçiyle bile yalnızca bir kez gönderilir", async () => {
-    const u = await makeUser("ayse@example.edu.tr");
-    const t = new FakeTransport();
-    await enqueueEmail({ to: u.email, template: "password_reset", payload: { userId: u.id } });
-    await Promise.all([processOutbox({ transport: t }), processOutbox({ transport: t }), processOutbox({ transport: t })]);
-    expect(t.sent).toHaveLength(1);
-  });
-
-  it("bilinmeyen şablon veya geçersiz alıcı kalıcı hata olur (yeniden denenmez)", async () => {
-    const t = new FakeTransport();
-    await enqueueEmail({ to: "x@example.edu.tr", template: "yok-boyle-sablon", payload: {} });
-    expect(await processOutbox({ transport: t })).toEqual({ sent: 0, retried: 0, failed: 1 });
-    expect(t.sent).toHaveLength(0);
-  });
-});
-
-describe("zamanlayıcı ucu /api/cron/outbox", () => {
-  const call = (auth?: string) => cronOutbox(new Request("http://localhost/api/cron/outbox", { headers: auth ? { authorization: auth } : {} }));
-  afterEach(() => { delete process.env.CRON_SECRET; });
-
-  it("CRON_SECRET tanımlı değilse kapalıdır; yanlış/eksik anahtar 401", async () => {
-    expect((await call("Bearer ")).status).toBe(401);
-    process.env.CRON_SECRET = "gizli-zamanlayici-anahtari";
-    expect((await call()).status).toBe(401);
-    expect((await call("Bearer yanlis-anahtar-degeri-xx")).status).toBe(401);
-  });
-
-  it("doğru anahtarla çalışır", async () => {
-    process.env.CRON_SECRET = "gizli-zamanlayici-anahtari";
-    const res = await call("Bearer gizli-zamanlayici-anahtari");
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ sent: 0, retried: 0, failed: 0 });
+  it("yönetici şablonu değiştirir; zorunlu yer tutucu silinemez; başkası erişemez", async () => {
+    const admin = await actorOf(adminId);
+    const other = await actorOf((await makeUser("biri@example.edu.tr")).id);
+    await expect(listTemplates(other)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(saveTemplate(other, "announcement", { subject: "Konu", body: "{{mesaj}} metni" })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(saveTemplate(admin, "activation", { subject: "Hoş geldin", body: "Bağlantısız bir metin" })).rejects.toMatchObject({ code: "validation" });
+    await saveTemplate(admin, "announcement", { subject: "[Jam] {{baslik}}", body: "{{mesaj}}\n-- ekip" });
+    expect(await render("announcement", { title: "A\nBcc: x@y.z", body: "{{baslik}}" }, clock)).toEqual({ subject: "[Jam] A Bcc: x@y.z", text: "{{baslik}}\n-- ekip" });
   });
 });

@@ -37,6 +37,7 @@ export async function createAnnouncement(actor: Actor, eventId: string, input: u
         audienceRoles: p.data.audienceRoles,
         publishAt,
         status: "scheduled",
+        sendEmail: p.data.sendEmail,
         createdBy: actor.userId,
       })
       .returning();
@@ -45,13 +46,24 @@ export async function createAnnouncement(actor: Actor, eventId: string, input: u
   });
 
   if (publishAt <= clock.now()) {
-    await dispatchDueAnnouncements(eventId, { sendEmail: p.data.sendEmail, clock });
+    await dispatchDueAnnouncements(eventId, { clock });
   }
   return ann;
 }
 
+/** Bütün etkinliklerde zamanı gelen duyurular (zamanlayıcı/cron). */
+export async function dispatchAllDueAnnouncements(clock: Clock = systemClock) {
+  const due = await db()
+    .selectDistinct({ eventId: announcements.eventId })
+    .from(announcements)
+    .where(and(eq(announcements.status, "scheduled"), lte(announcements.publishAt, clock.now())));
+  let dispatched = 0;
+  for (const d of due) dispatched += (await dispatchDueAnnouncements(d.eventId, { clock })).dispatched;
+  return { dispatched };
+}
+
 /** Zamanı gelmiş duyuruları hedef kitleye tekil (ON CONFLICT DO NOTHING) olarak dağıtır. */
-export async function dispatchDueAnnouncements(eventId: string, opts: { sendEmail?: boolean; clock?: Clock } = {}) {
+export async function dispatchDueAnnouncements(eventId: string, opts: { clock?: Clock } = {}) {
   const clock = opts.clock ?? systemClock;
   const now = clock.now();
   const due = await db()
@@ -88,7 +100,7 @@ export async function dispatchDueAnnouncements(eventId: string, opts: { sendEmai
           .returning();
         if (res.length > 0) {
           delivered++;
-          if (opts.sendEmail) {
+          if (ann.sendEmail) {
             await enqueueEmail({ to: email, template: "announcement", payload: { title: ann.title, body: ann.body } }, clock, tx);
           }
         }

@@ -1,4 +1,4 @@
-import { check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
@@ -39,6 +39,7 @@ export const announcements = pgTable(
     audienceRoles: jsonb("audience_roles").$type<string[]>().notNull().default([]),
     publishAt: timestamp("publish_at", { withTimezone: true }).notNull().defaultNow(),
     status: text("status").notNull().default("scheduled"),
+    sendEmail: boolean("send_email").notNull().default(false),
     createdBy: uuid("created_by").notNull().references(() => users.id, { onDelete: "restrict" }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -71,3 +72,12 @@ export const inAppNotifications = pgTable(
     check("in_app_notif_kind", sql`${t.kind} in (${list(NOTIFICATION_KINDS)})`),
   ],
 );
+
+/** Yönetici tarafından değiştirilen e-posta şablonları; satır yoksa koddaki varsayılan metin kullanılır. */
+export const emailTemplates = pgTable("email_templates", {
+  key: text("key").primaryKey(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  updatedBy: uuid("updated_by").notNull().references(() => users.id, { onDelete: "restrict" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

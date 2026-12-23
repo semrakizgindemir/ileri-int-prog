@@ -4,6 +4,11 @@ import { Badge, Card, Empty, PageHeader, Table, dateTime, type Tone } from "@/co
 import { formatDateTR } from "@/lib/datetime";
 import { requireCan } from "@/modules/identity/context";
 import { listEmailOutbox } from "@/modules/notifications/service";
+import { resetTemplateAction } from "@/modules/notifications/actions";
+import { listTemplates } from "@/modules/notifications/template-service";
+import { EmailTemplateForm } from "@/modules/notifications/ui/NotificationForms";
+import ConfirmButton from "@/components/ui/ConfirmButton";
+import Modal from "@/components/ui/Modal";
 import { RetryOutboxButton, RunOutboxNowButton } from "@/modules/notifications/ui/OutboxControls";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +21,13 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
 
 const TEMPLATE: Record<string, string> = {
   activation: "Hesap etkinleştirme", password_reset: "Parola sıfırlama", application_received: "Başvuru alındı",
-  admission_offer: "Katılım daveti", announcement: "Duyuru", certificate_revoked: "Sertifika iptali",
+  admission_offer: "Katılım daveti", announcement: "Duyuru", reminder: "Hatırlatma", certificate_revoked: "Sertifika iptali",
 };
 
 export default async function EmailOutboxAdminPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const sp = await searchParams;
   const { actor } = await requireCan("user.manage"); // sistem yöneticisi değilse 404
-  const data = await listEmailOutbox(actor, { status: sp.status });
+  const [data, templates] = await Promise.all([listEmailOutbox(actor, { status: sp.status }), listTemplates(actor)]);
   const { pending, sent, failed } = data.summary;
   const base = "/panel/yonetim/eposta";
   const filters: Array<[string, string, number | undefined]> = [["", "Tümü", undefined], ["pending", "Bekleyen", pending], ["sent", "Gönderilen", sent], ["failed", "Hatalı", failed]];
@@ -58,6 +63,24 @@ export default async function EmailOutboxAdminPage({ searchParams }: { searchPar
             </tbody>
           </Table>
         )}
+      </Card>
+      <Card title="E-posta şablonları" flush>
+        <ul className="divide-y divide-line">
+          {templates.map((t) => (
+            <li key={t.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <span className="flex items-center gap-2">{t.label}{t.customized && <Badge tone="info">Özelleştirilmiş</Badge>}</span>
+              <span className="flex items-center gap-2">
+                {t.customized && (
+                  <form action={resetTemplateAction}>
+                    <input type="hidden" name="key" value={t.key} />
+                    <ConfirmButton className="btn btn-ghost btn-sm" message={`"${t.label}" şablonu varsayılan metne dönecek.`} confirmLabel="Geri dön">Varsayılana dön</ConfirmButton>
+                  </form>
+                )}
+                <Modal className="btn btn-sm" trigger="Düzenle" title={`Şablon: ${t.label}`}><EmailTemplateForm template={t} /></Modal>
+              </span>
+            </li>
+          ))}
+        </ul>
       </Card>
     </>
   );

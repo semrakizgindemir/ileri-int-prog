@@ -5,12 +5,13 @@ import Field from "@/components/ui/Field";
 import { Checkbox, TextArea } from "@/components/ui/FormControls";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
-import { createAnnouncementAction, markReadAction } from "../actions";
+import { createAnnouncementAction, markReadAction, saveTemplateAction } from "../actions";
 
 const btn = "btn btn-primary";
 
 const ROLE_OPTS = [
   ["participant", "Katılımcılar"],
+  ["applicant", "Başvuranlar"],
   ["instructor", "Eğitmenler"],
   ["assistant_instructor", "Yardımcı eğitmenler"],
   ["jury", "Jüri"],
@@ -50,6 +51,20 @@ export function CreateAnnouncementForm({ eventId }: { eventId: string }) {
       <Checkbox id="ann-mail" name="sendEmail" value="1" label="E-posta olarak da gönder" />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>{pending ? "Gönderiliyor…" : "Duyuruyu yayınla"}</button>
+    </form>
+  );
+}
+
+export function EmailTemplateForm({ template: t }: { template: { key: string; subject: string; body: string; vars: string[]; required: string[] } }) {
+  const [state, onSubmit, pending] = useKeepForm(saveTemplateAction);
+  return (
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <input type="hidden" name="key" value={t.key} />
+      <Field id={`subject-${t.key}`} name="subject" label="Konu" defaultValue={t.subject} maxLength={150} required />
+      <TextArea id={`body-${t.key}`} name="body" label="Metin" rows={9} defaultValue={t.body} maxLength={4000} required />
+      <p className="hint">Yer tutucular: {t.vars.map((v) => `{{${v}}}`).join(" ")}. Zorunlu: {t.required.map((v) => `{{${v}}}`).join(" ")}</p>
+      <FormMessage {...state} />
+      <button type="submit" disabled={pending} className={btn}>{pending ? "Kaydediliyor…" : "Şablonu kaydet"}</button>
     </form>
   );
 }
