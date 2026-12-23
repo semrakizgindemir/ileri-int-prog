@@ -12,6 +12,7 @@ export type FacultyOption = { id: string; name: string; departments: Array<{ id:
 export type ApplicationValues = {
   fullName: string; studentNo: string; phone: string; facultyId: string; departmentId: string; grade: string; gpa: string; category: string;
   githubUsername: string; portfolioUrl: string; experience: string; technologies: string; motivation: string;
+  answers: Record<string, string>;
 };
 
 export type RequiredFields = {
@@ -22,7 +23,7 @@ const submit = "btn btn-primary";
 
 export default function ApplicationForm(props: {
   eventId: string; slug: string; faculties: FacultyOption[]; initial: ApplicationValues; maxMb: number;
-  transcript: { id: string; name: string } | null; editing: boolean; requiredFields: RequiredFields;
+  transcript: { id: string; name: string } | null; editing: boolean; requiredFields: RequiredFields; questions: Array<{ id: string; label: string; required: boolean }>;
 }) {
   const [state, onSubmit, pending] = useKeepForm(saveApplicationAction);
   const [facultyId, setFacultyId] = useState(props.initial.facultyId);
@@ -93,6 +94,9 @@ export default function ApplicationForm(props: {
         <TextArea id="experience" name="experience" label={`Önceki oyun geliştirme deneyimi${props.requiredFields.experience ? " *" : ""}`} defaultValue={v.experience} maxLength={2000} required={props.requiredFields.experience} />
         <Field id="technologies" name="technologies" label={`Bildiğin teknoloji ve araçlar${props.requiredFields.technologies ? " *" : ""}`} defaultValue={v.technologies} maxLength={500} required={props.requiredFields.technologies} />
         <TextArea id="motivation" name="motivation" label={`Katılım motivasyonu${props.requiredFields.motivation ? " *" : ""}`} defaultValue={v.motivation} maxLength={3000} required={props.requiredFields.motivation} />
+        {props.questions.map((q) => (
+          <TextArea key={q.id} id={`q_${q.id}`} name={`q_${q.id}`} label={`${q.label}${q.required ? " *" : ""}`} defaultValue={v.answers[q.id] ?? ""} maxLength={1000} required={q.required} />
+        ))}
       </fieldset>
 
       <FormMessage {...state} />

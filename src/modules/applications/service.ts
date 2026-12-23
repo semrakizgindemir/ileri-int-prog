@@ -1,10 +1,10 @@
 import "server-only";
-import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or } from "drizzle-orm";
 import { db, isForeignKeyViolation, isUniqueViolation, uniqueConstraint } from "@/lib/db";
 import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, validationError } from "@/lib/errors";
 import { APPLICATION_TRANSITIONS } from "@/lib/state-machine";
-import { applications } from "./schema";
+import { applicationQuestions, applications, type ApplicationAnswer } from "./schema";
 import { recordAudit } from "../audit/service";
 import { assertNotArchived, getApplicationWindow, getEventsByIds, getSetting } from "../events/service";
 import { events } from "../events/schema";
@@ -16,7 +16,7 @@ import { addApplicantMembership, getStudentEligibility } from "../identity/servi
 import { hit } from "../identity/rate-limit";
 import { enqueueEmail } from "../notifications/service";
 import * as repo from "./repo";
-import { applicationSchema, departmentSchema, facultySchema } from "./validation";
+import { applicationSchema, departmentSchema, facultySchema, questionSchema } from "./validation";
 
 const DENIED: Record<string, string> = {
   inactive: "Hesabın pasif.",
@@ -126,7 +126,47 @@ async function parseAndCheck(_actor: Actor, eventId: string, input: unknown) {
   }
   const dep = await repo.findDepartment(p.data.departmentId);
   if (!dep || dep.facultyId !== p.data.facultyId) throw validationError("Seçilen bölüm, fakülteye ait değil."); // listeye bağlı: serbest metin yok
-  return p.data;
+  const questions = await listQuestions(eventId);
+  const answers: ApplicationAnswer[] = [];
+  for (const q of questions) {
+    const value = p.data.answers[q.id] ?? "";
+    if (q.required && !value) throw validationError(`"${q.label}" sorusu zorunlu.`);
+    if (value) answers.push({ id: q.id, label: q.label, value });
+  }
+  return { ...p.data, answers };
+}
+
+// ---------------------------------------------------------------- etkinliğe özel sorular
+export const listQuestions = (eventId: string) =>
+  db().select().from(applicationQuestions).where(eq(applicationQuestions.eventId, eventId)).orderBy(asc(applicationQuestions.createdAt));
+
+export async function addQuestion(actor: Actor, eventId: string, input: unknown) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
+  const p = questionSchema.safeParse(input);
+  if (!p.success) throw validationError(p.error.issues[0]!.message);
+  if ((await listQuestions(eventId)).length >= 15) throw validationError("Bir etkinliğe en fazla 15 ek soru eklenebilir.");
+  try {
+    return await db().transaction(async (tx) => {
+      const [row] = await tx.insert(applicationQuestions).values({ eventId, ...p.data }).returning();
+      await recordAudit({ actorUserId: actor.userId, action: "question.create", resourceType: "application_question", resourceId: row!.id, eventId }, tx);
+      return row!;
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) throw conflict("Bu soru zaten var.");
+    throw e;
+  }
+}
+
+export async function removeQuestion(actor: Actor, eventId: string, questionId: string) {
+  if (!can(actor, "event.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
+  if (!/^[0-9a-f-]{36}$/i.test(questionId)) throw notFound();
+  await db().transaction(async (tx) => {
+    const [row] = await tx.delete(applicationQuestions).where(and(eq(applicationQuestions.id, questionId), eq(applicationQuestions.eventId, eventId))).returning();
+    if (!row) throw notFound();
+    await recordAudit({ actorUserId: actor.userId, action: "question.delete", resourceType: "application_question", resourceId: row.id, eventId }, tx);
+  });
 }
 
 /**

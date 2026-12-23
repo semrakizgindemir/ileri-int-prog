@@ -16,11 +16,12 @@ import * as repo from "./repo";
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 export async function getCreativeConfig(eventId: string) {
-  const [conceptCount, colorCount] = await Promise.all([
+  const [conceptCount, colorCount, sentence] = await Promise.all([
     getSetting(eventId, "creative.concept_count"),
     getSetting(eventId, "creative.color_count"),
+    getSetting(eventId, "creative.sentence"),
   ]);
-  return { conceptCount, colorCount };
+  return { conceptCount, colorCount, sentence: sentence === 1 };
 }
 
 /** Katılımcı yalnızca KENDİ yaratıcı girdisini okur (takım kurulana dek gizli — PDF 09). */
@@ -55,7 +56,10 @@ export async function saveMyCreativeInput(
   const schema = z.object({
     concepts: z.array(z.string().trim().min(2, "Kavram en az 2 karakter olmalı.").max(60)).length(cfg.conceptCount, `Tam olarak ${cfg.conceptCount} kavram girmelisin.`),
     colors: z.array(z.string().trim().regex(HEX_RE, "Renk #RRGGBB biçiminde olmalı.")).length(cfg.colorCount, `Tam olarak ${cfg.colorCount} renk seçmelisin.`),
-    sentence: z.string().trim().min(3, "Cümle en az 3 karakter olmalı.").max(500, "Cümle en fazla 500 karakter olabilir."),
+    // Cümle kapalıysa gelen değer yok sayılır ve boş saklanır.
+    sentence: cfg.sentence
+      ? z.string().trim().min(3, "Cümle en az 3 karakter olmalı.").max(500, "Cümle en fazla 500 karakter olabilir.")
+      : z.unknown().transform(() => ""),
   }).strict();
 
   const p = schema.safeParse(input);

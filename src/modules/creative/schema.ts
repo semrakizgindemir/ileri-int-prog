@@ -22,6 +22,6 @@ export const creativeInputs = pgTable(
   (t) => [
     unique("creative_inputs_event_user").on(t.eventId, t.userId),
     index("creative_inputs_event_idx").on(t.eventId),
-    check("creative_inputs_sentence_len", sql`char_length(${t.sentence}) between 3 and 500`),
+    check("creative_inputs_sentence_len", sql`${t.sentence} = '' or char_length(${t.sentence}) between 3 and 500`),
   ],
 );

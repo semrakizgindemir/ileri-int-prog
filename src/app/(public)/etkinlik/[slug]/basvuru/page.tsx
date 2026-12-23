@@ -6,7 +6,7 @@ import { Badge, Card, Facts, PageHeader } from "@/components/panel/ui";
 import { formatDateTR } from "@/lib/datetime";
 import { getMyOffer } from "@/modules/admissions/service";
 import { OfferResponseForm } from "@/modules/admissions/ui/AdmissionControls";
-import { getFormOptions, getMyApplication, getRequiredFields, getTranscriptLimitBytes } from "@/modules/applications/service";
+import { getFormOptions, getMyApplication, getRequiredFields, getTranscriptLimitBytes, listQuestions } from "@/modules/applications/service";
 import { STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
 import ApplicationForm from "@/modules/applications/ui/ApplicationForm";
 import WithdrawApplicationButton from "@/modules/applications/ui/WithdrawApplicationButton";
@@ -47,12 +47,13 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
     return <>{head}<p role="alert" className="notice notice-danger">{WHY[eligibility.reason] ?? "Başvuru yapamazsın."}</p></>;
   }
 
-  const [faculties, limit, requiredFields] = await Promise.all([getFormOptions(), getTranscriptLimitBytes(event.id), getRequiredFields(event.id)]);
+  const [faculties, limit, requiredFields, questions] = await Promise.all([getFormOptions(), getTranscriptLimitBytes(event.id), getRequiredFields(event.id), listQuestions(event.id)]);
   const initial = {
     fullName: mine?.fullName ?? (eligibility.eligible ? eligibility.fullName : ""), studentNo: mine?.studentNo ?? "", phone: mine?.phone ?? "",
     facultyId: mine?.facultyId ?? "", departmentId: mine?.departmentId ?? "", grade: mine ? String(mine.grade) : "", gpa: mine ? mine.gpa.replace(".", ",") : "",
     category: mine?.category ?? "", githubUsername: mine?.githubUsername ?? "", portfolioUrl: mine?.portfolioUrl ?? "",
     experience: mine?.experience ?? "", technologies: mine?.technologies ?? "", motivation: mine?.motivation ?? "",
+    answers: Object.fromEntries((mine?.answers ?? []).map((a) => [a.id, a.value])),
   };
 
   return (
@@ -93,7 +94,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
       {win.open && eligibility.eligible && (!mine || mine.status === "submitted") && (
         <Card title={mine ? "Başvurunu güncelle" : "Başvuru formu"}>
           <ApplicationForm eventId={event.id} slug={event.slug} faculties={faculties} initial={initial} maxMb={Math.floor(limit / 1024 / 1024)} editing={!!mine}
-            requiredFields={requiredFields} transcript={mine ? { id: mine.transcriptFileId, name: "Yüklenen transkript" } : null} />
+            requiredFields={requiredFields} questions={questions} transcript={mine ? { id: mine.transcriptFileId, name: "Yüklenen transkript" } : null} />
         </Card>
       )}
     </>

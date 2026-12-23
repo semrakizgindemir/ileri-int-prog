@@ -154,6 +154,7 @@ export type ApplicationReviewSummary = {
   experience: string | null;
   technologies: string | null;
   motivation: string | null;
+  answers: Array<{ id: string; label: string; value: string }>;
   createdAt: Date;
   hasPreviousRejection: boolean;
   evaluationCount: number;
@@ -248,6 +249,7 @@ export async function listApplicationsForReview(actor: Actor, eventId: string, f
       experience: app.experience,
       technologies: app.technologies,
       motivation: app.motivation,
+      answers: app.answers,
       createdAt: app.createdAt,
       hasPreviousRejection,
       evaluationCount: appEvals.length,

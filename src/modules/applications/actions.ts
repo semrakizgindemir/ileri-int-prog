@@ -7,7 +7,7 @@ import { logError } from "@/lib/log";
 import { requireUser } from "../identity/context";
 import { getEventsByIds } from "../events/service";
 import { processOutbox } from "../notifications/service";
-import { createDepartment, createFaculty, deleteDepartment, deleteFaculty, saveApplication, withdrawApplication } from "./service";
+import { addQuestion, removeQuestion, createDepartment, createFaculty, deleteDepartment, deleteFaculty, saveApplication, withdrawApplication } from "./service";
 
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
@@ -22,6 +22,7 @@ export async function saveApplicationAction(_prev: FormState, f: FormData): Prom
       category: str(f, "category"), transcriptFileId: str(f, "transcriptFileId"),
       githubUsername: str(f, "githubUsername"), portfolioUrl: str(f, "portfolioUrl"),
       experience: str(f, "experience"), technologies: str(f, "technologies"), motivation: str(f, "motivation"),
+      answers: Object.fromEntries([...f.keys()].filter((k) => k.startsWith("q_")).map((k) => [k.slice(2), str(f, k)])),
     });
     if (created) after(() => processOutbox()); // onay e-postası kuyruktan gönderilir (başarısızsa yeniden denenir)
     const slug = (await getEventsByIds([eventId]))[0]?.slug;
@@ -48,6 +49,25 @@ export async function withdrawApplicationAction(_prev: FormState, f: FormData): 
     if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
   }
+}
+
+export async function addQuestionAction(_prev: FormState, f: FormData): Promise<FormState> {
+  const { actor } = await requireUser();
+  try {
+    await addQuestion(actor, str(f, "eventId"), { label: str(f, "label"), required: f.get("required") === "on" });
+    revalidatePath("/panel/etkinlik/[slug]/ayarlar/kurallar", "page");
+    return { ok: "Soru eklendi." };
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
+    return { error: message };
+  }
+}
+
+export async function removeQuestionAction(f: FormData): Promise<void> {
+  const { actor } = await requireUser();
+  await removeQuestion(actor, str(f, "eventId"), str(f, "questionId"));
+  revalidatePath("/panel/etkinlik/[slug]/ayarlar/kurallar", "page");
 }
 
 export async function createFacultyAction(_prev: FormState, f: FormData): Promise<FormState> {

@@ -33,7 +33,7 @@ export default async function EventCreativePage({ params }: { params: Promise<{ 
         title={canSubmit ? "Yaratıcı girdilerim" : "Yaratıcı girdiler"}
         description={canSubmit ? "Takımlar kurulana kadar diğer katılımcılardan gizlidir. Yarışma başlayana kadar güncelleyebilirsin." : `${completion?.length ?? 0} katılımcıdan ${done} kişi tamamladı.`}
       />
-      {canSubmit && <Card><CreativeForm eventId={event.id} conceptCount={cfg.conceptCount} colorCount={cfg.colorCount} initial={mine ?? null} /></Card>}
+      {canSubmit && <Card><CreativeForm eventId={event.id} conceptCount={cfg.conceptCount} colorCount={cfg.colorCount} sentence={cfg.sentence} initial={mine ?? null} /></Card>}
       {canManage && completion && (
         <Card flush>
           {completion.length === 0 ? <Empty title="Henüz katılımcı yok" /> : (

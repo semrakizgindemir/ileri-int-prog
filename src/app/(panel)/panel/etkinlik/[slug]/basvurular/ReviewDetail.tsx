@@ -28,7 +28,8 @@ export default async function ReviewDetail({ slug, id, inSheet = false }: { slug
   const nextApp = idx < allApps.length - 1 ? allApps[idx + 1] : null;
 
   const base = `/panel/etkinlik/${event.slug}/basvurular`;
-  const texts = [["Teknolojiler", app.technologies], ["Deneyim", app.experience], ["Motivasyon", app.motivation]].filter((t): t is [string, string] => !!t[1]);
+  const texts = [["Teknolojiler", app.technologies], ["Deneyim", app.experience], ["Motivasyon", app.motivation]].filter((t): t is [string, string] => !!t[1])
+    .concat(app.answers.map((a): [string, string] => [a.label, a.value]));
 
   return (
     <>

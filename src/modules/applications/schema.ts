@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, numeric, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, numeric, pgTable, smallint, text, timestamp, boolean, jsonb, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { events } from "../events/schema";
 import { files } from "../files/schema";
 import { users } from "../identity/schema";
@@ -25,6 +25,24 @@ export const departments = pgTable(
     sortOrder: smallint("sort_order").notNull().default(0),
   },
   (t) => [unique("departments_faculty_name").on(t.facultyId, t.name)],
+);
+
+export type ApplicationAnswer = { id: string; label: string; value: string };
+
+/** Organizatörün başvuru formuna eklediği sorular (PDF 03 "dinamik alan", PDF 20). */
+export const applicationQuestions = pgTable(
+  "application_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    required: boolean("required").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("application_questions_event_label").on(t.eventId, t.label),
+    check("application_questions_label_len", sql`char_length(${t.label}) between 2 and 200`),
+  ],
 );
 
 /**
@@ -54,6 +72,8 @@ export const applications = pgTable(
     experience: text("experience"),
     technologies: text("technologies"),
     motivation: text("motivation"),
+    // Etkinliğe özel soruların yanıtları; soru metni de saklanır ki soru sonradan silinse bile geçmiş okunur.
+    answers: jsonb("answers").$type<ApplicationAnswer[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

@@ -37,6 +37,13 @@ export const applicationSchema = z.object({
   experience: optionalText(2000),
   technologies: optionalText(500),
   motivation: optionalText(3000),
+  /** Ek soruların yanıtları: soru kimliği → metin. Zorunluluk serviste, etkinliğin sorularına göre denetlenir. */
+  answers: z.record(z.string(), z.string().trim().max(1000, "Yanıt en fazla 1000 karakter olabilir.")).default({}),
+}).strict();
+
+export const questionSchema = z.object({
+  label: z.string().trim().min(2, "Soru en az 2 karakter olmalı.").max(200, "Soru en fazla 200 karakter olabilir."),
+  required: z.boolean().default(false),
 }).strict();
 
 export type ApplicationInput = z.output<typeof applicationSchema>;

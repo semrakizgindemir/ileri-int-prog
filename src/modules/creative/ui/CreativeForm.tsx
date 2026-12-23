@@ -9,7 +9,7 @@ import { saveCreativeInputAction } from "../actions";
 const btn = "btn btn-primary";
 
 export default function CreativeForm(props: {
-  eventId: string; conceptCount: number; colorCount: number;
+  eventId: string; conceptCount: number; colorCount: number; sentence: boolean;
   initial: { concepts: string[]; colors: string[]; sentence: string } | null;
 }) {
   const [state, onSubmit, pending] = useKeepForm(saveCreativeInputAction);
@@ -26,7 +26,7 @@ export default function CreativeForm(props: {
           <Field key={i} id={`color-${i}`} name="colors" type="color" label={`Renk ${i + 1}`} defaultValue={props.initial?.colors[i] ?? "#e11d48"} required />
         ))}
       </div>
-      <TextArea id="sentence" name="sentence" label="İlham cümlesi" defaultValue={props.initial?.sentence ?? ""} maxLength={500} required />
+      {props.sentence && <TextArea id="sentence" name="sentence" label="İlham cümlesi" defaultValue={props.initial?.sentence ?? ""} maxLength={500} required />}
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className={btn}>{pending ? "Kaydediliyor…" : "Yaratıcı girdiyi kaydet"}</button>
     </form>
