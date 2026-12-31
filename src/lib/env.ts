@@ -12,7 +12,9 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   ALLOWED_EMAIL_DOMAIN: z.string().min(1),
-  UPLOAD_DIR: z.string().min(1),
+  // Yüklenen dosyaların yeri: klasör (disk) ya da veritabanı (db). Vercel'de disk kalıcı olmadığından varsayılan db'dir.
+  STORAGE_DRIVER: z.enum(["disk", "db"]).default(process.env.VERCEL ? "db" : "disk"),
+  UPLOAD_DIR: z.string().min(1).default("./storage"),
   // Kullanıcı başına toplam dosya kotası (MB)
   UPLOAD_USER_QUOTA_MB: z.coerce.number().int().positive().default(50),
   // GitHub API isteğe bağlı erişim anahtarı (hız sınırı artışı; repoya girmez)

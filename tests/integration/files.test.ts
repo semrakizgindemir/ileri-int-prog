@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { LocalDiskStorage } from "@/modules/files/storage";
+import { DatabaseStorage, LocalDiskStorage } from "@/modules/files/storage";
 import { deleteFile, openFile, storeUpload, type StoreInput } from "@/modules/files/service";
 import { actorOf, grant, makeEvent, makeUser } from "../fixtures/identity";
 import { MemoryStorage, pdf, png } from "../fixtures/files";
@@ -158,5 +158,20 @@ describe("yerel disk deposu", () => {
     await s.delete(key);
     await expect(s.get(key)).rejects.toThrow();
     expect(await readdir(dir)).toEqual(["0a"]); // kökün dışına hiçbir şey yazılmadı
+  });
+});
+
+describe("veritabanı deposu (Vercel)", () => {
+  it("diskle aynı davranır: ikili içeriği bozmaz, üzerine yazmaz, UUID olmayan anahtarı reddeder, silineni bulmaz", async () => {
+    const s = new DatabaseStorage();
+    const key = "0a1b2c3d-0000-4000-8000-000000000002";
+    const data = Buffer.from([0, 255, 0x25, 0x50, 0, 10]);
+    await s.put(key, data);
+    expect((await s.get(key)).equals(data)).toBe(true);
+    await expect(s.put(key, Buffer.from("y"))).rejects.toThrow();
+    expect((await s.get(key)).equals(data)).toBe(true);
+    await expect(s.get("../../etc/passwd")).rejects.toThrow("Geçersiz");
+    await s.delete(key);
+    await expect(s.get(key)).rejects.toThrow();
   });
 });

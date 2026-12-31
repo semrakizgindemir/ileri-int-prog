@@ -1,11 +1,8 @@
 // SADECE sentetik veri: uydurma kişiler, @demo.example alan adı. Gerçek öğrenci verisi asla buraya girmez.
 // Çalıştırma: npm run db:seed   (idempotent: tekrar çalıştırmak mükerrer kayıt üretmez)
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { env } from "@/lib/env";
 import { applications, departments, faculties } from "@/modules/applications/schema";
 import { attendanceRecords } from "@/modules/attendance/schema";
 import { budgetExpenses, budgetLines, inventoryItems, sponsorContributions } from "@/modules/budget/schema";
@@ -13,6 +10,7 @@ import { certificates } from "@/modules/certificates/schema";
 import { creativeInputs } from "@/modules/creative/schema";
 import { events, eventThemes, eventThemeVersions } from "@/modules/events/schema";
 import { files } from "@/modules/files/schema";
+import { getStorage } from "@/modules/files/storage";
 import type { Role } from "@/modules/identity/authorization";
 import { users } from "@/modules/identity/schema";
 import { assignMember, completeWithToken, createUser, issueToken, loadActor } from "@/modules/identity/service";
@@ -141,13 +139,10 @@ const FACULTIES: Record<string, string[]> = {
 
 const SYNTHETIC_PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n", "latin1");
 
-async function putDiskFile(key: string, data: Buffer) {
-  const root = path.resolve(env().UPLOAD_DIR);
-  const full = path.join(root, key.slice(0, 2), key);
-  const exists = await stat(full).then(() => true, () => false);
-  if (exists) return;
-  await mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
-  await writeFile(full, data, { mode: 0o600 });
+/** Uygulamanın kullandığı depoya yazar (disk ya da veritabanı); aynı anahtar varsa dokunmaz. */
+async function putFile(key: string, data: Buffer) {
+  const exists = await getStorage().get(key).then(() => true, () => false);
+  if (!exists) await getStorage().put(key, data);
 }
 
 /** Strict CSP (`default-src 'self'`) ile tam uyumlu, tarayıcıda oynanabilir sentetik HTML5 mini oyun paketi. */
@@ -188,10 +183,10 @@ async function seedHtml5Bundle(title: string, accent: string): Promise<{ manifes
       "game.js": { key: kJs, mime: "application/javascript; charset=utf-8" },
     },
   };
-  await putDiskFile(kHtml, html);
-  await putDiskFile(kCss, css);
-  await putDiskFile(kJs, js);
-  await putDiskFile(manifestKey, Buffer.from(JSON.stringify(manifest), "utf8"));
+  await putFile(kHtml, html);
+  await putFile(kCss, css);
+  await putFile(kJs, js);
+  await putFile(manifestKey, Buffer.from(JSON.stringify(manifest), "utf8"));
   return { manifestKey, fileCount: 3, totalBytes: html.length + css.length + js.length };
 }
 
@@ -285,7 +280,7 @@ async function main() {
     const [exists] = await db().select().from(applications).where(and(eq(applications.eventId, ev27), eq(applications.userId, uid)));
     if (!exists) {
       const storageKey = randomUUID();
-      await putDiskFile(storageKey, SYNTHETIC_PDF);
+      await putFile(storageKey, SYNTHETIC_PDF);
       const [f] = await db()
         .insert(files)
         .values({

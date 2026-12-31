@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, customType, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { events } from "../events/schema";
 import { users } from "../identity/schema";
 
 export const FILE_PURPOSES = ["transcript", "media", "public_image"] as const; // oyun paketleri ayrı depolanır
 export const FILE_TYPES = ["pdf", "png", "jpeg"] as const;
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const list = (xs: readonly string[]) => sql.raw(xs.map((x) => `'${x}'`).join(", "));
 
 /**
@@ -36,3 +37,13 @@ export const files = pgTable(
     check("files_name_len", sql`char_length(${t.originalName}) between 1 and 120`),
   ],
 );
+
+/**
+ * Dosya İÇERİĞİ — yalnızca `STORAGE_DRIVER=db` iken dolar (Vercel gibi kalıcı diski olmayan ortam).
+ * Oyun paketinin `files` satırı olmadığından yabancı anahtar yoktur; anahtar depo arayüzünün ürettiği UUID'dir.
+ */
+export const fileContents = pgTable("file_contents", {
+  storageKey: uuid("storage_key").primaryKey(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

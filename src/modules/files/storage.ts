@@ -2,11 +2,14 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { fileContents } from "./schema";
 
 /**
- * Depolama arayüzü: iş mantığı yalnızca bunu bilir. Yerelde disk, canlıda (Vercel'de disk yazılamaz) Blob/R2 uygulaması
- * `getStorage()` içinde değiştirilir; başka hiçbir yer değişmez. Anahtarlar HER ZAMAN bizim ürettiğimiz UUID'dir.
+ * Depolama arayüzü: iş mantığı yalnızca bunu bilir. Diskli sunucuda klasör, Vercel'de (disk kalıcı değil) veritabanı kullanılır;
+ * seçim yalnızca `getStorage()` içindedir. Anahtarlar HER ZAMAN bizim ürettiğimiz UUID'dir.
  */
 export interface FileStorage {
   put(key: string, data: Buffer): Promise<void>;
@@ -39,9 +42,29 @@ export class LocalDiskStorage implements FileStorage {
   }
 }
 
+/** İçeriği `file_contents` tablosunda tutar. Davranışı diskle aynıdır: üzerine yazmaz, olmayan anahtarda hata verir. */
+export class DatabaseStorage implements FileStorage {
+  private check(key: string) {
+    if (!KEY.test(key)) throw new Error("Geçersiz depolama anahtarı");
+    return key;
+  }
+
+  async put(key: string, data: Buffer) {
+    await db().insert(fileContents).values({ storageKey: this.check(key), data }); // birincil anahtar: aynı anahtar ikinci kez yazılamaz
+  }
+  async get(key: string) {
+    const [row] = await db().select({ data: fileContents.data }).from(fileContents).where(eq(fileContents.storageKey, this.check(key)));
+    if (!row) throw new Error("Dosya içeriği bulunamadı");
+    return row.data;
+  }
+  async delete(key: string) {
+    await db().delete(fileContents).where(eq(fileContents.storageKey, this.check(key)));
+  }
+}
+
 let cached: FileStorage | undefined;
 export function getStorage(): FileStorage {
-  cached ??= new LocalDiskStorage(path.resolve(env().UPLOAD_DIR));
+  cached ??= env().STORAGE_DRIVER === "db" ? new DatabaseStorage() : new LocalDiskStorage(path.resolve(/* turbopackIgnore: true */ env().UPLOAD_DIR));
   return cached;
 }
 /** Yalnızca testler: depolamayı değiştirir. */

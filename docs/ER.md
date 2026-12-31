@@ -246,6 +246,11 @@ erDiagram
     text name
     int2 sort_order
   }
+  file_contents {
+    uuid storage_key PK "STORAGE_DRIVER=db iken içerik"
+    bytea data
+    timestamptz created_at
+  }
   files {
     uuid id PK
     uuid owner_user_id FK

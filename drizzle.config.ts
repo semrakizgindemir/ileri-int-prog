@@ -4,5 +4,6 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/modules/*/schema.ts",
   out: "./db/migrations",
-  dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+  // Neon: göçler bağlantı havuzundan değil doğrudan veritabanına gider
+  dbCredentials: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || "" },
 });

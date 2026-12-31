@@ -96,11 +96,19 @@ export async function getSettings(actor: Actor, eventId: string): Promise<Settin
   });
 }
 
+const UPLOAD_LIMITS: ReadonlySet<SettingKey> = new Set(["upload.transcript_max_mb", "upload.game_max_mb", "upload.media_max_mb"]);
+
+/** Vercel 4,5 MB'tan büyük isteği uygulamaya hiç ulaştırmaz; kullanıcı anlaşılır hatayı bizden görsün diye sınır orada 4 MB'a iner. */
+function settingValue<K extends SettingKey>(key: K, value: unknown): SettingValue<K> {
+  const v = process.env.VERCEL && UPLOAD_LIMITS.has(key) ? Math.min(Number(value), 4) : value;
+  return v as SettingValue<K>;
+}
+
 /** Diğer modüllerin (başvuru, seçim, yoklama…) okuma noktası. Kayıt yoksa/bozuksa katalog varsayılanı. */
 export async function getSetting<K extends SettingKey>(eventId: string, key: K): Promise<SettingValue<K>> {
   const row = await repo.getSetting(eventId, key);
   const parsed = row ? SETTINGS[key].schema.safeParse(row.value) : null;
-  return (parsed?.success ? parsed.data : SETTINGS[key].default) as SettingValue<K>;
+  return settingValue(key, parsed?.success ? parsed.data : SETTINGS[key].default);
 }
 
 /** Tüm etkinlik ayarlarını TEK sorguda okur (N+1 önleme — özellikle seçim/rapor sıcak yollarında). */
@@ -108,7 +116,7 @@ export async function getSettingsSnapshot(eventId: string) {
   const stored = new Map((await repo.listSettings(eventId)).map((r) => [r.key, r.value]));
   return function read<K extends SettingKey>(key: K): SettingValue<K> {
     const parsed = stored.has(key) ? SETTINGS[key].schema.safeParse(stored.get(key)) : null;
-    return (parsed?.success ? parsed.data : SETTINGS[key].default) as SettingValue<K>;
+    return settingValue(key, parsed?.success ? parsed.data : SETTINGS[key].default);
   };
 }
 

@@ -1,13 +1,23 @@
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "./env";
+import { logError } from "./log";
 
 // Geliştirmede hot-reload bağlantıları çoğaltmasın diye havuz globalde tutulur.
 const g = globalThis as unknown as { __pool?: Pool };
 
 export function db() {
-  g.__pool ??= new Pool({ connectionString: env().DATABASE_URL, max: 10 });
+  g.__pool ??= createPool();
   return drizzle(g.__pool);
+}
+
+function createPool(): Pool {
+  const pool = new Pool({ connectionString: env().DATABASE_URL, max: 10 });
+  // Neon boşta kalınca uyur ve açık bağlantıyı kapatır; dinleyici olmazsa bu hata süreci düşürür. Sıradaki sorgu yeni bağlantı açar.
+  pool.on("error", (e) => logError("idle database connection failed", e, { module: "db" }));
+  attachDatabasePool(pool); // Vercel işlevi uyutmadan önce boştaki bağlantılar kapansın; başka ortamda etkisizdir
+  return pool;
 }
 
 /** PostgreSQL hata kodu (Drizzle sorgu hatasını sarar; asıl hata `cause` içindedir). */
