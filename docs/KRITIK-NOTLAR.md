@@ -16,11 +16,12 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 - [x] Landing sahte verisi (`landing-data.ts`) → DB (Faz 2'de bağlandı)
 
 ## Açık kararlar
-- [ ] Barındırma: Vercel + Neon + Blob/R2 + Resend + Cron **mu**, VPS mi — 2026-12-23: "şimdilik yerelde". PDF 27 canlı HTTPS istiyor; teslimden önce karar verilmeli (`DEPLOY.md`).
+- [x] Barındırma: **Vercel + Neon** (karar 2026-12-31). Dosyalar Blob yerine veritabanında: ek hesap gerektirmez, demo boyutu için yeter. Teslim 3 Ocak 2027.
+- [ ] **İlk gerçek yayın:** hesaplar, gizli anahtarlar ve `main` dalı (`DEPLOY.md` §4). Hat yalnız sahte Vercel komutlarıyla denendi.
 - [x] Varsayılan palet: **Yağmur** (karar 2026-12-15; cam ekran açılışı + yandan poster dino)
 
 ## Dosya altyapısı borçları (Faz 3 / dilim 1 ile doğdu)
-- [ ] **Blob/R2 uygulaması:** `FileStorage` arayüzünün canlı uygulaması (Vercel'de disk yazılamaz). Karar: arayüz arkasında, `getStorage()` tek değişim noktası.
+- [x] **Kalıcı diski olmayan ortam:** `DatabaseStorage` (`file_contents` tablosu, 2026-12-31). Neon ücretsiz planı 1 GB; dosyalar büyürse aynı arayüze Blob/R2 yazılır.
 - [x] **Yetim dosya temizliği:** hiçbir başvuruya bağlanmamış yüklemeler (`cleanupOrphanTranscripts` + `/api/cron/cleanup`).
 - [x] **Saklama politikası:** transkript seçim/arşiv sonrası yapılandırılabilir sürede (`application.retention_days`, varsayılan 90 gün) `purgeExpiredTranscripts` ile silinir (PDF 24).
 - [ ] **PDF taraması sınırlılığı:** yalnızca ham nesne adları taranıyor; sıkıştırılmış nesne akışlarındaki betik görülmez. Hafifletme: indirme `attachment`+`nosniff`+sandbox CSP, satır içi gösterim yok. İleride: ClamAV/harici tarama.
@@ -29,7 +30,7 @@ Bu dosya "sonra yaparız" denen ama atlanırsa puan kaybettiren işleri tutar. H
 ## Oyun yayını (2026-12-22)
 - [x] Yerel `GAME_ORIGIN` = `http://127.0.0.1:3000`. **Eski `.env` dosyalarında `localhost:3001` kaldıysa oyunlar açılmaz.**
 - [ ] Gerçek bir Godot ve Unity web çıktısını yükleyip dene (Unity: Compression Format = Disabled).
-- [ ] Barındırma seçilince istek gövdesi sınırına bak: Vercel fonksiyonları ~4,5 MB'ta keser, oyun zip'i için doğrudan Blob/R2 yüklemesi gerekir.
+- [x] Vercel istek gövdesini 4,5 MB'ta keser: yükleme ayarları orada en çok 4 MB sayılır (`events/service.ts`). Daha büyük oyun paketi Vercel'de yüklenemez.
 
 ## Denetim turu (2026-12-23)
 - [x] Tüm `datetime-local` girdileri Türkiye saati sayılır: yeni tarih alanında `localDate` (`src/lib/zod-date.ts`) veya `parseLocalTR` kullan.

@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmadı
+- Vercel + Neon üzerinde çalışabilir: dosyalar veritabanında tutulabilir (`STORAGE_DRIVER=db`).
+- `main` için otomatik yayın: önce kontrol, sonra yoklama, sorun çıkarsa geri dönüş.
+- `/api/health` durum adresi.
+
 ## 1.0.0 — 2026-12-23
 İlk tam sürüm (yerel).
 

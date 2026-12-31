@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2026-12-31 — Vercel + Neon hazırlığı ve yayın hattı
+- Yapıldı: dosya içeriği için `DatabaseStorage` + `0021_file_contents.sql`, `/api/health`, `vercel.json`, CI'a `deploy` işi ve `scripts/vercel-deploy.sh`; boşta kopan veritabanı bağlantısı artık süreci düşürmüyor; Vercel'de yükleme sınırı 4 MB.
+- Denendi: 80 birim, 130 entegrasyon testi, derleme. Vercel düzeninde (`VERCEL=1`, yazılamayan klasör, boş veritabanı) 31 e2e testinin 30'u geçti; kalan test 12 MB yüklüyor, 4 MB sınırında reddedilmesi beklenen davranış. Yayın betiğinin dört yolu (başarılı, kurulamadı, yoklama kaldı, canlı cevap vermedi) sahte komutlarla denendi.
+- Karar: Blob yerine veritabanı (ek hesap yok). Göçler eski kodu bozmamalı, çünkü geri dönüş veritabanını geri almaz.
+- Sırada: hesaplar ve ilk gerçek yayın (`DEPLOY.md` §4). Son tarih 3 Ocak 2027.
+
 ## 2026-12-23 — Denetim turu: eksik maddeler tamamlandı
 - Yapıldı: PDF 01, 02, 03, 06, 09, 10, 12, 14–21, 25, 27 eksikleri (ayrıntı `CHANGELOG.md`); tarih saat dilimi hatası; ER, yetki matrisi, API, dağıtım, test raporu belgeleri; yedek/geri yükleme ilk kez denendi.
 - Doğrulama: typecheck, lint (0 hata), 209/209 birim/entegrasyon, 31/31 e2e, 24/24 kabul, build.

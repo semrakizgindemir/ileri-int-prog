@@ -8,7 +8,7 @@ Kalan işlerin dilim dilim ayrıntılı planı: `docs/PLAN/README.md` (önce `00
 **Her oturumun başında** `docs/KRITIK-NOTLAR.md` (atlanmayacaklar: transkript PDF okuma, GitHub skorlama, borçlar, açık kararlar) ve `docs/JOURNAL.md` (son durum) okunur. **Her oturumun/dilimin sonunda** JOURNAL.md'ye girdi eklenir, bitenler KRITIK-NOTLAR'da işaretlenir. Veri modeli: `docs/ER.md`; savunma: `docs/DEFENSE.md`.
 
 ## Teknoloji
-Next.js 16 (App Router) + React 19 + TypeScript strict · PostgreSQL 16 + Drizzle ORM · Zod · Tailwind 4 + `motion` · Vitest + Playwright. Hedef: Vercel + Neon (karar kesinleşmedi).
+Next.js 16 (App Router) + React 19 + TypeScript strict · PostgreSQL 16 + Drizzle ORM · Zod · Tailwind 4 + `motion` · Vitest + Playwright. Hedef: Vercel + Neon (`docs/DEPLOY.md` §4).
 
 ## Komutlar
 `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run e2e` · `npm run db:generate` / `db:migrate` · `docker compose up -d` (Postgres + Mailpit).
