@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { toPublicError } from "@/lib/errors";
+import { AppError, toPublicError } from "@/lib/errors";
 import { logError } from "@/lib/log";
 import { requireUser } from "../identity/context";
 import { getEventsByIds } from "../events/service";
@@ -10,9 +10,10 @@ import { processOutbox } from "../notifications/service";
 import { addQuestion, removeQuestion, createDepartment, createFaculty, deleteDepartment, deleteFaculty, saveApplication, withdrawApplication } from "./service";
 
 export type FormState = { error?: string; ok?: string };
+export type ApplicationFormState = FormState & { fields?: Record<string, string> };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-export async function saveApplicationAction(_prev: FormState, f: FormData): Promise<FormState> {
+export async function saveApplicationAction(_prev: ApplicationFormState, f: FormData): Promise<ApplicationFormState> {
   const { actor } = await requireUser();
   const eventId = str(f, "eventId");
   try {
@@ -29,6 +30,7 @@ export async function saveApplicationAction(_prev: FormState, f: FormData): Prom
     if (slug) revalidatePath(`/etkinlik/${slug}/basvuru`);
     return { ok: created ? "Başvurun alındı. Onay e-postası gönderiliyor." : "Başvurun güncellendi." };
   } catch (e) {
+    if (e instanceof AppError && e.fields) return { error: e.message, fields: e.fields };
     const { status, message } = toPublicError(e);
     if (status === 500) logError("action failed", e, { module: "applications" });
     return { error: message };
@@ -64,10 +66,17 @@ export async function addQuestionAction(_prev: FormState, f: FormData): Promise<
   }
 }
 
-export async function removeQuestionAction(f: FormData): Promise<void> {
+export async function removeQuestionAction(_prev: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
-  await removeQuestion(actor, str(f, "eventId"), str(f, "questionId"));
+  try {
+    await removeQuestion(actor, str(f, "eventId"), str(f, "questionId"));
+  } catch (e) {
+    const { status, message } = toPublicError(e);
+    if (status === 500) logError("action failed", e, { module: "applications" });
+    return { error: message };
+  }
   revalidatePath("/panel/etkinlik/[slug]/ayarlar/kurallar", "page");
+  return { ok: "Soru kaldırıldı." };
 }
 
 export async function createFacultyAction(_prev: FormState, f: FormData): Promise<FormState> {

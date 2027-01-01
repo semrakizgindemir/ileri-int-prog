@@ -7,6 +7,7 @@ import { toPublicError } from "@/lib/errors";
 import { logError } from "@/lib/log";
 import { enqueueEmail, processOutbox } from "../notifications/service";
 import { clearSessionCookie, getCurrentUser, getSessionToken, requestContext, requireUser, setSessionCookie } from "./context";
+import { demoLogin } from "./demo";
 import { safeNext } from "./redirect";
 import { registerStudent, assignMemberByEmail, changePassword, createUserByAdmin, removeMember, resendActivationByAdmin, setUserActive, completeWithToken, login, logout, requestPasswordReset, updateProfile } from "./service";
 
@@ -23,6 +24,14 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     return { error: message };
   }
   redirect(safeNext(formData.get("next")));
+}
+
+/** "Siteyi gez": düğmenin değeri `hesap|adres`. Hesap sunucudaki listeden doğrulanır, adres yalnızca site içi olabilir. */
+export async function demoLoginAction(formData: FormData): Promise<void> {
+  const [account, to] = String(formData.get("git") ?? "").split("|");
+  const session = await demoLogin(account ?? "", await getSessionToken(), await requestContext());
+  await setSessionCookie(session.token, session.expiresAt);
+  redirect(safeNext(to));
 }
 
 export async function logoutAction() {
@@ -52,6 +61,9 @@ export async function requestResetAction(_prev: FormState, formData: FormData): 
   return { ok: "Bu e-posta ile kayıtlı bir hesap varsa, parola sıfırlama bağlantısı gönderildi." };
 }
 
+/** Kayda gelirken istenen sayfa (ör. başvuru formu) e-posta ve giriş boyunca taşınır; yoksa boş döner. */
+const nextQuery = (v: unknown, sep: "?" | "&") => { const to = safeNext(v); return to === "/panel" ? "" : `${sep}next=${encodeURIComponent(to)}`; };
+
 async function setPassword(purpose: "activation" | "password_reset", formData: FormData): Promise<FormState> {
   const password = String(formData.get("password") ?? "");
   if (password !== String(formData.get("confirm") ?? "")) return { error: "Parolalar eşleşmiyor." };
@@ -60,7 +72,7 @@ async function setPassword(purpose: "activation" | "password_reset", formData: F
   } catch (e) {
     return fail(e);
   }
-  redirect("/giris?ok=parola");
+  redirect(`/giris?ok=parola${nextQuery(formData.get("next"), "&")}`);
 }
 export const activateAction = async (_p: FormState, f: FormData) => setPassword("activation", f);
 export const resetPasswordAction = async (_p: FormState, f: FormData) => setPassword("password_reset", f);
@@ -101,10 +113,16 @@ export async function createUserAction(_prev: FormState, formData: FormData): Pr
   return { ok: "Hesap açıldı; aktivasyon bağlantısı e-postayla gönderiliyor." };
 }
 
-export async function setActiveAction(formData: FormData): Promise<void> {
+export async function setActiveAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { actor } = await requireUser();
-  await setUserActive(actor, String(formData.get("userId") ?? ""), formData.get("active") === "1");
+  const active = formData.get("active") === "1";
+  try {
+    await setUserActive(actor, String(formData.get("userId") ?? ""), active);
+  } catch (e) {
+    return fail(e);
+  }
   revalidatePath("/panel/yonetim/kullanicilar");
+  return { ok: active ? "Kullanıcı etkinleştirildi." : "Kullanıcı pasifleştirildi." };
 }
 
 export async function resendActivationAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -132,10 +150,15 @@ export async function assignMemberAction(_prev: FormState, formData: FormData): 
   return { ok: "Rol atandı." };
 }
 
-export async function removeMemberAction(formData: FormData): Promise<void> {
+export async function removeMemberAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const { actor } = await requireUser();
-  await removeMember(actor, String(formData.get("membershipId") ?? ""));
+  try {
+    await removeMember(actor, String(formData.get("membershipId") ?? ""));
+  } catch (e) {
+    return fail(e);
+  }
   revalidatePath("/panel/etkinlik/[slug]/uyeler", "page");
+  return { ok: "Rol kaldırıldı." };
 }
 
 /** Hesap var da olsa yok da olsa AYNI yanıt (yalnızca alan adı kuralı ve hız sınırı farklı yanıt verir). */
@@ -143,7 +166,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   try {
     const found = await registerStudent({ email: String(formData.get("email") ?? ""), fullName: String(formData.get("fullName") ?? "") }, await requestContext());
     if (found) {
-      await enqueueEmail({ to: found.user.email, template: "activation", payload: { userId: found.user.id } });
+      await enqueueEmail({ to: found.user.email, template: "activation", payload: { userId: found.user.id, next: nextQuery(formData.get("next"), "?") } });
       after(() => processOutbox());
     }
   } catch (e) {

@@ -1,14 +1,14 @@
+import { Archive } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import AppShell from "@/components/panel/AppShell";
 import { eventNav } from "@/components/panel/eventNav";
 import { EVENT_STATUS, ROLE_LABELS } from "@/components/panel/labels";
 import { Badge } from "@/components/panel/ui";
-import { PHASES } from "@/modules/events/progress";
-import { getEventBySlug, getEventProgress } from "@/modules/events/service";
+import { env } from "@/lib/env";
+import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
-import { areResultsAnnounced } from "@/modules/judging/service";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
 
 /**
@@ -21,7 +21,6 @@ export default async function EventLayout({ children, params }: { children: Reac
   if (!event) notFound();
   const { user, actor } = await requireCan("event.panel.access", { eventId: event.id });
   const unreadCount = await countUnreadNotifications(actor);
-  const progress = await getEventProgress(event, await areResultsAnnounced(event.id));
   const status = EVENT_STATUS[event.status];
   const roles = actor.memberships.filter((m) => m.eventId === event.id).map((m) => ROLE_LABELS[m.role]);
   const base = `/panel/etkinlik/${event.slug}`;
@@ -29,19 +28,26 @@ export default async function EventLayout({ children, params }: { children: Reac
   return (
     <AppShell
       navLabel="Etkinlik menüsü"
-      groups={eventNav(actor, event)}
-      stages={{ id: event.id, titles: PHASES, phase: progress.phase }}
+      items={eventNav(actor, event)}
       event={{
+        name: event.name,
+        year: event.year,
+        base,
         status: <Badge tone={status?.tone}>{status?.label ?? event.status}</Badge>,
         siteHref: event.status === "draft" ? undefined : event.status === "archived" ? `/arsiv/${event.slug}` : `/etkinlik/${event.slug}`,
       }}
-      crumbs={[{ href: "/panel", label: "Panel" }, { href: base, label: `${event.name} ${event.year}` }]}
       userName={user.fullName}
       roleLabel={actor.isSystemAdmin ? "Sistem yöneticisi" : roles.join(", ")}
       unreadCount={unreadCount}
+      demo={env().DEMO_LOGIN}
       applicantsHref={can(actor, "application.review", { eventId: event.id }) ? `${base}/basvurular` : undefined}
     >
-      {children}
+      {event.status === "archived" ? (
+        <div data-archived className="space-y-6">
+          <p role="status" className="notice"><Archive aria-hidden /><span>Bu etkinlik arşivde, yalnızca okunur. Ödeme kapatma, belge iptali ve fotoğraf denetimi açık kalır.</span></p>
+          {children}
+        </div>
+      ) : children}
     </AppShell>
   );
 }

@@ -98,7 +98,7 @@ export default async function EventAttendancePage({
                           {sessions.map((s) => {
                             const st = matrix.statusMap[`${r.userId}:${s.id}`];
                             return (
-                              <td key={s.id} className={`text-center text-xs ${st === "present" ? "text-ok" : st === "absent" ? "text-danger" : "text-muted"}`} title={`${s.title}: ${st ? ST_LABEL[st] : "Kayıt yok"}`}>
+                              <td key={s.id} className={`text-center text-[0.9375rem] ${st === "present" ? "text-ok" : st === "absent" ? "text-danger" : "text-muted"}`} title={`${s.title}: ${st ? ST_LABEL[st] : "Kayıt yok"}`}>
                                 {st ? ST_SHORT[st] ?? st : "—"}
                               </td>
                             );
@@ -110,7 +110,7 @@ export default async function EventAttendancePage({
                     </tbody>
                   </Table>
                   {sessions.length > 0 && (
-                    <ol className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 hint">
+                    <ol className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line py-3 hint">
                       {sessions.map((s, idx) => <li key={s.id}>{idx + 1}: {s.title}</li>)}
                     </ol>
                   )}

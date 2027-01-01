@@ -3,12 +3,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { admissionOffers } from "@/modules/admissions/schema";
 import { applications, departments, faculties } from "@/modules/applications/schema";
 import { attendanceRecords } from "@/modules/attendance/schema";
 import { budgetExpenses, budgetLines, inventoryItems, sponsorContributions } from "@/modules/budget/schema";
 import { certificates } from "@/modules/certificates/schema";
 import { creativeInputs } from "@/modules/creative/schema";
-import { events, eventThemes, eventThemeVersions } from "@/modules/events/schema";
+import { events, eventShowcaseItems, eventStages, eventThemes, eventThemeVersions } from "@/modules/events/schema";
 import { files } from "@/modules/files/schema";
 import { getStorage } from "@/modules/files/storage";
 import type { Role } from "@/modules/identity/authorization";
@@ -19,7 +20,7 @@ import { awardResults, awards, juryAssignments, juryCriteria, juryCriteriaSets }
 import { mediaAlbums } from "@/modules/media/schema";
 import { announcements, inAppNotifications } from "@/modules/notifications/schema";
 import { payrollEntries } from "@/modules/payroll/schema";
-import { selectionCriteria } from "@/modules/selection/schema";
+import { applicationEvaluations, selectionCriteria, selectionDecisions } from "@/modules/selection/schema";
 import { gameFinalizations, games, gameVersions } from "@/modules/submissions/schema";
 import { teamMembers, teams } from "@/modules/teams/schema";
 import { trainingInstructors, trainingMaterials, trainingQuestions, trainingSessions } from "@/modules/training/schema";
@@ -29,45 +30,80 @@ if (!PASSWORD) throw new Error("Üretimde SEED_PASSWORD zorunlu (varsayılan par
 
 const TR = (s: string) => new Date(`${s}+03:00`); // sentetik tarihler İstanbul saatiyle
 
+/** Yürüyen kampın tarihleri yükleme gününe göredir: site ne zaman kurulursa kurulsun teslim ve oylama açık görünür. */
+const day = (offset: number, hour = 10) => {
+  const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date(Date.now() + offset * 86_400_000));
+  return TR(`${d}T${String(hour).padStart(2, "0")}:00:00`);
+};
+const CAMP = { deadline: day(-30, 23), start: day(-18), session1: day(-17), session2: day(-16, 14), jam: day(-10), submit: day(30, 18), result: day(37, 15) };
+
 const EVENTS = [
   {
     slug: "game-jam-2027",
-    name: "BAUNTEK",
+    name: "BAUNTEK Game Jam IV",
     year: 2027,
     status: "published" as const,
-    kind: "Oyun Geliştirme Kampı + Game Jam II",
+    kind: "Oyun geliştirme kampı ve 48 saatlik Game Jam",
     tagline: "Kendi oyununu geliştirmek isteyen tüm BAÜN öğrencileri başvurabilir.",
-    description: "Eğitim kampı ve ardından 48 saatlik Game Jam. Başvurular açık! (Sentetik örnek metin.)",
-    rules: "Takımlar 2–5 kişidir. Tema, yarışma başlangıcında açıklanır. (Sentetik örnek metin.)",
+    description: "Önce eğitim kampı, ardından 48 saatlik Game Jam. Başvuru sonuçlanınca takımlar kurulur, tema yarışmanın ilk saatinde açıklanır.",
+    rules: "Takımlar 2–5 kişidir. Tema, yarışma başlangıcında açıklanır.",
     applicationDeadline: TR("2027-11-24T23:59:00"),
     startsAt: TR("2027-12-20T10:00:00"),
     endsAt: TR("2027-12-22T18:00:00"),
   },
   {
     slug: "game-jam-kamp-2026",
-    name: "BAUNTEK Bahar Kampı & Jam",
+    name: "BAUNTEK Kış Kampı",
     year: 2026,
     status: "published" as const,
-    kind: "Aktif Kamp + Game Jam",
-    tagline: "Eğitim oturumları, takım çalışma alanları, HTML5 oyun teslimi ve jüri değerlendirmesi devam ediyor.",
-    description: "Tüm fazları canlı deneyimlemek için oluşturulmuş sentetik aktif etkinlik.",
-    rules: "HTML5 paketleri kökte index.html içermelidir. (Sentetik örnek metin.)",
-    applicationDeadline: TR("2026-01-05T23:59:00"),
-    startsAt: TR("2026-01-15T10:00:00"), // geçmişte: ana sayfa hero'su game-jam-2027'de kalır, kamp/jam aktif olur
-    endsAt: TR("2027-06-01T18:00:00"),   // gelecekte: oyun yükleme/kesinleştirme yerel testte açık
+    kind: "Devam eden kamp ve Game Jam",
+    tagline: "Eğitim bitti, beş takım oyununu geliştiriyor.",
+    description: "Kış dönemi kampı. Takımlar son teslime kadar sürüm yükleyebilir.",
+    rules: "HTML5 paketleri kökte index.html içermelidir.",
+    applicationDeadline: CAMP.deadline,
+    startsAt: CAMP.start, // geçmişte: ana sayfa game-jam-2027'yi gösterir, kamp sürüyor olur
+    endsAt: CAMP.result,
   },
   {
     slug: "game-jam-2026",
-    name: "BAUNTEK Game Jam I",
+    name: "Örnek Jam",
     year: 2026,
     status: "archived" as const,
     kind: "Game Jam",
-    tagline: "İlk BAUNTEK Game Jam — tamamlanmış arşiv örneği.",
-    description: "Arşivlenmiş etkinlik örneği: sabitlenmiş retro tema, ödüllü oyun ve QR doğrulamalı sertifikalar.",
+    tagline: "Biten bir etkinliğin arşivde nasıl durduğunu gösterir.",
+    description: "Örnek etkinlik: takım, oyun ve ödül uydurmadır. Etkinlik arşivlenince teması sabitlenir, kayıtları değişmez ve oyunları oynanmaya devam eder.",
     applicationDeadline: TR("2026-03-01T23:59:00"),
     startsAt: TR("2026-03-14T10:00:00"),
     endsAt: TR("2026-03-16T18:00:00"),
     archivedAt: TR("2026-03-20T12:00:00"),
+  },
+];
+
+/** Kampın diğer takımları: organizatör panosundaki her türbin bir takım olsun diye. Kişiler uydurmadır. */
+const JAM_TEAMS: { name: string; members: [email: string, fullName: string, role: "programmer" | "designer"][]; tasks: [title: string, status: "todo" | "doing" | "done", who: number][]; devlog?: string; help?: [subject: string, body: string] }[] = [
+  {
+    name: "Sis Bekçileri",
+    members: [["sis1@demo.example", "Deniz Aksoy", "programmer"], ["sis2@demo.example", "Ozan Tekin", "designer"]],
+    tasks: [["Fener ışığı mekaniği", "done", 0], ["Sis katmanı çizimi", "done", 1], ["Üç bölüm tasarımı", "doing", 0], ["Ana menü", "done", 1], ["Ses efektleri", "todo", 1]],
+    devlog: "Fener artık sisi açıyor, ilk bölüm baştan sona oynanıyor.",
+  },
+  {
+    name: "Kod Rüzgârı",
+    members: [["ruzgar1@demo.example", "Elif Sönmez", "programmer"], ["ruzgar2@demo.example", "Barış Uslu", "programmer"]],
+    tasks: [["Uçurtma fiziği", "done", 0], ["Rüzgâr yönü göstergesi", "doing", 1], ["Seviye geçişleri", "todo", 0], ["Tarayıcı paketi", "todo", 1]],
+    devlog: "Uçurtmanın ipi artık gerçekçi geriliyor.",
+    help: ["Tarayıcı paketi açılmıyor", "Yüklediğimiz ZIP içindeki oyun boş ekranla açılıyor, nereye bakmalıyız?"],
+  },
+  {
+    name: "Son Vagon",
+    members: [["vagon1@demo.example", "Nehir Koç", "designer"], ["vagon2@demo.example", "Arda Yalın", "programmer"]],
+    tasks: [["Tren hareketi", "done", 1], ["Vagon çizimleri", "done", 0], ["Bilet bulmacası", "done", 1], ["Bitiş ekranı", "doing", 0]],
+    devlog: "Bilet bulmacası bitti, bitiş ekranı kaldı.",
+  },
+  {
+    name: "Körfez Dalgası",
+    members: [["dalga1@demo.example", "İpek Doğan", "programmer"], ["dalga2@demo.example", "Tuna Erdem", "designer"]],
+    tasks: [["Tekne kontrolü", "done", 0], ["Dalga animasyonu", "doing", 1], ["Balıkçı görevleri", "todo", 0]],
   },
 ];
 
@@ -123,6 +159,7 @@ const PEOPLE: { email: string; fullName: string; admin?: boolean; roles: [string
     fullName: "Emre Geliştirici",
     roles: [["game-jam-kamp-2026", "participant"]],
   },
+  ...JAM_TEAMS.flatMap((t) => t.members.map(([email, fullName]) => ({ email, fullName, roles: [["game-jam-kamp-2026", "participant"]] as [string, Role][] }))),
   // Başvuru listesini dolduracak ayrı sentetik adaylar (aday@demo.example E2E için temiz bırakılır!)
   { email: "basvuru1@demo.example", fullName: "Mert Aday (Sentetik)", roles: [] },
   { email: "basvuru2@demo.example", fullName: "Selin Aday (Sentetik)", roles: [] },
@@ -209,6 +246,40 @@ async function main() {
   for (const e of EVENTS) {
     await db().insert(events).values(e).onConflictDoUpdate({ target: events.slug, set: e });
     eventId.set(e.slug, (await db().select().from(events).where(eq(events.slug, e.slug)))[0]!.id);
+  }
+
+  // 2b) Aşama takvimleri ve açık etkinliğin vitrini
+  const stagesOf: Record<string, [kind: "application" | "training" | "competition" | "result", startsAt: Date, endsAt: Date][]> = {
+    "game-jam-2027": [
+      ["application", TR("2026-12-28T09:00:00"), TR("2027-11-24T23:59:00")],
+      ["training", TR("2027-12-06T10:00:00"), TR("2027-12-17T17:00:00")],
+      ["competition", TR("2027-12-20T10:00:00"), TR("2027-12-22T10:00:00")],
+      ["result", TR("2027-12-22T15:00:00"), TR("2027-12-22T18:00:00")],
+    ],
+    "game-jam-kamp-2026": [
+      ["application", day(-45, 9), CAMP.deadline],
+      ["training", CAMP.session1, new Date(CAMP.session2.getTime() + 2 * 3_600_000)],
+      ["competition", CAMP.jam, CAMP.submit],
+      ["result", CAMP.result, new Date(CAMP.result.getTime() + 3 * 3_600_000)],
+    ],
+  };
+  for (const [slug, rows] of Object.entries(stagesOf)) {
+    for (const [kind, startsAt, endsAt] of rows) {
+      await db().insert(eventStages).values({ eventId: eventId.get(slug)!, kind, startsAt, endsAt }).onConflictDoUpdate({ target: [eventStages.eventId, eventStages.kind], set: { startsAt, endsAt } });
+    }
+  }
+  const openId = eventId.get("game-jam-2027")!;
+  if ((await db().select().from(eventShowcaseItems).where(eq(eventShowcaseItems.eventId, openId))).length === 0) {
+    await db().insert(eventShowcaseItems).values([
+      { eventId: openId, kind: "instructor", title: "Ece Eğitmen", body: "Godot ile iki boyutlu oyun ve tarayıcıya aktarma.", sortOrder: 0 },
+      { eventId: openId, kind: "instructor", title: "Yusuf Yardımcı", body: "Piksel çizim, ses ve oyun hissi.", sortOrder: 1 },
+      { eventId: openId, kind: "sponsor", title: "Örnek Yazılım", sortOrder: 0 },
+      { eventId: openId, kind: "sponsor", title: "Örnek Kahve", sortOrder: 1 },
+      { eventId: openId, kind: "faq", title: "Hiç oyun yapmadım, başvurabilir miyim?", body: "Evet. Kamp temelden başlar. Başvuruda ilgini ve denediklerini anlatman yeterli.", sortOrder: 0 },
+      { eventId: openId, kind: "faq", title: "Takımımı kendim kurabilir miyim?", body: "Takımlar kamp sonunda yazılımcı ve tasarımcı dengesine göre kurulur.", sortOrder: 1 },
+      { eventId: openId, kind: "faq", title: "Hangi araçları kullanabilirim?", body: "Oyun tarayıcıda çalıştığı sürece araç serbest. Teslim, kökünde index.html olan bir ZIP paketidir.", sortOrder: 2 },
+      { eventId: openId, kind: "faq", title: "Başvurumu sonradan değiştirebilir miyim?", body: "Son başvuru tarihine kadar başvuru sayfandan güncelleyebilirsin.", sortOrder: 3 },
+    ]);
   }
 
   // 3) Kullanıcılar & roller
@@ -318,6 +389,39 @@ async function main() {
   // 5) ETKİNLİK 2 (game-jam-kamp-2026 — Aktif Kamp + Jam): tüm modüllerde zengin sentetik demo verisi
   const evKamp = eventId.get("game-jam-kamp-2026")!;
 
+  // 5-0) Kamptaki 11 katılımcının geçmişi: başvuru → puan → asil → onaylanmış davet; iki aday yedekte, biri seçilmedi
+  if ((await db().select().from(selectionCriteria).where(eq(selectionCriteria.eventId, evKamp))).length === 0) {
+    const criteria = await db().insert(selectionCriteria).values([
+      { eventId: evKamp, name: "Teknik deneyim / portfolyo", weight: 40, maxScore: 100, sortOrder: 0 },
+      { eventId: evKamp, name: "Motivasyon ve ekip uyumu", weight: 35, maxScore: 100, sortOrder: 1 },
+      { eventId: evKamp, name: "Oyun geliştirme ilgisi", weight: 25, maxScore: 100, sortOrder: 2 },
+    ]).returning();
+    const inCamp: [email: string, fullName: string, category: "programmer" | "designer"][] = [
+      ["katilimci@demo.example", "Kaan Katılımcı", "programmer"], ["programci2@demo.example", "Emre Geliştirici", "programmer"], ["tasarimci@demo.example", "Defne Tasarımcı", "designer"],
+      ...JAM_TEAMS.flatMap((t) => t.members),
+    ];
+    const outside: typeof inCamp = [["basvuru1@demo.example", "Mert Aday (Sentetik)", "programmer"], ["basvuru2@demo.example", "Selin Aday (Sentetik)", "designer"], ["yabanci@demo.example", "Yasin Yabancı", "programmer"]];
+    const rank = { programmer: 0, designer: 0 };
+    for (const [i, [email, fullName, category]] of [...inCamp, ...outside].entries()) {
+      const uid = ids.get(email)!, accepted = i < inCamp.length, last = i === inCamp.length + outside.length - 1;
+      const key = randomUUID();
+      await putFile(key, SYNTHETIC_PDF);
+      const [f] = await db().insert(files).values({
+        ownerUserId: uid, eventId: evKamp, purpose: "transcript", originalName: "ornek-transkript.pdf", detectedType: "pdf", mimeType: "application/pdf",
+        sizeBytes: SYNTHETIC_PDF.length, sha256: createHash("sha256").update(SYNTHETIC_PDF).digest("hex"), storageKey: key,
+      }).returning();
+      const score = last ? 38 : 92 - i * 3, status = accepted ? "accepted" : last ? "rejected" : "waitlisted";
+      const [app] = await db().insert(applications).values({
+        eventId: evKamp, userId: uid, status, studentStatus: last ? "pending" : "verified", fullName, studentNo: String(2024200001 + i), phone: "0555 000 00 02",
+        facultyId: category === "designer" ? gsf!.id : muh!.id, departmentId: category === "designer" ? gt!.id : bm!.id, grade: (i % 4) + 1, gpa: (3.7 - i * 0.07).toFixed(2), category, transcriptFileId: f!.id,
+        technologies: category === "designer" ? "Aseprite, Figma" : "Godot, Git", motivation: "Bir takımla baştan sona bir oyun bitirmek istiyorum.", createdAt: day(-40 + i, 12), updatedAt: day(-40 + i, 12),
+      }).returning();
+      await db().insert(applicationEvaluations).values({ applicationId: app!.id, evaluatorUserId: orgId, scores: Object.fromEntries(criteria.map((c) => [c.id, score])), totalScore: score.toFixed(2) });
+      await db().insert(selectionDecisions).values({ applicationId: app!.id, eventId: evKamp, decision: status, rankOrder: last ? null : accepted ? ++rank[category] : 1, decidedBy: orgId, decidedAt: day(-28) });
+      if (accepted) await db().insert(admissionOffers).values({ eventId: evKamp, applicationId: app!.id, userId: uid, category, status: "confirmed", expiresAt: day(-21, 23), respondedAt: day(-25), invitedBy: orgId, createdAt: day(-27), updatedAt: day(-25) });
+    }
+  }
+
   // 5a) Eğitim oturumları, materyaller, Q&A, yoklama ve hakediş
   let kampSessions = await db().select().from(trainingSessions).where(eq(trainingSessions.eventId, evKamp));
   if (kampSessions.length === 0) {
@@ -329,8 +433,8 @@ async function main() {
           title: "Godot 4 ile 2D Platformer Temelleri",
           description: "Sahne yapısı, fizik düğümleri ve HTML5 dışa aktarım adımları.",
           location: "Mühendislik Fak. B-104",
-          startsAt: TR("2026-01-16T10:00:00"),
-          endsAt: TR("2026-01-16T12:00:00"),
+          startsAt: CAMP.session1,
+          endsAt: new Date(CAMP.session1.getTime() + 2 * 3_600_000),
           plannedMinutes: 120,
         },
         {
@@ -338,8 +442,8 @@ async function main() {
           title: "Oyun Tasarımı, Ses ve Pixel Art Atölyesi",
           description: "Kısıtlı sürede tutarlı görsel dil ve oyun döngüsü oluşturma.",
           location: "BAUNTEK Atölye",
-          startsAt: TR("2026-01-17T14:00:00"),
-          endsAt: TR("2026-01-17T16:00:00"),
+          startsAt: CAMP.session2,
+          endsAt: new Date(CAMP.session2.getTime() + 2 * 3_600_000),
           plannedMinutes: 120,
         },
       ])
@@ -366,7 +470,7 @@ async function main() {
         question: "HTML5 export alırken SharedArrayBuffer kapatılmalı mı?",
         answer: "Evet, tek iş parçacıklı (single-threaded) web export seçmeniz tarayıcı uyumluluğu için en iyisidir.",
         answeredBy: instId,
-        answeredAt: TR("2026-01-16T12:15:00"),
+        answeredAt: day(-17, 12),
       },
       {
         sessionId: s2.id,
@@ -382,6 +486,9 @@ async function main() {
       { eventId: evKamp, sessionId: s2.id, userId: desId, status: "absent", method: "manual", recordedBy: instId },
       { eventId: evKamp, sessionId: s1.id, userId: prog2Id, status: "present", method: "qr", recordedBy: instId },
       { eventId: evKamp, sessionId: s2.id, userId: prog2Id, status: "late", method: "manual", recordedBy: instId },
+      ...JAM_TEAMS.flatMap((t) => t.members).flatMap(([email], i) => [s1, s2].map((se) => ({
+        eventId: evKamp, sessionId: se.id, userId: ids.get(email)!, recordedBy: instId, method: "qr" as const, status: i === 6 && se === s2 ? ("absent" as const) : ("present" as const),
+      }))),
     ]).onConflictDoNothing();
 
     await db().insert(payrollEntries).values([
@@ -396,7 +503,7 @@ async function main() {
         grossAmount: "1000.00",
         status: "approved",
         approvedBy: orgId,
-        approvedAt: TR("2026-01-18T10:00:00"),
+        approvedAt: day(-15),
       },
       {
         eventId: evKamp,
@@ -430,12 +537,12 @@ async function main() {
   await db().insert(jamThemes).values({
     eventId: evKamp,
     theme: "Zamanın Kıyısında Yankı",
-    revealAt: TR("2026-01-15T10:00:00"),
+    revealAt: CAMP.jam,
     setBy: orgId,
   }).onConflictDoNothing();
   await db().insert(jamDeadlines).values({
     eventId: evKamp,
-    submissionDeadline: TR("2027-06-01T18:00:00"),
+    submissionDeadline: CAMP.submit,
   }).onConflictDoNothing();
   await db().insert(teamLinks).values({
     teamId: kampTeam!.id,
@@ -445,9 +552,10 @@ async function main() {
   const existingTasks = await db().select().from(teamTasks).where(eq(teamTasks.teamId, kampTeam!.id));
   if (existingTasks.length === 0) {
     await db().insert(teamTasks).values([
-      { teamId: kampTeam!.id, title: "Temel hareket ve çarpışma mekaniği", status: "done", createdBy: partId },
-      { teamId: kampTeam!.id, title: "Piksel karakter animasyonları", status: "doing", createdBy: desId },
-      { teamId: kampTeam!.id, title: "HTML5 son paket testi ve ses dengesi", status: "todo", createdBy: prog2Id },
+      { teamId: kampTeam!.id, title: "Hareket ve çarpışma", status: "done", createdBy: partId, assigneeId: partId },
+      { teamId: kampTeam!.id, title: "Karakter animasyonları", status: "doing", createdBy: desId, assigneeId: desId },
+      { teamId: kampTeam!.id, title: "Ses dengesi", status: "todo", createdBy: prog2Id, assigneeId: prog2Id },
+      { teamId: kampTeam!.id, title: "Tarayıcı paketi", status: "todo", createdBy: prog2Id, assigneeId: partId },
     ]);
   }
   const existingDevlogs = await db().select().from(devlogEntries).where(eq(devlogEntries.teamId, kampTeam!.id));
@@ -457,7 +565,17 @@ async function main() {
       { teamId: kampTeam!.id, authorId: desId, body: "Renk paleti ve HUD görünümü netleştirildi." },
     ]);
   }
-  const existingSupport = await db().select().from(supportRequests).where(eq(supportRequests.eventId, evKamp));
+  for (const t of JAM_TEAMS) {
+    const [exists] = await db().select().from(teams).where(and(eq(teams.eventId, evKamp), eq(teams.name, t.name)));
+    if (exists) continue;
+    const who = t.members.map(([email]) => ids.get(email)!);
+    const [team] = await db().insert(teams).values({ eventId: evKamp, name: t.name }).returning();
+    await db().insert(teamMembers).values(t.members.map(([, , roleInTeam], i) => ({ teamId: team!.id, eventId: evKamp, userId: who[i]!, roleInTeam })));
+    await db().insert(teamTasks).values(t.tasks.map(([title, status, i]) => ({ teamId: team!.id, title, status, createdBy: who[0]!, assigneeId: who[i]! })));
+    if (t.devlog) await db().insert(devlogEntries).values({ teamId: team!.id, authorId: who[0]!, body: t.devlog });
+    if (t.help) await db().insert(supportRequests).values({ eventId: evKamp, teamId: team!.id, authorId: who[0]!, category: "technical", subject: t.help[0], body: t.help[1], status: "open" });
+  }
+  const existingSupport = await db().select().from(supportRequests).where(eq(supportRequests.teamId, kampTeam!.id));
   if (existingSupport.length === 0) {
     await db().insert(supportRequests).values([
       {
@@ -470,7 +588,7 @@ async function main() {
         status: "answered",
         answer: "CSS tarafında max-width: 95vw kullanıp iç çözünürlüğü 640x400 sabitlemek yeterli.",
         answeredBy: instId,
-        answeredAt: TR("2026-01-19T11:00:00"),
+        answeredAt: day(-6, 11),
       },
       {
         eventId: evKamp,
@@ -530,8 +648,8 @@ async function main() {
         eventId: evKamp,
         status: "draft",
         resultsPublished: false,
-        votingOpensAt: TR("2026-01-20T09:00:00"),
-        votingClosesAt: TR("2027-06-30T23:59:00"),
+        votingOpensAt: day(-5, 9),
+        votingClosesAt: day(36, 23),
       })
       .onConflictDoUpdate({ target: juryCriteriaSets.eventId, set: { status: "draft" } });
     await db().insert(juryCriteria).values([
@@ -542,7 +660,7 @@ async function main() {
     ]);
     await db()
       .update(juryCriteriaSets)
-      .set({ status: "locked", lockedAt: TR("2026-01-20T09:00:00"), lockedBy: orgId })
+      .set({ status: "locked", lockedAt: day(-5, 9), lockedBy: orgId })
       .where(eq(juryCriteriaSets.eventId, evKamp));
     await db().insert(juryAssignments).values({
       eventId: evKamp,
@@ -566,12 +684,12 @@ async function main() {
       .insert(announcements)
       .values({
         eventId: evKamp,
-        title: "Bahar Kampı & Jam başladı!",
-        body: "Eğitim oturumları, QR yoklama, takım çalışma alanı ve HTML5 oyun teslimi panellerinizden aktif olarak erişilebilir.",
+        title: "Kış Kampı başladı",
+        body: "Programını, takımını ve teslim tarihini panelinde bulabilirsin.",
         audienceRoles: [],
-        publishAt: TR("2026-01-15T10:30:00"),
+        publishAt: CAMP.start,
         status: "sent",
-        sentAt: TR("2026-01-15T10:30:00"),
+        sentAt: CAMP.start,
         createdBy: orgId,
       })
       .returning();
@@ -594,8 +712,8 @@ async function main() {
   const existingSponsors = await db().select().from(sponsorContributions).where(eq(sponsorContributions.eventId, evKamp));
   if (existingSponsors.length === 0) {
     await db().insert(sponsorContributions).values([
-      { eventId: evKamp, sponsorName: "Sentetik Teknoloji A.Ş.", kind: "cash", amountKurus: 2500000, description: "Ana etkinlik desteği", status: "received", receivedAt: TR("2026-01-10T10:00:00") },
-      { eventId: evKamp, sponsorName: "Kampüs Kahve (Sentetik)", kind: "in_kind", amountKurus: 600000, description: "48 saatlik ikram desteği", status: "received", receivedAt: TR("2026-01-14T10:00:00") },
+      { eventId: evKamp, sponsorName: "Sentetik Teknoloji A.Ş.", kind: "cash", amountKurus: 2500000, description: "Ana etkinlik desteği", status: "received", receivedAt: day(-22) },
+      { eventId: evKamp, sponsorName: "Kampüs Kahve (Sentetik)", kind: "in_kind", amountKurus: 600000, description: "48 saatlik ikram desteği", status: "received", receivedAt: day(-19) },
     ]);
     const [l1] = await db()
       .insert(budgetLines)
@@ -613,17 +731,17 @@ async function main() {
     ]);
   }
 
-  // 6) ETKİNLİK 3 (game-jam-2026 — Arşiv): sabitlenmiş retro tema, arşiv oyunu, ödül, geçerli & iptal sertifika
+  // 6) ETKİNLİK 3 (game-jam-2026 — Arşiv): sabitlenmiş kendi teması (sonbahar), arşiv oyunu, ödül, geçerli & iptal sertifika
   const ev26 = eventId.get("game-jam-2026")!;
   const [ev26Row] = await db().select().from(events).where(eq(events.id, ev26));
   if (!ev26Row?.archivedThemeVersionId) {
     await db()
       .insert(eventThemes)
-      .values({ eventId: ev26, palette: "retro", font: "pixel", homeLayout: "classic" })
+      .values({ eventId: ev26, palette: "sonbahar", font: "pixel", homeLayout: "classic" })
       .onConflictDoNothing();
     const [tv] = await db()
       .insert(eventThemeVersions)
-      .values({ eventId: ev26, palette: "retro", font: "pixel", homeLayout: "classic", createdBy: orgId })
+      .values({ eventId: ev26, palette: "sonbahar", font: "pixel", homeLayout: "classic", createdBy: orgId })
       .returning();
     await db().update(events).set({ archivedThemeVersionId: tv!.id }).where(eq(events.id, ev26));
   }
@@ -643,7 +761,7 @@ async function main() {
         teamId: archTeam!.id,
         slug: "korfez-kosucusu",
         title: "Körfez Koşucusu",
-        description: "BAUNTEK Game Jam I birincisi — arşivde hâlâ tarayıcıda oynanabilir retro mini oyun.",
+        description: "Örnek Jam'in birincisi. Işıkları topla, skorunu artır; yön tuşlarıyla ya da tıklayarak oynanır.",
         genre: "Arcade",
         engine: "HTML5 Canvas",
         status: "published",
@@ -669,6 +787,25 @@ async function main() {
     await db().insert(awardResults).values({ awardId: aw!.id, gameId: archGame!.id, place: 1, note: "2026 Jüri Birincisi" }).onConflictDoNothing();
   }
 
+  // Arşivin 2. ve 3. oyunu: podyum ve oyun listesi tek kayıtla boş görünmesin
+  const others: [team: string, member: string, slug: string, title: string, color: string, text: string, award: string, rank: number][] = [
+    ["Zeytin Dalı", "tasarimci@demo.example", "zeytin-avcisi", "Zeytin Avcısı", "#9ccc65", "Düşen zeytinleri yere değmeden topla.", "İkincilik Ödülü", 2],
+    ["Poyraz", "programci2@demo.example", "poyraz", "Poyraz", "#4fc3f7", "Rüzgârı arkana al, fenerleri sırayla yak.", "Üçüncülük Ödülü", 3],
+  ];
+  for (const [team, member, slug, title, color, text, award, rank] of others) {
+    if ((await db().select().from(games).where(eq(games.slug, slug))).length > 0) continue;
+    const uid = ids.get(member)!;
+    await assignMember(admin, { userId: uid, eventId: ev26, role: "participant" });
+    const [t] = await db().insert(teams).values({ eventId: ev26, name: team }).returning();
+    await db().insert(teamMembers).values({ teamId: t!.id, eventId: ev26, userId: uid, roleInTeam: "programmer" });
+    const b = await seedHtml5Bundle(title, color);
+    const [g] = await db().insert(games).values({ eventId: ev26, teamId: t!.id, slug, title, description: `${text} Yön tuşlarıyla ya da tıklayarak oynanır.`, genre: "Arcade", engine: "HTML5 Canvas", status: "published" }).returning();
+    const [v] = await db().insert(gameVersions).values({ gameId: g!.id, versionNo: 1, kind: "html5", entryPath: "index.html", storagePrefix: b.manifestKey, fileCount: b.fileCount, totalBytes: b.totalBytes, buildStatus: "ready", createdBy: uid }).returning();
+    await db().update(games).set({ finalVersionId: v!.id }).where(eq(games.id, g!.id));
+    const [a] = await db().insert(awards).values({ eventId: ev26, name: award, kind: "overall_rank", rankN: rank, sortOrder: rank - 1 }).returning();
+    await db().insert(awardResults).values({ awardId: a!.id, gameId: g!.id, place: rank }).onConflictDoNothing();
+  }
+
   // Arşiv sertifikaları: 1 geçerli (katilimci), 1 iptal (doğrulama demosu için)
   const existingCerts = await db().select().from(certificates).where(eq(certificates.eventId, ev26));
   if (existingCerts.length === 0) {
@@ -682,7 +819,7 @@ async function main() {
         status: "valid",
         snapshot: {
           fullName: "Kaan Katılımcı",
-          eventName: "BAUNTEK Game Jam I",
+          eventName: "Örnek Jam",
           eventYear: 2026,
           kindLabel: "Katılım Sertifikası",
           issuedDateTR: "20 Mart 2026",
@@ -699,7 +836,7 @@ async function main() {
         status: "revoked",
         snapshot: {
           fullName: "Jale Jüri",
-          eventName: "BAUNTEK Game Jam I",
+          eventName: "Örnek Jam",
           eventYear: 2026,
           kindLabel: "Jüri Teşekkür Belgesi",
           issuedDateTR: "20 Mart 2026",

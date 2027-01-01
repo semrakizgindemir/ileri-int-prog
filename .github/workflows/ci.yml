@@ -33,6 +33,7 @@ jobs:
       SMTP_FROM: ci@example.test
       ALLOWED_EMAIL_DOMAIN: baun.edu.tr,demo.example # demo.example: yalnızca sentetik e2e/seed hesapları
       UPLOAD_DIR: ./storage
+      DEMO_LOGIN: "1" # tests/e2e/tour.spec.ts
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

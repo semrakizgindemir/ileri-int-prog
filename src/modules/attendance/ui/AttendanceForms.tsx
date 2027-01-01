@@ -62,6 +62,7 @@ export function QrIssueForm({
           {pending ? "Üretiliyor…" : state.qrToken ? "Yeni QR üret" : "Süreli QR kodu üret"}
         </button>
       </form>
+      {sessions.length === 0 && <p className="hint">Önce Oturumlar sayfasından bir eğitim oturumu ekle.</p>}
       <FormMessage error={state.error} ok={state.ok} />
 
       {state.qrToken && qrUrl && (
@@ -69,7 +70,7 @@ export function QrIssueForm({
           className={
             projecting
               ? "fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-bg p-8 text-center"
-              : "flex flex-wrap items-center gap-6 rounded-lg border border-line bg-surface-2/50 p-5"
+              : "flex flex-wrap items-center gap-6 border border-line bg-surface-2/50 p-5"
           }
         >
           <div className={expired ? "opacity-30 grayscale" : ""}>
@@ -91,7 +92,7 @@ export function QrIssueForm({
             </div>
             <details className="disclosure pt-1">
               <summary>Elle giriş kodunu göster</summary>
-              <code className="mt-2 block break-all rounded-md border border-line bg-surface p-2 font-mono text-xs">{state.qrToken}</code>
+              <code className="mt-2 block break-all border border-line bg-surface p-2 font-mono text-[0.9375rem]">{state.qrToken}</code>
             </details>
           </div>
         </div>
@@ -138,6 +139,7 @@ export function ManualAttendanceForm({
       <Field id="ma-reason" name="reason" label="Not / değişiklik gerekçesi" />
       <FormMessage {...state} />
       <button type="submit" disabled={pending || sessions.length === 0 || participants.length === 0} className={btn}>{pending ? "Kaydediliyor…" : "Yoklamayı kaydet"}</button>
+      {(sessions.length === 0 || participants.length === 0) && <p className="hint">{sessions.length === 0 ? "Önce bir eğitim oturumu eklenmeli." : "Bu etkinlikte henüz katılımcı yok."}</p>}
     </form>
   );
 }
@@ -154,6 +156,7 @@ export function NotifyLowAttendanceButton({ eventId, atRiskCount }: { eventId: s
       <button type="submit" disabled={pending || atRiskCount === 0} className={btnSec}>
         {pending ? "Gönderiliyor…" : `Eşik altındakileri uyar (${atRiskCount})`}
       </button>
+      {atRiskCount === 0 && <span className="hint">Eşiğin altında katılımcı yok.</span>}
       <FormMessage error={state.error} />
     </form>
   );

@@ -40,7 +40,7 @@ export default function TeamControls({
       {drafts.length > 0 && (
         <div className="space-y-3 border-t border-line pt-4">
           {drafts.map((r) => (
-            <div key={r.id} className="space-y-3 rounded-lg border border-line bg-surface-2/50 p-4">
+            <div key={r.id} className="space-y-3 border border-line bg-surface-2/50 p-4">
               <form onSubmit={onApply} className="flex flex-wrap items-center justify-between gap-3">
                 <input type="hidden" name="eventId" value={eventId} />
                 <input type="hidden" name="runId" value={r.id} />
@@ -53,7 +53,7 @@ export default function TeamControls({
                 </summary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {r.result.map((team) => (
-                    <div key={team.name} className="space-y-1 rounded-lg border border-line bg-surface p-3">
+                    <div key={team.name} className="space-y-1 border border-line bg-surface p-3">
                       <div className="font-semibold">{team.name} <span className="font-normal text-muted">{team.members.length} kişi</span></div>
                       <ul className="space-y-0.5">
                         {team.members.map((m) => (
@@ -105,6 +105,7 @@ export function MoveMemberForm({ eventId, teams }: { eventId: string; teams: Tea
       <Field id="mv-reason" name="reason" label="Gerekçe (en az 5 karakter)" required />
       <FormMessage {...state} />
       <button type="submit" disabled={pending || teams.length < 2} className={btn}>{pending ? "Taşınıyor…" : "Üyeyi taşı"}</button>
+      {teams.length < 2 && <p className="hint">Taşımak için en az iki takım gerekir.</p>}
     </form>
   );
 }
@@ -120,7 +121,7 @@ export function RemoveMemberForm({ eventId, teams }: { eventId: string; teams: T
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <Select id="rm-user" name="userId" label="Üye" options={memberOptions(teams)} />
-      <Field id="rm-reason" name="reason" label="Gerekçe (en az 5 karakter)" required />
+      <Field id="rm-reason" name="reason" label="Gerekçe (en az 5 karakter)" required minLength={5} />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className="btn btn-danger">{pending ? "Çıkarılıyor…" : "Takımdan çıkar"}</button>
     </form>

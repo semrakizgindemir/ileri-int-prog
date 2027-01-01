@@ -81,7 +81,7 @@ export function CriteriaBuilderForm({
         <input type="hidden" name="criteriaJson" value={JSON.stringify(rows)} />
         <div className="space-y-2">
           {rows.map((r, idx) => (
-            <div key={idx} className="grid grid-cols-2 items-end gap-2 rounded-lg border border-line bg-surface-2/50 p-3 sm:grid-cols-[1fr_9rem_6rem_6rem_auto]">
+            <div key={idx} className="grid grid-cols-2 items-end gap-2 border border-line bg-surface-2/50 p-3 sm:grid-cols-[1fr_9rem_6rem_6rem_auto]">
               <label className="col-span-2 sm:col-span-1"><span className="label-text">Kriter adı</span>
                 <input value={r.label} onChange={(e) => update(idx, { label: e.target.value })} className="input" />
               </label>
@@ -141,7 +141,7 @@ export function AssignJurorForm({
 }) {
   const [state, onSubmit, pending] = useKeepForm(assignJurorAction);
   if (jurors.length === 0 || games.length === 0) {
-    return <p className="text-sm text-muted">Atama için en az bir jüri üyesi ve kesinleştirilmiş bir oyun gereklidir.</p>;
+    return <p className="text-muted">Atama için en az bir jüri üyesi ve kesinleştirilmiş bir oyun gereklidir.</p>;
   }
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -168,7 +168,7 @@ export function RemoveJurorAssignmentButton({ eventId, assignmentId }: { eventId
       <button type="submit" disabled={pending} className="btn btn-ghost btn-sm">
         {pending ? "Kaldırılıyor…" : "Kaldır"}
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -283,7 +283,7 @@ export function JurorEvaluationCard({
   const isApproved = evaluation?.status === "approved";
 
   return (
-    <article className="card space-y-4 p-5">
+    <article className="space-y-5 border-t border-line pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold">{game.title}</h3>
@@ -383,7 +383,7 @@ export function PublicVoteButton({
     return <Badge tone="ok">Oyun bu oyunda</Badge>;
   }
   if (votedGameId) {
-    return <span className="text-xs text-muted">Bu etkinlikte oyunu kullandın.</span>;
+    return <span className="text-[0.9375rem] text-muted">Bu etkinlikte oyunu kullandın.</span>;
   }
   return (
     <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-2">

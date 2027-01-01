@@ -24,7 +24,7 @@ export function MarkReadButton({ notificationId }: { notificationId: string }) {
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="notificationId" value={notificationId} />
       <button type="submit" disabled={pending} className="btn btn-ghost btn-sm"><Check aria-hidden />{pending ? "İşaretleniyor…" : "Okundu işaretle"}</button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

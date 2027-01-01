@@ -51,7 +51,7 @@ export function UpdateSponsorStatusForm({ eventId, sponsorId, status }: { eventI
         <option value="received">Alındı</option>
         <option value="cancelled">İptal</option>
       </select>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -175,7 +175,7 @@ export function TaskStatusForm({ eventId, taskId, status, title }: { eventId: st
       <select key={status} id={`ts-${taskId}`} name="status" defaultValue={status} disabled={pending} className="input" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
         <option value="todo">Bekliyor</option><option value="doing">Sürüyor</option><option value="done">Bitti</option>
       </select>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -202,7 +202,7 @@ export function ReturnButton({ eventId, loanId, label }: { eventId: string; loan
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="loanId" value={loanId} />
       <button type="submit" disabled={pending} className="btn btn-sm">İade al<span className="sr-only">: {label}</span></button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

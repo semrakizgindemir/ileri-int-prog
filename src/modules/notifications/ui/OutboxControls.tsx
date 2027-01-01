@@ -23,7 +23,7 @@ export function RetryOutboxButton({ outboxId }: { outboxId: string }) {
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="outboxId" value={outboxId} />
       <button type="submit" disabled={pending} className={btnSec}>{pending ? "Alınıyor…" : "Yeniden dene"}</button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

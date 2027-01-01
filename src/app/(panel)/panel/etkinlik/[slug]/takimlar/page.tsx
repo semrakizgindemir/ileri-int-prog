@@ -46,13 +46,13 @@ export default async function EventTeamsPage({ params, searchParams }: { params:
   const roleName = (r: string) => CATEGORY_LABELS[r as keyof typeof CATEGORY_LABELS] ?? r;
 
   const teamGrid = (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-x-12 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
       {teams.map((t) => (
         <Card key={t.id} title={t.name} actions={<span className="hint">{t.members.length} kişi</span>}>
           {(t.logoUrl || t.profile) && (
             <div className="mb-3 flex items-start gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- yüklenen görsel yetkili uçtan gelir */}
-              {t.logoUrl && <img src={t.logoUrl} alt={`${t.name} logosu`} className="size-12 rounded-lg border border-line object-cover" />}
+              {t.logoUrl && <img src={t.logoUrl} alt={`${t.name} logosu`} className="size-12 border border-line object-cover" />}
               {t.profile && <p className="text-muted">{t.profile}</p>}
             </div>
           )}
@@ -81,13 +81,13 @@ export default async function EventTeamsPage({ params, searchParams }: { params:
           <>
             <Card title="Üyeler" flush>
               <ul className="divide-y divide-line">
-                {mine.members.map((m) => <li key={m.member.id} className="flex justify-between gap-3 px-5 py-3"><span className="font-medium">{m.fullName}</span><span className="text-muted">{roleName(m.member.roleInTeam)}</span></li>)}
+                {mine.members.map((m) => <li key={m.member.id} className="flex justify-between gap-3 py-3"><span className="font-medium">{m.fullName}</span><span className="text-muted">{roleName(m.member.roleInTeam)}</span></li>)}
               </ul>
             </Card>
             {teamCreatives.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-[0.9375rem] font-semibold">Yaratıcı girdilerimiz</h2>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <h2 className="card-title">Yaratıcı girdilerimiz</h2>
+                <div className="grid gap-x-12 gap-y-9 sm:grid-cols-2">
                   {teamCreatives.map((ci) => (
                     <Card key={ci.id} title={ci.fullName}>
                       <p>{ci.concepts.join(", ")}</p>
@@ -100,7 +100,7 @@ export default async function EventTeamsPage({ params, searchParams }: { params:
                 </div>
               </section>
             )}
-            {teams.length > 0 && <section className="space-y-3"><h2 className="text-[0.9375rem] font-semibold">Tüm takımlar</h2>{teamGrid}</section>}
+            {teams.length > 0 && <section className="space-y-3"><h2 className="card-title">Tüm takımlar</h2>{teamGrid}</section>}
           </>
         )}
       </>

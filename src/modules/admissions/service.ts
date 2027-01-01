@@ -6,7 +6,7 @@ import { db, isUniqueViolation } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { applications } from "../applications/schema";
 import { recordAudit } from "../audit/service";
-import { getEventsByIds, getSetting } from "../events/service";
+import { assertNotArchived, getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { enqueueEmail } from "../notifications/service";
 import { toClassBucket } from "../selection/algorithm";
@@ -29,6 +29,7 @@ async function quotaFor(eventId: string, category: string) {
  */
 export async function issueOffer(actor: Actor, eventId: string, applicationId: string, clock: Clock = systemClock) {
   assertManager(actor, eventId);
+  await assertNotArchived(eventId);
   if (!isUuid(applicationId)) throw notFound();
   const event = (await getEventsByIds([eventId]))[0];
   if (!event) throw notFound();

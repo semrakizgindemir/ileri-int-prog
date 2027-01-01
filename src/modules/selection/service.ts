@@ -3,7 +3,7 @@ import { toCsv } from "@/lib/csv";
 import { db, isUniqueViolation } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSettingsSnapshot } from "../events/service";
+import { assertNotArchived, getSettingsSnapshot } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { placeFairCandidates, toClassBucket, type FairCandidate } from "./algorithm";
 import { fetchGithubProfile, type FetchLike } from "./github";
@@ -25,6 +25,7 @@ export async function listCriteria(actor: Actor, eventId: string) {
 
 export async function createCriterion(actor: Actor, eventId: string, input: unknown) {
   assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
   const p = criterionSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   try {
@@ -41,6 +42,7 @@ export async function createCriterion(actor: Actor, eventId: string, input: unkn
 
 export async function deleteCriterion(actor: Actor, eventId: string, criterionId: string) {
   assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
   if (!isUuid(criterionId)) throw notFound();
   const row = await db().transaction(async (tx) => {
     const r = await repo.deleteCriterion(eventId, criterionId, tx);
@@ -54,6 +56,7 @@ export async function deleteCriterion(actor: Actor, eventId: string, criterionId
 // ---------------------------------------------------------------- transkript / öğrenci durumu incelemesi
 export async function verifyStudentStatus(actor: Actor, eventId: string, applicationId: string, input: unknown) {
   assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
   if (!isUuid(applicationId)) throw notFound();
   const p = studentStatusSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -69,6 +72,7 @@ export async function verifyStudentStatus(actor: Actor, eventId: string, applica
 // ---------------------------------------------------------------- bağımsız organizatör puanı + özel not
 export async function saveEvaluation(actor: Actor, eventId: string, applicationId: string, input: unknown) {
   assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
   if (!isUuid(applicationId)) throw notFound();
   const app = await repo.findEventApplication(eventId, applicationId);
   if (!app) throw notFound();
@@ -102,6 +106,7 @@ export async function refreshGithubSnapshot(
   opts: { fetchFn?: FetchLike; timeoutMs?: number } = {},
 ) {
   assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
   if (!isUuid(applicationId)) throw notFound();
   const app = await repo.findEventApplication(eventId, applicationId);
   if (!app) throw notFound();
@@ -314,8 +319,8 @@ function compareCandidates(a: ApplicationReviewSummary, b: ApplicationReviewSumm
 }
 
 // ---------------------------------------------------------------- otomatik sınıf-adil sıralama ve asil/yedek ataması
-export async function autoAssignSelection(actor: Actor, eventId: string) {
-  assertReviewer(actor, eventId);
+/** Kimin asil, yedek ya da ret olacağını hesaplar; hiçbir şey yazmaz (düğmeye basmadan önceki önizleme de bunu kullanır). */
+async function planAutoAssign(actor: Actor, eventId: string) {
   const [items, cfg] = await Promise.all([listApplicationsForReview(actor, eventId), loadScoringSettings(eventId)]);
   const quotas = { programmer: cfg.quotaProgrammer, designer: cfg.quotaDesigner } as const;
 
@@ -356,6 +361,24 @@ export async function autoAssignSelection(actor: Actor, eventId: string) {
     for (const r of placed.secilmedi) updates.push({ appId: r.id, decision: "rejected", rankOrder: null });
   }
 
+  const n = (d: string) => updates.filter((u) => u.decision === d).length;
+  return {
+    updates,
+    counts: { accepted: n("accepted"), waitlisted: n("waitlisted"), rejected: n("rejected"), manual: items.filter((i) => i.decision?.isManual && i.status !== "withdrawn").length,
+      unscored: items.filter((i) => !i.decision?.isManual && i.status !== "withdrawn" && i.evaluationCount === 0).length },
+  };
+}
+
+export async function previewAutoAssign(actor: Actor, eventId: string) {
+  assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
+  return (await planAutoAssign(actor, eventId)).counts;
+}
+
+export async function autoAssignSelection(actor: Actor, eventId: string) {
+  assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
+  const { updates, counts } = await planAutoAssign(actor, eventId);
   await db().transaction(async (tx) => {
     await repo.batchUpsertDecisions(
       updates.map((u) => ({
@@ -376,16 +399,13 @@ export async function autoAssignSelection(actor: Actor, eventId: string) {
     await recordAudit({ actorUserId: actor.userId, action: "selection.auto_assign", resourceType: "event", resourceId: eventId, eventId, metadata: { count: updates.length } }, tx);
   });
 
-  return {
-    accepted: updates.filter((u) => u.decision === "accepted").length,
-    waitlisted: updates.filter((u) => u.decision === "waitlisted").length,
-    rejected: updates.filter((u) => u.decision === "rejected").length,
-  };
+  return { accepted: counts.accepted, waitlisted: counts.waitlisted, rejected: counts.rejected };
 }
 
 // ---------------------------------------------------------------- gerekçeli manuel seçim
 export async function setManualDecision(actor: Actor, eventId: string, applicationId: string, input: unknown) {
   assertReviewer(actor, eventId);
+  await assertNotArchived(eventId);
   if (!isUuid(applicationId)) throw notFound();
   const app = await repo.findEventApplication(eventId, applicationId);
   if (!app) throw notFound();

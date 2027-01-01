@@ -40,7 +40,7 @@ const tokenTemplate = (purpose: "activation" | "password_reset", path: string, l
   resolve: async (payload, clock) => {
     const user = await getUserForMail(String(payload.userId ?? ""));
     if (!user) return null;
-    return { ad: user.fullName, baglanti: `${env().APP_URL}/${path}/${await issueToken(user.id, purpose, clock)}` };
+    return { ad: user.fullName, baglanti: `${env().APP_URL}/${path}/${await issueToken(user.id, purpose, clock)}${/^\?next=%2F[\w%.-]*$/.test(String(payload.next ?? "")) ? payload.next : ""}` };
   },
 });
 

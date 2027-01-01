@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge, Card, Empty, PageHeader, Table } from "@/components/panel/ui";
-import { getCreativeConfig, getMyCreativeInput, listCreativeCompletion } from "@/modules/creative/service";
+import { Badge, Card, Empty, Facts, PageHeader, Table } from "@/components/panel/ui";
+import { getCreativeConfig, getMyCreativeInput, isCreativeClosed, listCreativeCompletion } from "@/modules/creative/service";
 import CreativeForm from "@/modules/creative/ui/CreativeForm";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
@@ -26,14 +26,24 @@ export default async function EventCreativePage({ params }: { params: Promise<{ 
     canManage ? listCreativeCompletion(actor, event.id) : Promise.resolve(null),
   ]);
 
+  const closed = isCreativeClosed(event) || event.status === "archived";
   const done = completion?.filter((c) => c.submitted).length ?? 0;
   return (
     <>
       <PageHeader
         title={canSubmit ? "Yaratıcı girdilerim" : "Yaratıcı girdiler"}
-        description={canSubmit ? "Takımlar kurulana kadar diğer katılımcılardan gizlidir. Yarışma başlayana kadar güncelleyebilirsin." : `${completion?.length ?? 0} katılımcıdan ${done} kişi tamamladı.`}
+        description={canSubmit ? closed ? "Yarışma başladı, girdiler artık değişmiyor." : "Takımlar kurulana kadar diğer katılımcılardan gizlidir. Yarışma başlayana kadar güncelleyebilirsin." : `${completion?.length ?? 0} katılımcıdan ${done} kişi tamamladı.`}
       />
-      {canSubmit && <Card><CreativeForm eventId={event.id} conceptCount={cfg.conceptCount} colorCount={cfg.colorCount} sentence={cfg.sentence} initial={mine ?? null} /></Card>}
+      {canSubmit && closed && (mine ? (
+        <Card title="Gönderdiğin girdiler">
+          <Facts items={[
+            ["Kavramlar", mine.concepts.join(", ")],
+            ["Renkler", <span key="r" className="flex gap-2">{mine.colors.map((c, i) => <svg key={i} role="img" aria-label={c} width="28" height="28"><rect x="0.5" y="0.5" width="27" height="27" fill={c} className="stroke-[var(--line-strong)]" /></svg>)}</span>],
+            ...(mine.sentence ? [["İlham cümlesi", mine.sentence] as [string, string]] : []),
+          ]} />
+        </Card>
+      ) : <Card><Empty title="Girdi göndermedin">Girdiler yarışma başlayana kadar alınıyordu.</Empty></Card>)}
+      {canSubmit && !closed && <Card><CreativeForm eventId={event.id} conceptCount={cfg.conceptCount} colorCount={cfg.colorCount} sentence={cfg.sentence} initial={mine ?? null} /></Card>}
       {canManage && completion && (
         <Card flush>
           {completion.length === 0 ? <Empty title="Henüz katılımcı yok" /> : (

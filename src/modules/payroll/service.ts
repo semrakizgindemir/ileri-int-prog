@@ -4,7 +4,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getSetting } from "../events/service";
+import { assertNotArchived, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { INSTRUCTOR_ROLES } from "../training/schema";
 import * as repo from "./repo";
@@ -36,6 +36,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function setUserHourlyRate(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "payroll.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = rateSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return db().transaction(async (tx) => {
@@ -51,6 +52,7 @@ export async function setUserHourlyRate(actor: Actor, eventId: string, input: un
  */
 export async function upsertPayrollEntry(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "payroll.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = entrySchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const session = await repo.findSession(eventId, p.data.sessionId);

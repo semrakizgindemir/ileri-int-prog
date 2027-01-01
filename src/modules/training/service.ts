@@ -1,6 +1,6 @@
 import "server-only";
-import { db } from "@/lib/db";
-import { notFound, validationError } from "@/lib/errors";
+import { db, isForeignKeyViolation } from "@/lib/db";
+import { conflict, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { getEventsByIds } from "../events/service";
 import { listEventMembers } from "../identity/service";
@@ -130,6 +130,9 @@ export async function deleteTrainingSession(actor: Actor, eventId: string, sessi
     const r = await repo.deleteSession(eventId, sessionId, tx);
     if (r) await recordAudit({ actorUserId: actor.userId, action: "training.session_delete", resourceType: "training_session", resourceId: r.id, eventId }, tx);
     return r;
+  }).catch((e) => {
+    if (isForeignKeyViolation(e)) throw conflict("Bu oturuma hakediş yazılmış, silinemez. Oturumu düzenleyebilirsin.");
+    throw e;
   });
   if (!row) throw notFound();
   await notifyScheduleChange(eventId, row, `"${row.title}" oturumu programdan kaldırıldı.`, recipients);
@@ -150,6 +153,7 @@ export async function assignSessionInstructor(actor: Actor, eventId: string, ses
 
 export async function removeSessionInstructor(actor: Actor, eventId: string, sessionId: string, userId: string) {
   if (!can(actor, "training.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId) || !isUuid(userId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const row = await db().transaction(async (tx) => {
     const r = await repo.removeInstructor(sessionId, userId, tx);
@@ -162,6 +166,7 @@ export async function removeSessionInstructor(actor: Actor, eventId: string, ses
 
 export async function addTrainingMaterial(actor: Actor, eventId: string, sessionId: string, input: unknown) {
   if (!can(actor, "training.teach", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const p = materialSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -174,6 +179,7 @@ export async function addTrainingMaterial(actor: Actor, eventId: string, session
 
 export async function deleteTrainingMaterial(actor: Actor, eventId: string, sessionId: string, materialId: string) {
   if (!can(actor, "training.teach", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId) || !isUuid(materialId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const row = await db().transaction(async (tx) => {
     const r = await repo.deleteMaterial(sessionId, materialId, tx);
@@ -186,6 +192,7 @@ export async function deleteTrainingMaterial(actor: Actor, eventId: string, sess
 
 export async function askTrainingQuestion(actor: Actor, eventId: string, sessionId: string, input: unknown) {
   if (!can(actor, "training.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const p = questionSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
@@ -204,6 +211,7 @@ export async function answerTrainingQuestion(actor: Actor, eventId: string, sess
 
 export async function submitTrainingFeedback(actor: Actor, eventId: string, sessionId: string, input: unknown) {
   if (!can(actor, "training.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sessionId) || !(await repo.findSession(eventId, sessionId))) throw notFound();
   const p = feedbackSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);

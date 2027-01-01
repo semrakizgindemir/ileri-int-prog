@@ -38,7 +38,7 @@ export default async function EventAnnouncementsPage({ params }: { params: Promi
         {list.length === 0 ? <Empty title="Henüz duyuru yok" icon={<Megaphone aria-hidden />}>İlk duyuruyu sağ üstteki düğmeyle oluştur.</Empty> : (
           <ul className="divide-y divide-line">
             {list.map((a) => (
-              <li key={a.id} className="px-5 py-4">
+              <li key={a.id} className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-semibold">{a.title}</h2>
                   <Badge tone={a.status === "sent" ? "ok" : "warn"}>{a.status === "sent" ? "Gönderildi" : "Planlandı"}</Badge>

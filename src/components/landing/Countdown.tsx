@@ -1,51 +1,29 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 
-function parts(target: number, now: number) {
-  const t = Math.max(0, target - now);
-  return [
-    { label: "GÜN", v: Math.floor(t / 864e5) },
-    { label: "SAAT", v: Math.floor(t / 36e5) % 24 },
-    { label: "DK", v: Math.floor(t / 6e4) % 60 },
-    { label: "SN", v: Math.floor(t / 1e3) % 60 },
-  ];
-}
+const two = (n: number) => String(n).padStart(2, "0");
 
-export default function Countdown({ target, label = "Etkinlik başlangıcına kalan süre", compact = false }: { target: string; label?: string; compact?: boolean }) {
+/** Geri sayım: "353 gün 04:12:08". Gün sayısı kaç haneli olursa olsun sığar. */
+export default function Countdown({ target, label }: { target: string; label: string }) {
   const end = new Date(target).getTime();
-  const [now, setNow] = useState<number | null>(null); // SSR/hydration uyumu için ilk render boş
+  const [now, setNow] = useState<number | null>(null); // SSR/hydration uyumu için ilk çizimde boş
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 1000);
+    const first = setTimeout(tick, 0), id = setInterval(tick, 1000);
     return () => { clearTimeout(first); clearInterval(id); };
   }, []);
 
-  const items = parts(end, now ?? end).slice(0, compact ? 3 : 4);
+  const s = now === null ? null : Math.max(0, Math.floor((end - now) / 1000));
+  const days = s === null ? 0 : Math.floor(s / 86400);
   return (
-    <div role="timer" aria-label={label} className="flex flex-wrap gap-2 font-mono sm:gap-3">
-      {items.map((it) => (
-        <div key={it.label} className={`border-[3px] border-[var(--shadow-c)] bg-surface text-center text-fg shadow-[4px_4px_0_var(--shadow-c)] ${compact ? "min-w-[4.8rem] p-2" : "min-w-[4.2rem] p-2 sm:min-w-[5.5rem] sm:p-3"}`}>
-          <div className="relative h-9 overflow-hidden text-3xl font-bold text-accent tabular-nums">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={now === null ? "x" : it.v}
-                initial={{ y: 28, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: -28, opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="absolute inset-0"
-              >
-                {now === null ? "--" : String(it.v).padStart(2, "0")}
-              </motion.span>
-            </AnimatePresence>
-          </div>
-          <div className="mt-1 font-mono text-[10px] tracking-widest text-muted">{it.label}</div>
-        </div>
-      ))}
+    <div role="timer" aria-label={label} className="clock">
+      <span className="clock-n">
+        {days > 0 && <>{days}<i>gün</i></>}
+        {s === null ? "--:--:--" : [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map(two).join(":")}
+      </span>
+      <small>{label}</small>
     </div>
   );
 }

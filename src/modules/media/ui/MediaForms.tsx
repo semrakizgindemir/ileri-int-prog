@@ -101,13 +101,13 @@ export function MediaItemActions({
           <button type="submit" disabled={lPending || likedByMe} className="btn btn-ghost btn-sm" aria-label={likedByMe ? `Beğendin, ${likeCount} beğeni` : `Beğen, ${likeCount} beğeni`}>
             <Heart aria-hidden className={likedByMe ? "fill-current text-danger" : ""} />{likeCount}
           </button>
-          {lState.error && <span className="text-xs text-danger">{lState.error}</span>}
+          {lState.error && <span className="text-[0.9375rem] text-danger">{lState.error}</span>}
         </form>
-        <Modal size="sm" className="btn btn-ghost btn-sm" title="Fotoğrafı bildir" trigger={<><Flag aria-hidden />Bildir</>}>
+        <Modal inArchive size="sm" className="btn btn-ghost btn-sm" title="Fotoğrafı bildir" trigger={<><Flag aria-hidden />Bildir</>}>
           <ReportForm eventId={eventId} mediaId={mediaId} />
         </Modal>
         {canModerate && (
-          <form onSubmit={onMod} className="ml-auto inline-flex items-center gap-2">
+          <form data-open onSubmit={onMod} className="ml-auto inline-flex items-center gap-2">
             <input type="hidden" name="eventId" value={eventId} />
             <input type="hidden" name="mediaId" value={mediaId} />
             <select key={status} name="status" defaultValue={status} disabled={mPending} aria-label="Yayın durumu" className="input input-sm" onChange={(e) => e.currentTarget.form?.requestSubmit()}>
@@ -115,7 +115,7 @@ export function MediaItemActions({
               <option value="hidden">Gizli</option>
               <option value="removed">Kaldırıldı</option>
             </select>
-            {mState.error && <span className="text-xs text-danger">{mState.error}</span>}
+            {mState.error && <span className="text-[0.9375rem] text-danger">{mState.error}</span>}
           </form>
         )}
       </div>
@@ -152,7 +152,7 @@ export function TagForm({ eventId, mediaId, options }: { eventId: string; mediaI
       <input type="hidden" name="mediaId" value={mediaId} />
       <div className="min-w-40 flex-1"><Select id={`tag-${mediaId}`} name="target" label="Kişi veya takım etiketle" options={[["", "Seçin…"], ...options]} /></div>
       <button type="submit" disabled={pending} className="btn btn-sm">Etiketle</button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

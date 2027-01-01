@@ -143,6 +143,7 @@ export async function createTeamTask(actor: Actor, eventId: string, teamId: stri
 
 export async function updateTeamTaskStatus(actor: Actor, eventId: string, teamId: string, taskId: string, status: string) {
   await assertActiveTeamAccess(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   if (!isUuid(taskId) || !(TASK_STATUSES as readonly string[]).includes(status)) throw validationError("Geçersiz görev durumu.");
   const row = await repo.updateTeamTaskStatus(teamId, taskId, status);
   if (!row) throw notFound();
@@ -151,6 +152,7 @@ export async function updateTeamTaskStatus(actor: Actor, eventId: string, teamId
 
 export async function deleteTeamTask(actor: Actor, eventId: string, teamId: string, taskId: string) {
   await assertActiveTeamAccess(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   if (!isUuid(taskId)) throw notFound();
   const row = await repo.deleteTeamTask(teamId, taskId);
   if (!row) throw notFound();
@@ -167,6 +169,7 @@ export async function addDevlogEntry(actor: Actor, eventId: string, teamId: stri
 
 export async function setTeamGithubRepo(actor: Actor, eventId: string, teamId: string, url: string) {
   await assertActiveTeamAccess(actor, eventId, teamId);
+  await assertNotArchived(eventId);
   const p = githubRepoSchema.safeParse(url);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   return repo.upsertTeamLink({ teamId, githubRepoUrl: p.data, updatedBy: actor.userId });

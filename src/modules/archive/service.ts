@@ -123,7 +123,7 @@ export async function getArchivedEventDetail(slug: string) {
     getPublicStages(ev.id),
     getPublicShowcase(ev.id),
     db()
-      .select({ id: games.id, slug: games.slug, title: games.title, genre: games.genre, engine: games.engine, teamName: teams.name })
+      .select({ id: games.id, slug: games.slug, title: games.title, genre: games.genre, engine: games.engine, coverUrl: games.coverUrl, teamName: teams.name })
       .from(games)
       .innerJoin(teams, eq(games.teamId, teams.id))
       .where(and(eq(games.eventId, ev.id), eq(games.status, "published"))),

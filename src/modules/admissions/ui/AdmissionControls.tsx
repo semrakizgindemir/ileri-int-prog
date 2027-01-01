@@ -8,8 +8,12 @@ const btn = "btn btn-primary";
 const secBtn = "btn";
 
 export function OrganizerAdmissionActions({ eventId, uninvitedAcceptedCount }: { eventId: string; uninvitedAcceptedCount: number }) {
-  const [issState, onIssue, issPending] = useKeepForm(issueOffersForAcceptedAction, { toast: true });
-  const [expState, onExpire, expPending] = useKeepForm(expireAndPromoteAction, { toast: true });
+  const [issState, onIssue, issPending] = useKeepForm(issueOffersForAcceptedAction, {
+    toast: true, confirmMessage: `${uninvitedAcceptedCount} asil adaya katılım daveti e-postayla gidecek.`, confirmLabel: "Davetleri gönder",
+  });
+  const [expState, onExpire, expPending] = useKeepForm(expireAndPromoteAction, {
+    toast: true, confirmMessage: "Süresi dolan davetler kapanacak, boşalan yerlere sıradaki yedekler çağrılacak ve onlara e-posta gidecek.", confirmLabel: "Yedekleri çağır",
+  });
 
   return (
     <div className="space-y-3">
@@ -27,6 +31,7 @@ export function OrganizerAdmissionActions({ eventId, uninvitedAcceptedCount }: {
           </button>
         </form>
       </div>
+      {uninvitedAcceptedCount === 0 && <p className="hint">Davet bekleyen asil aday yok.</p>}
       <FormMessage error={issState.error} />
       <FormMessage error={expState.error} />
     </div>

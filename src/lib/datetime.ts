@@ -19,3 +19,12 @@ export function toLocalInput(d: Date | null | undefined): string {
 
 export const formatDateTR = (d: Date, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" }) =>
   new Intl.DateTimeFormat("tr-TR", { timeZone: APP_TZ, ...opts }).format(d);
+
+const relative = new Intl.RelativeTimeFormat("tr-TR", { numeric: "auto" });
+/** "12 dakika önce", "dün", "3 gün sonra". */
+export function relativeTR(d: Date, now: Date): string {
+  const min = Math.round((d.getTime() - now.getTime()) / 60_000), abs = Math.abs(min);
+  if (abs < 60) return relative.format(min, "minute");
+  if (abs < 1440) return relative.format(Math.round(min / 60), "hour");
+  return relative.format(Math.round(min / 1440), "day");
+}

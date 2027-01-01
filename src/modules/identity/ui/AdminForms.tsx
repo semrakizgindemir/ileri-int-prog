@@ -27,7 +27,7 @@ export function ResendActivationButton({ userId }: { userId: string }) {
       <button type="submit" disabled={pending} className="btn btn-sm">
         {pending ? "Gönderiliyor…" : "Aktivasyon gönder"}
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

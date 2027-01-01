@@ -15,6 +15,7 @@ export default function Modal({
   size = "md",
   className = "btn",
   triggerLabel,
+  inArchive,
   children,
 }: {
   trigger: ReactNode;
@@ -23,6 +24,8 @@ export default function Modal({
   size?: "sm" | "md" | "lg";
   className?: string;
   triggerLabel?: string;
+  /** Arşivlenmiş etkinlikte de açık kalan işlem (ui.css [data-archived] diğer pencereleri gizler). */
+  inArchive?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -41,7 +44,7 @@ export default function Modal({
 
   return (
     <>
-      <button type="button" className={className} onClick={open} aria-haspopup="dialog" aria-label={triggerLabel} title={triggerLabel}>
+      <button type="button" className={className} onClick={open} aria-haspopup="dialog" data-open={inArchive || undefined} aria-label={triggerLabel} title={triggerLabel}>
         {trigger}
       </button>
       <dialog
@@ -59,7 +62,7 @@ export default function Modal({
             <X aria-hidden />
           </button>
         </div>
-        <div className="p-5 text-sm font-normal"><ModalContext.Provider value={ctx}>{children}</ModalContext.Provider></div>
+        <div className="p-5 font-normal"><ModalContext.Provider value={ctx}>{children}</ModalContext.Provider></div>
       </dialog>
     </>
   );

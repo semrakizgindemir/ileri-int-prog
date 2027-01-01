@@ -117,22 +117,27 @@ export async function getRequiredFields(eventId: string): Promise<RequiredApplic
   };
 }
 
+/** Eksik ve hatalı alanların HEPSİNİ birden döndürür: aday formu tek tek deneyerek doldurmasın. */
 async function parseAndCheck(_actor: Actor, eventId: string, input: unknown) {
+  const raw = (input ?? {}) as Record<string, unknown> & { answers?: Record<string, unknown> };
+  const empty = (v: unknown) => typeof v !== "string" || !v.trim();
   const p = applicationSchema.safeParse(input);
-  if (!p.success) throw validationError(p.error.issues[0]!.message);
-  const req = await getRequiredFields(eventId);
+  const [req, questions] = await Promise.all([getRequiredFields(eventId), listQuestions(eventId)]);
+
+  const errors: Record<string, string> = {};
+  for (const i of p.error?.issues ?? []) errors[i.path[0] === "answers" ? `q_${String(i.path[1])}` : String(i.path[0] ?? "form")] ??= i.message;
   for (const k of Object.keys(REQUIRED_FIELD_LABELS) as Array<keyof RequiredApplicationFields>) {
-    if (req[k] && !p.data[k]) throw validationError(`${REQUIRED_FIELD_LABELS[k]} bu etkinlik için zorunlu.`);
+    if (req[k] && empty(raw[k])) errors[k] ??= `${REQUIRED_FIELD_LABELS[k]} bu etkinlik için zorunlu.`;
   }
-  const dep = await repo.findDepartment(p.data.departmentId);
-  if (!dep || dep.facultyId !== p.data.facultyId) throw validationError("Seçilen bölüm, fakülteye ait değil."); // listeye bağlı: serbest metin yok
-  const questions = await listQuestions(eventId);
-  const answers: ApplicationAnswer[] = [];
-  for (const q of questions) {
-    const value = p.data.answers[q.id] ?? "";
-    if (q.required && !value) throw validationError(`"${q.label}" sorusu zorunlu.`);
-    if (value) answers.push({ id: q.id, label: q.label, value });
+  if (!errors.facultyId && !errors.departmentId) {
+    const dep = await repo.findDepartment(String(raw.departmentId));
+    if (!dep || dep.facultyId !== raw.facultyId) errors.departmentId = "Seçilen bölüm, fakülteye ait değil."; // listeye bağlı: serbest metin yok
   }
+  for (const q of questions) if (q.required && empty(raw.answers?.[q.id])) errors[`q_${q.id}`] ??= `"${q.label}" sorusu zorunlu.`;
+
+  const first = Object.values(errors)[0];
+  if (!p.success || first) throw validationError(first ?? "Form geçersiz.", errors);
+  const answers: ApplicationAnswer[] = questions.flatMap((q) => (p.data.answers[q.id] ? [{ id: q.id, label: q.label, value: p.data.answers[q.id]! }] : []));
   return { ...p.data, answers };
 }
 

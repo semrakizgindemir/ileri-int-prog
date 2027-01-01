@@ -47,7 +47,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
             <Modal trigger="Şablonlar" title="Belge şablonları" description="Bu etkinliğin belgelerinde kullanılan metinler.">
               <div className="space-y-2">
                 {templates.map((t) => (
-                  <details key={t.kind} className="rounded-lg border border-line p-3">
+                  <details key={t.kind} className="border border-line p-3">
                     <summary className="cursor-pointer font-medium">{t.label}</summary>
                     <div className="mt-3"><CertificateTemplateForm eventId={event.id} template={t} /></div>
                   </details>
@@ -65,7 +65,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
             {certs.map((c) => {
               const verifyUrl = `${appUrl}/sertifika/${c.verifyCode}`;
               return (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
                   <div className="min-w-0 flex-1 basis-72">
                     <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{c.snapshot.fullName}</span><Badge tone={c.status === "valid" ? "ok" : "danger"}>{c.status === "valid" ? "Geçerli" : "İptal edildi"}</Badge></div>
                     <div className="hint">{c.snapshot.kindLabel} · {c.serial} · {c.snapshot.issuedDateTR}</div>
@@ -73,7 +73,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <a href={`/api/certificates/${c.id}/pdf`} className="btn btn-sm"><Download aria-hidden />PDF indir</a>
-                    <Modal size="sm" className="btn btn-sm" trigger={<><QrIcon aria-hidden />Doğrulama</>} triggerLabel={`${c.serial}: doğrulama kodu`} title="Doğrulama kodu" description={c.serial}>
+                    <Modal inArchive size="sm" className="btn btn-sm" trigger={<><QrIcon aria-hidden />Doğrulama</>} triggerLabel={`${c.serial}: doğrulama kodu`} title="Doğrulama kodu" description={c.serial}>
                       <div className="flex flex-col items-center gap-4 text-center">
                         <QrCode value={verifyUrl} size={180} label={`Sertifika ${c.serial} QR doğrulama kodu`} />
                         <p className="break-all text-muted">{verifyUrl}</p>
@@ -81,7 +81,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
                       </div>
                     </Modal>
                     {isManager && c.status === "valid" && (
-                      <Modal size="sm" className="btn btn-ghost btn-sm" trigger="İptal et" triggerLabel={`${c.serial}: iptal et`} title="Belgeyi iptal et" description={`${c.snapshot.fullName}, ${c.serial}`}><RevokeCertificateForm eventId={event.id} certificateId={c.id} /></Modal>
+                      <Modal inArchive size="sm" className="btn btn-ghost btn-sm" trigger="İptal et" triggerLabel={`${c.serial}: iptal et`} title="Belgeyi iptal et" description={`${c.snapshot.fullName}, ${c.serial}`}><RevokeCertificateForm eventId={event.id} certificateId={c.id} /></Modal>
                     )}
                   </div>
                 </li>

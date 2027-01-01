@@ -9,5 +9,5 @@ export default defineConfig({
     ...(process.env.PW_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH } } : {}),
   },
   // CI üretim derlemesini sınar (önce `npm run build`); yerelde geliştirme sunucusu kullanılır.
-  webServer: { command: process.env.CI ? "npm run start" : "npm run dev", url: "http://localhost:3000", reuseExistingServer: !process.env.CI },
+  webServer: { command: process.env.CI ? "npm run start" : "npm run dev", url: "http://localhost:3000", reuseExistingServer: !process.env.CI, env: { DEMO_LOGIN: "1" } },
 });

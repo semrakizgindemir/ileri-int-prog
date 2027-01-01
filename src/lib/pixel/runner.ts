@@ -15,9 +15,11 @@ export type RunnerEvents = {
 export class RunnerGame {
   mode: Mode = "off";
   hold = true; paused = false; down = false;
-  W = 0; H = 0; u = 5; hz = 0; gy = 0; px = 0;
+  W = 0; H = 0; u = 5; gy = 0; px = 0;
   dist = 0; v = 0; y = 0; vy = 0; ground = true; step = 0; time = 0;
   obs: Obstacle[] = []; dust: Dust[] = []; spawnAt = 0;
+  /** start: oyuncunun devraldığı yer, puan buradan sayılır. safe: bu ana kadar dino yardımla koşar, çarpma sayılmaz. */
+  private start = 0; private safe = 0;
   score = 0; hi: number; lastMs = 0; deadAt = 0;
   private r: () => number;
   /** [alçak, yüksek] ağaç sprite'ları (palete göre değişir). */
@@ -33,17 +35,18 @@ export class RunnerGame {
     return { g: 555 * u, v0: 194 * u, V0: 62 * u, VMAX: 150 * u, VDEMO: 82 * u, ACC: 1.6 * u };
   }
 
-  layout(W: number, H: number) {
+  /** gy (zemin) ve u verilirse sahneninkiler kullanılır. */
+  layout(W: number, H: number, gy = H * 0.84, u?: number) {
     this.W = Math.round(W); this.H = Math.round(H);
-    this.u = clamp(Math.round(this.H / 170), 3, this.W < 700 ? 4 : 6);
-    this.hz = this.H * 0.7; this.gy = this.H * 0.84;
+    this.u = u ?? clamp(Math.round(this.H / 170), 3, this.W < 700 ? 4 : 6);
+    this.gy = gy;
     this.px = Math.round(this.W * (this.W < 700 ? 0.2 : 0.16));
   }
 
   reset(seed: number) {
     this.r = rng(seed || 1);
     this.dist = 0; this.v = this.k().V0; this.y = 0; this.vy = 0; this.ground = true; this.step = 0;
-    this.obs = []; this.dust = []; this.score = 0; this.lastMs = 0; this.spawnAt = this.W * 1.1;
+    this.obs = []; this.dust = []; this.score = 0; this.lastMs = 0; this.spawnAt = this.W * 1.1; this.start = 0; this.safe = 0;
   }
 
   setMode(m: Mode) { this.mode = m; }
@@ -91,16 +94,18 @@ export class RunnerGame {
       this.step += dt * (3 + this.v / u / 18);
       if (this.r() < dt * 14) this.dust.push({ x: this.px - 4 * u, y: this.gy, vx: -this.v * 0.12, vy: -(4 + this.r() * 8) * u * 0.2, life: 0.3, max: 0.3, s: u * 0.7 });
     }
-    if (!play) {
-      // demo: dinozor kendi kendine kaçar (asla ölmez)
-      const nx = this.obs.find((o) => o.x - this.dist + o.w > this.px - 8 * u);
-      if (nx && this.ground) {
-        const ocx = nx.x - this.dist + nx.w / 2 - this.px;
-        if (ocx < this.v * 0.34 && ocx > -nx.w) this.jump();
-      }
-    } else {
-      if (this.hits()) this.die();
-      this.score = this.dist / u / 6;
+    // Gösterimde ve devralmadan sonraki ilk anda dinozor kendi kendine kaçar.
+    const nx = this.obs.find((o) => o.x - this.dist + o.w > this.px - 8 * u), ahead = nx ? nx.x - this.dist - this.px : Infinity;
+    const help = play && this.safe > 0;
+    if ((!play || help) && nx && this.ground) {
+      const ocx = ahead + nx.w / 2;
+      if (ocx < this.v * 0.34 && ocx > -nx.w) this.jump();
+    }
+    if (play) {
+      // Yardım, önü açılınca biter: oyuncunun ilk engele en az 0,8 saniyesi olur.
+      if (help) { if (this.time > this.safe && this.ground && ahead > this.v * 0.8) this.safe = 0; }
+      else if (this.hits()) this.die();
+      this.score = (this.dist - this.start) / u / 6;
       const ms = Math.floor(this.score / 100);
       if (ms > this.lastMs && ms > 0) { this.lastMs = ms; this.ev.onMilestone?.(this.score); }
     }
@@ -115,10 +120,14 @@ export class RunnerGame {
     this.ev.onDie?.(s, isHi);
   }
 
-  /** Dokunma/boşluk: demo'dan oyuna geçer, oyunda zıplar, bitince yeniden başlatır. now = ms. */
+  /** Oyundan gösterime döner: dünya kaldığı yerden sürer, dinozorun üstündeki engel kalkar. */
+  resume() { this.obs = this.obs.filter((o) => o.x - this.dist > this.px + 40 * this.u); this.down = false; this.safe = 0; this.mode = "demo"; }
+
+  /** Dokunma/boşluk: demo'dan oyuna kesintisiz geçer (dünya sıfırlanmaz), oyunda zıplar, bitince yeniden başlatır. now = ms. */
   press(now: number, seed: number): boolean {
     if (this.hold || this.paused) return false;
-    if (this.mode === "demo" || this.mode === "idle") { this.reset(seed); this.mode = "play"; this.jump(); return true; }
+    if (this.mode === "demo") { this.start = this.dist; this.safe = this.time + 1.5; this.score = 0; this.lastMs = 0; this.mode = "play"; this.jump(); return true; }
+    if (this.mode === "idle") { this.reset(seed); this.mode = "play"; this.jump(); return true; }
     if (this.mode === "play") return this.jump();
     if (this.mode === "over" && now - this.deadAt > 350) { this.reset(seed); this.mode = "play"; return true; }
     return false;

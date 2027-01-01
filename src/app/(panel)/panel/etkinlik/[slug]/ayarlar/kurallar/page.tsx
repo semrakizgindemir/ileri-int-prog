@@ -14,7 +14,7 @@ export default async function RulesPage({ params }: { params: Promise<{ slug: st
   const [settings, questions] = await Promise.all([getSettings(actor, e.id), listQuestions(e.id)]);
   return (
     <>
-      <PageHeader title="Ayarlar" description="Kontenjan, seçim eşikleri, süreler ve dosya sınırları." />
+      <PageHeader title="Etkinlik ayarları" description="Kontenjan, seçim eşikleri, süreler ve dosya sınırları." />
       <SettingsNav slug={e.slug} active="kurallar" />
       <Card title="Kontenjan ve kurallar"><SettingsForm eventId={e.id} fields={settings} /></Card>
       <Card title="Ek başvuru soruları" description="Başvuru formunun sonunda sorulur; yanıtlar aday inceleme ekranında görünür.">

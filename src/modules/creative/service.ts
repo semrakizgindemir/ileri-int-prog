@@ -4,7 +4,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { getEventsByIds, getSetting } from "../events/service";
+import { assertNotArchived, getEventsByIds, getSetting } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { users } from "../identity/schema";
 import { isActiveTeamMember } from "../teams/service";
@@ -23,6 +23,9 @@ export async function getCreativeConfig(eventId: string) {
   ]);
   return { conceptCount, colorCount, sentence: sentence === 1 };
 }
+
+/** Yarışma başladıysa girdi artık değişmez. Sayfa da aynı kuralı sorar, kapalıysa form yerine gönderileni gösterir. */
+export const isCreativeClosed = (event: { startsAt: Date | null }, clock: Clock = systemClock) => !!event.startsAt && clock.now() > event.startsAt;
 
 /** Katılımcı yalnızca KENDİ yaratıcı girdisini okur (takım kurulana dek gizli — PDF 09). */
 export async function getMyCreativeInput(actor: Actor, eventId: string) {
@@ -46,9 +49,10 @@ export async function saveMyCreativeInput(
   clock: Clock = systemClock,
 ) {
   if (!can(actor, "creative.submit", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const event = (await getEventsByIds([eventId]))[0];
   if (!event) throw notFound();
-  if (event.startsAt && clock.now() > event.startsAt) {
+  if (isCreativeClosed(event, clock)) {
     throw validationError("Yaratıcı girdi gönderim süresi doldu.");
   }
 

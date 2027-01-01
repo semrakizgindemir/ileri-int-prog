@@ -12,7 +12,7 @@ export default async function EventSettingsPage({ params }: { params: Promise<{ 
   const { event: e } = await loadManaged((await params).slug);
   return (
     <>
-      <PageHeader title="Ayarlar" description="Etkinliğin bilgileri, durumu ve tarihleri." />
+      <PageHeader title="Etkinlik ayarları" description="Etkinliğin bilgileri, durumu ve tarihleri." />
       <SettingsNav slug={e.slug} active="genel" />
       <Card title="Bilgiler ve tarihler">
         <EventInfoForm v={{

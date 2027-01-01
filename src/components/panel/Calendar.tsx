@@ -17,7 +17,7 @@ export default function Calendar({ items }: { items: CalendarItem[] }) {
         return (
           <div key={month}>
             <h3 className="label-text capitalize">{monthLabel.format(first)}</h3>
-            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-line bg-line text-xs">
+            <div className="grid grid-cols-7 gap-px overflow-hidden border border-line bg-line text-[0.9375rem]">
               {WEEKDAYS.map((d) => <div key={d} aria-hidden className="bg-surface-2 p-1.5 text-center font-medium">{d}</div>)}
               {Array.from({ length: lead }, (_, i) => <div key={`bos-${i}`} className="bg-surface" />)}
               {Array.from({ length: days }, (_, i) => {

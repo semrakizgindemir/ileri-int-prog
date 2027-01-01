@@ -1,8 +1,11 @@
 import { FolderPlus, ImagePlus, Images } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, Empty, PageHeader, dateTime, type Tone } from "@/components/panel/ui";
+import ActionForm from "@/components/ui/ActionForm";
 import Modal from "@/components/ui/Modal";
+import FilterForm from "@/components/ui/FilterForm";
 import { formatDateTR } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
 import { can } from "@/modules/identity/authorization";
@@ -53,22 +56,22 @@ export default async function EventMediaPage({ params, searchParams }: { params:
           </>
         }
       />
-      <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Galeriyi filtrele">
+      <FilterForm className="flex flex-wrap items-end gap-3" aria-label="Galeriyi filtrele">
         <div><label htmlFor="f-album" className="label-text">Albüm</label>
           <select id="f-album" name="album" defaultValue={sp.album ?? ""} className="input"><option value="">Tümü</option>{gallery.albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></div>
         <div><label htmlFor="f-tag" className="label-text">Etiket</label>
           <select id="f-tag" name="etiket" defaultValue={sp.etiket ?? ""} className="input"><option value="">Tümü</option>{[...tagOptions.people, ...tagOptions.teams].map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
         <div><label htmlFor="f-day" className="label-text">Gün</label><input id="f-day" type="date" name="gun" defaultValue={sp.gun ?? ""} className="input" /></div>
         <button type="submit" className="btn">Filtrele</button>
-        {filtered && <a href={`/panel/etkinlik/${event.slug}/medya`} className="btn btn-ghost">Temizle</a>}
-      </form>
+        {filtered && <Link href={`/panel/etkinlik/${event.slug}/medya`} className="btn btn-ghost">Temizle</Link>}
+      </FilterForm>
       {gallery.items.length === 0 ? <Card><Empty title={filtered ? "Filtreye uyan paylaşım yok" : "Henüz fotoğraf yok"} icon={<Images aria-hidden />}>{filtered ? "Filtreyi temizleyip tekrar dene." : gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
-        <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid items-start gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
           {gallery.items.map((item) => (
-            <article key={item.id} className="card overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+            <article key={item.id} className="overflow-hidden bg-surface">
               {item.kind === "video"
                 ? <a href={item.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="link flex aspect-video w-full items-center justify-center bg-surface-2">Videoyu aç ↗</a>
+                // eslint-disable-next-line @next/next/no-img-element -- yüklenen görsel yetkili uçtan gelir
                 : <img src={item.imageUrl} alt={item.caption ?? "Etkinlik fotoğrafı"} loading="lazy" className="aspect-video w-full bg-surface-2 object-cover" />}
               <div className="space-y-3 p-4">
                 <div>
@@ -80,7 +83,7 @@ export default async function EventMediaPage({ params, searchParams }: { params:
                     <div>
                       <p className="flex flex-wrap items-center gap-2"><Badge tone={MEDIA_STATUS[item.status]?.tone}>{MEDIA_STATUS[item.status]?.label ?? item.status}</Badge>{item.reportCount > 0 && `${item.reportCount} bildirim`}</p>
                       {item.reports.length > 0 && (
-                        <ul className="mt-1.5 text-[0.8125rem]">
+                        <ul className="mt-1.5">
                           {item.reports.map((rep) => <li key={rep.id}>{REPORT_REASON_LABEL[rep.reason] ?? rep.reason}, {rep.reporterName}{rep.note ? `: ${rep.note}` : ""}</li>)}
                         </ul>
                       )}
@@ -88,21 +91,21 @@ export default async function EventMediaPage({ params, searchParams }: { params:
                   </div>
                 )}
                 {item.comments.length > 0 && (
-                  <ul className="space-y-1 text-[0.8125rem]">
+                  <ul className="space-y-1">
                     {item.comments.map((c) => <li key={c.id}><span className="font-medium">{c.authorName}</span> <span className="text-muted">{c.body}</span></li>)}
                   </ul>
                 )}
                 {item.tags.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5 text-[0.8125rem]">
+                  <ul className="flex flex-wrap gap-1.5">
                     {item.tags.map((t) => (
-                      <li key={t.id} className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5">
+                      <li key={t.id} className="inline-flex items-center gap-1 border border-line px-2 py-0.5">
                         <a href={`?etiket=${t.targetId}`}>{t.name}</a>
                         {t.canRemove && (
-                          <form action={untagMediaAction} className="inline">
+                          <ActionForm inArchive action={untagMediaAction} className="inline">
                             <input type="hidden" name="eventId" value={event.id} />
                             <input type="hidden" name="tagId" value={t.id} />
                             <button type="submit" aria-label={`${t.name} etiketini kaldır`} className="text-muted">×</button>
-                          </form>
+                          </ActionForm>
                         )}
                       </li>
                     ))}

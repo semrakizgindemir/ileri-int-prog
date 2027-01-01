@@ -38,7 +38,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
   return (
     <>
       <PageHeader
-        title={isManager ? "Oyunlar" : "Oyun teslimim"}
+        title={isManager ? "Oyunlar" : "Oyunumuz"}
         description={[isManager ? "Kesinleşen oyunları test et ve yayına al." : null, deadline.effectiveDeadline ? `Son teslim: ${formatDateTR(deadline.effectiveDeadline, dateTimeLong)}` : null].filter(Boolean).join(" ")}
         badge={mine?.game && <Badge tone={GAME_STATUS[mine.game.status]?.tone}>{GAME_STATUS[mine.game.status]?.label ?? mine.game.status}</Badge>}
         actions={mine?.game?.status === "published" && <Link href={`/oyun/${mine.game.slug}`} className="btn"><ExternalLink aria-hidden />Oyun sayfasını aç</Link>}
@@ -55,7 +55,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
             <Card title="Yüklenen sürümler" flush>
               <ul className="divide-y divide-line">
                 {mine.versions.map((v) => (
-                  <li key={v.id} className="space-y-3 px-5 py-4">
+                  <li key={v.id} className="space-y-3 py-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="font-medium">Sürüm {v.versionNo}</div>
@@ -74,7 +74,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
           {juryFeedback.length > 0 && (
             <Card title="Jüri geri bildirimleri" flush>
               <ul className="divide-y divide-line">
-                {juryFeedback.map((fb, idx) => <li key={idx} className="px-5 py-4"><p className="hint">Jüri {idx + 1}</p><p className="mt-0.5 whitespace-pre-line">{fb.feedback}</p></li>)}
+                {juryFeedback.map((fb, idx) => <li key={idx} className="py-4"><p className="hint">Jüri {idx + 1}</p><p className="mt-0.5 whitespace-pre-line">{fb.feedback}</p></li>)}
               </ul>
             </Card>
           )}
@@ -88,7 +88,7 @@ export default async function EventGamesPage({ params }: { params: Promise<{ slu
           {allGames.length === 0 ? <Empty title="Henüz oyun yok" icon={<Gamepad2 aria-hidden />}>Takımlar oyunlarını kaydettikçe burada listelenir.</Empty> : (
             <ul className="divide-y divide-line">
               {allGames.map(({ game, teamName }) => (
-                <li key={game.id} className="space-y-3 px-5 py-4">
+                <li key={game.id} className="space-y-3 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 basis-80">
                       <div className="flex flex-wrap items-center gap-2"><h2 className="font-medium">{game.title}</h2><Badge tone={GAME_STATUS[game.status]?.tone}>{GAME_STATUS[game.status]?.label ?? game.status}</Badge></div>

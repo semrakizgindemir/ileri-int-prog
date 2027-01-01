@@ -7,6 +7,7 @@ import { getEventsByIds } from "../events/service";
 import { requireUser } from "../identity/context";
 import {
   autoAssignSelection,
+  previewAutoAssign,
   createCriterion,
   deleteCriterion,
   refreshGithubSnapshot,
@@ -106,6 +107,17 @@ export async function refreshGithubAction(_prev: FormState, f: FormData): Promis
     const { status, message } = toPublicError(e);
     if (status === 500) logError("action failed", e, { module: "selection" });
     return { error: message };
+  }
+}
+
+/** Onay penceresinin metni: kaydetmeden önce sonucu gösterir. Hata varsa null döner, asıl işlem hatayı kendisi söyler. */
+export async function previewAutoAssignAction(f: FormData): Promise<string | null> {
+  const { actor } = await requireUser();
+  try {
+    const c = await previewAutoAssign(actor, str(f, "eventId"));
+    return `Bugünkü puanlara göre ${c.accepted} asil, ${c.waitlisted} yedek, ${c.rejected} ret çıkıyor. Önceki otomatik kararların yerine geçer${c.manual ? `, elle verdiğin ${c.manual} karar değişmez` : ""}. Adaylara henüz mesaj gitmez.${c.unscored ? ` Dikkat: ${c.unscored} aday henüz puanlanmadı.` : ""}`;
+  } catch {
+    return null;
   }
 }
 

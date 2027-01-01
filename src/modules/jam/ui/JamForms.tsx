@@ -111,7 +111,7 @@ export function DeleteTaskButton({ eventId, teamId, taskId }: { eventId: string;
       <button type="submit" disabled={pending} className="btn btn-ghost btn-icon btn-sm" aria-label="Görevi sil" title="Görevi sil">
         <Trash2 aria-hidden />
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -128,7 +128,7 @@ export function TaskStatusControl({ eventId, teamId, taskId, status }: { eventId
         <option value="doing">Yapılıyor</option>
         <option value="done">Tamamlandı</option>
       </select>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -208,7 +208,7 @@ export function CloseSupportButton({ eventId, requestId }: { eventId: string; re
       <button type="submit" disabled={pending} className="btn btn-sm">
         {pending ? "Kapatılıyor…" : "Talebi kapat"}
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

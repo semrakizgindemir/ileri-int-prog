@@ -3,7 +3,6 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { can, type Actor } from "../identity/authorization";
-import { countMembers } from "../identity/service";
 import { eventProgress } from "./progress";
 import * as repo from "./repo";
 import { isSettingKey, SETTINGS, type SettingKey, type SettingValue } from "./settings-catalog";
@@ -207,11 +206,5 @@ export async function getLandingData(clock: Clock = systemClock) {
   const published = pub.filter((e) => e.status === "published");
   const upcoming = published.filter((e) => e.startsAt && e.startsAt >= now).sort((a, b) => a.startsAt!.getTime() - b.startsAt!.getTime());
   const next = upcoming[0] ?? published[0] ?? null; // gelecek yoksa en son yayın
-  const ids = pub.map((e) => e.id);
-  const [participants, instructors] = await Promise.all([countMembers("participant", ids), countMembers("instructor", ids)]);
-  return {
-    next,
-    archive: pub.filter((e) => e.status === "archived"),
-    stats: { events: pub.length, participants, instructors },
-  };
+  return { next, events: pub, archive: pub.filter((e) => e.status === "archived") };
 }

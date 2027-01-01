@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { eventMemberships, oneTimeTokens, users } from "./schema";
 import type { Role } from "./authorization";
@@ -59,10 +59,3 @@ export const listEventMembers = (eventId: string, x: Executor = db()) =>
     .from(eventMemberships).innerJoin(users, eq(users.id, eventMemberships.userId))
     .where(eq(eventMemberships.eventId, eventId)).orderBy(eventMemberships.role, users.fullName);
 
-/** Verilen etkinliklerde, verilen rolde farklı kişi sayısı (herkese açık istatistik; kişi bilgisi dönmez). */
-export const countDistinctMembers = async (role: Role, eventIds: string[], x: Executor = db()) => {
-  if (!eventIds.length) return 0;
-  const [r] = await x.select({ n: sql<number>`count(distinct ${eventMemberships.userId})::int` }).from(eventMemberships)
-    .where(and(eq(eventMemberships.role, role), inArray(eventMemberships.eventId, eventIds)));
-  return r?.n ?? 0;
-};

@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, Empty, PageHeader, Pager, Table } from "@/components/panel/ui";
+import FilterForm from "@/components/ui/FilterForm";
 import { formatDateTR } from "@/lib/datetime";
 import { AUDIT_ACTION_LABELS, AUDIT_GROUPS } from "@/modules/audit/labels";
 import { listAuditLogs } from "@/modules/audit/service";
@@ -29,7 +30,7 @@ export default async function AuditAdminPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Denetim günlüğü" description="Kritik işlemlerin değiştirilemez kaydı. Parola ve kişisel veri içermez." />
       <Card flush>
-        <form method="get" className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+        <FilterForm className="flex flex-wrap items-center gap-2 border-b border-line py-3">
           <select name="action" defaultValue={sp.action ?? ""} aria-label="İşlem türü" className="input input-sm">
             <option value="">Tüm işlemler</option>
             {AUDIT_GROUPS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -40,7 +41,7 @@ export default async function AuditAdminPage({ searchParams }: { searchParams: P
           </select>
           <button type="submit" className="btn btn-sm"><Search aria-hidden />Filtrele</button>
           {(sp.action || sp.eventId) && <Link href="/panel/yonetim/denetim" className="btn btn-ghost btn-sm">Temizle</Link>}
-        </form>
+        </FilterForm>
         {logs.length === 0 ? <Empty title="Eşleşen kayıt yok">Filtreyi değiştirmeyi dene.</Empty> : (
           <Table caption="Denetim kayıtları">
             <thead><tr><th scope="col">Zaman</th><th scope="col">İşlem</th><th scope="col">Yapan</th><th scope="col">Etkinlik</th><th scope="col">Ayrıntı</th></tr></thead>
@@ -53,7 +54,7 @@ export default async function AuditAdminPage({ searchParams }: { searchParams: P
                   <td>{eventName ?? <span className="text-muted">—</span>}</td>
                   <td>
                     {Object.keys(log.metadata ?? {}).length > 0 ? (
-                      <dl className="space-y-0.5 text-xs">
+                      <dl className="space-y-0.5 text-[0.9375rem]">
                         {Object.entries(log.metadata ?? {}).map(([k, v]) => (
                           <div key={k} className="flex gap-1.5"><dt className="text-muted">{k}:</dt><dd className="max-w-xs break-all">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd></div>
                         ))}

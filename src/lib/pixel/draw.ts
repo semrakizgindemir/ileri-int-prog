@@ -1,4 +1,4 @@
-/** Piksel sahne çizimleri (yalnızca tarayıcıda): dinozor, ağaçlar, sis, çam tepeleri, türbin, yağmur, yaprak. */
+/** Piksel sahne çizimleri (yalnızca tarayıcıda): dinozor, ağaçlar, sis, çam tepeleri, yağmur, yaprak. */
 import { type ScenePal } from "./palette";
 import { clamp, hsh, mix } from "./util";
 
@@ -19,9 +19,9 @@ export function drawDino(c: Ctx, o: DinoOpts) {
   const rows = open ? SIDE_OPEN : SIDE_CLOSED, legs = Math.floor(step * 2) % 2 === 0 ? SIDE_LEG_A : SIDE_LEG_B;
   const bob = -(o.bob ?? 1) * Math.abs(Math.sin(step * Math.PI)) * 0.6;
   const top = feetY - SIDE_TOTAL * u + bob * u, x0 = cx - (SIDE_W / 2) * u;
-  const body = mix(pal.fg, pal.fog, fog);
-  const col: Record<string, string> = { "#": body, e: mix(pal.ember, pal.fog, fog * 0.6), m: "#14030a", t: body };
-  const outline = mix("#000000", pal.bg, 0.5);
+  const body = mix(pal.day ? "#ffffff" : pal.fg, pal.fog, fog);
+  const col: Record<string, string> = { "#": body, e: mix(pal.day ? pal.ink : pal.ember, pal.fog, fog * 0.6), m: "#14030a", t: body };
+  const outline = pal.ink;
   const all = [...rows, ...legs];
   for (const pass of u >= 2 ? [1, 0] : [0]) {
     const e = pass ? Math.max(0.5, u * 0.55) : 0;
@@ -39,7 +39,11 @@ export const TREES = {
     ["....#....", "....#....", "...###...", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#######.", "#########", "....#....", "....#....", "....#....", "....#....", "....#...."]],
   round: [["..####..", ".######.", "########", "########", "########", ".######.", "...##...", "...##...", "...##...", "...##..."],
     ["...####...", "..######..", ".########.", "##########", "##########", "##########", ".########.", "..######..", "....##....", "....##....", "....##....", "....##....", "....##....", "....##....", "....##...."]],
+  // Ayçiçeği: y = taç yaprak, b = göbek, # = sap ve yaprak
+  flower: [["..yyy..", ".yybyy.", "yybbbyy", "yybbbyy", ".yybyy.", "..yyy..", "...#...", ".#.#...", ".###.#.", "...###.", "...#..."],
+    ["...yyy...", ".yyyyyyy.", ".yybbbyy.", "yybbbbbyy", "yybbbbbyy", "yybbbbbyy", ".yybbbyy.", ".yyyyyyy.", "...yyy...", "....#....", "....#....", ".##.#....", "..###.##.", "....###..", "....#....", "....#...."]],
 } as const;
+const PETAL: Record<string, string> = { y: "#ffc43d", b: "#7a4520" };
 export const treeSet = (pal: ScenePal) => TREES[pal.trees];
 
 export function sprite(c: Ctx, rows: readonly string[], x: number, bottom: number, u: number, col: string, outline: string) {
@@ -49,7 +53,7 @@ export function sprite(c: Ctx, rows: readonly string[], x: number, bottom: numbe
     for (let y = 0; y < rows.length; y++) for (let k = 0; k < rows[y]!.length; k++) {
       if (rows[y]![k] === ".") continue;
       const xa = Math.round(x + k * u - e), ya = Math.round(top + y * u - e), xb = Math.round(x + (k + 1) * u + e), yb = Math.round(top + (y + 1) * u + e);
-      c.fillStyle = pass ? outline : col; c.fillRect(xa, ya, xb - xa, yb - ya);
+      c.fillStyle = pass ? outline : PETAL[rows[y]![k]!] ?? col; c.fillRect(xa, ya, xb - xa, yb - ya);
     }
   }
 }
@@ -81,7 +85,7 @@ export function drawFog(c: Ctx, Wd: number, y: number, hgt: number, pal: ScenePa
   for (let x = x0; x < Wd; x += lw) c.drawImage(l, Math.round(x), Math.round(y));
 }
 
-/* ---- Çam tepeleri, türbin, yağmur, yaprak ---- */
+/* ---- Çam tepeleri, yağmur, yaprak ---- */
 export function pineRidge(c: Ctx, Wd: number, base: number, hmax: number, color: string, seed: number, sz: number, off: number) {
   c.fillStyle = color; const i0 = Math.floor(off / sz), x0 = -(off - i0 * sz) - sz;
   for (let k = 0; x0 + k * sz < Wd + sz * 2; k++) {
@@ -92,22 +96,23 @@ export function pineRidge(c: Ctx, Wd: number, base: number, hmax: number, color:
   }
   c.fillRect(0, Math.round(base - 3), Wd, 4);
 }
-export function turbine(c: Ctx, x: number, base: number, h: number, ang: number, color: string) {
-  const p = Math.max(2, Math.round(h / 40)), hubY = base - h, L = h * 0.55, n = Math.round(L / p); c.fillStyle = color;
-  c.fillRect(Math.round(x - p / 2), Math.round(hubY), p, Math.ceil(h));
-  for (let b = 0; b < 3; b++) {
-    const a = ang + (b * 2 * Math.PI) / 3;
-    for (let s = 1; s <= n; s++) { const w = Math.max(1, Math.round(p * (1.3 - s / n))); c.fillRect(Math.round(x + Math.cos(a) * s * p - w / 2), Math.round(hubY + Math.sin(a) * s * p - w / 2), w, w); }
-  }
-  c.fillRect(Math.round(x - p), Math.round(hubY - p), p * 2, p * 2);
-}
 export function rain(c: Ctx, Wd: number, Hd: number, t: number, amt: number, color: string) {
   if (amt <= 0) return;
-  const n = Math.round(130 * amt), len = Math.max(3, Math.round(Hd / 220)); c.fillStyle = color; c.globalAlpha = 0.3 + 0.3 * amt;
+  const n = Math.round((80 + Wd * 0.05) * amt), len = Math.max(3, Math.round(Hd / 220)); c.fillStyle = color; c.globalAlpha = 0.3 + 0.3 * amt;
   for (let i = 0; i < n; i++) {
     const sp = Hd * (0.9 + hsh(i, 3) * 0.5), y = ((hsh(i, 2) * Hd * 1.2 + t * sp) % (Hd * 1.2)) - Hd * 0.1;
     const x = (((hsh(i, 1) * (Wd + Hd * 0.3) - y * 0.25) % Wd) + Wd) % Wd;
     for (let k = 0; k < 3; k++) c.fillRect(Math.round(x - k * 2), Math.round(y + k * len), 2, len);
+  }
+  c.globalAlpha = 1;
+}
+/** Yere düşen damlalar: zemin çizgisinde ve önünde kısa sıçramalar. */
+export function splashes(c: Ctx, Wd: number, gy: number, Hd: number, t: number, amt: number, u: number, color: string) {
+  const n = Math.round((Wd / 26) * amt), s = Math.max(2, Math.round(u * 0.55)); c.fillStyle = color;
+  for (let i = 0; i < n; i++) {
+    const k = t * (1.6 + hsh(i, 131)) + hsh(i, 132), age = k % 1, turn = Math.floor(k), x = hsh(i + turn * 97, 133) * Wd, y = gy + hsh(i + turn * 53, 134) ** 2 * (Hd - gy) * 0.8, r = Math.round(age * 2.4) * s;
+    if (age > 0.6) continue;
+    c.globalAlpha = 0.55 * (1 - age / 0.6); c.fillRect(Math.round(x - r - s), Math.round(y - r * 0.7), s, s); c.fillRect(Math.round(x + r), Math.round(y - r * 0.7), s, s);
   }
   c.globalAlpha = 1;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import ActionForm from "@/components/ui/ActionForm";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
@@ -20,7 +21,7 @@ export function StagesForm({ eventId, stages }: { eventId: string; stages: Stage
       <input type="hidden" name="eventId" value={eventId} />
       {stages.map((s) => (
         <fieldset key={s.kind} className="grid items-end gap-x-6 gap-y-3 border-b border-line pb-5 lg:grid-cols-[1fr_auto]">
-          <legend className="mb-3 text-[0.9375rem] font-semibold">{STAGE_LABELS[s.kind]}</legend>
+          <legend className="mb-3 card-title">{STAGE_LABELS[s.kind]}</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id={`${s.kind}_startsAt`} name={`${s.kind}_startsAt`} type="datetime-local" label="Başlangıç" defaultValue={s.startsAt} />
             <Field id={`${s.kind}_endsAt`} name={`${s.kind}_endsAt`} type="datetime-local" label="Bitiş" defaultValue={s.endsAt} />
@@ -75,22 +76,22 @@ export function ShowcaseItemEditor({ v }: { v: ShowcaseValues }) {
   const [state, onSubmit, pending] = useKeepForm(updateShowcaseAction);
   return (
     <details className="group">
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 font-medium hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-3 py-3 font-medium hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 truncate">{v.title}</span>
         {!v.isVisible && <span className="badge plain">Gizli</span>}
         <ChevronDown aria-hidden className="size-4 text-muted transition-transform group-open:rotate-180" />
       </summary>
-      <div className="space-y-4 bg-surface-2/30 px-5 py-4">
+      <div className="space-y-4 bg-surface-2/30 py-4">
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <input type="hidden" name="itemId" value={v.id} />
           <ItemFields kind={v.kind} v={v} />
           <FormMessage {...state} />
           <button type="submit" disabled={pending} className={submit}>{pending ? "Kaydediliyor…" : "Kaydet"}</button>
         </form>
-        <form action={deleteShowcaseAction}>
+        <ActionForm action={deleteShowcaseAction}>
           <input type="hidden" name="itemId" value={v.id} />
           <ConfirmButton message={`“${v.title}” silinecek.`} confirmLabel="Sil">Kaydı sil</ConfirmButton>
-        </form>
+        </ActionForm>
       </div>
     </details>
   );

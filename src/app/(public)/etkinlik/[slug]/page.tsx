@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import PageIntro from "@/components/landing/PageIntro";
 import Countdown from "@/components/landing/Countdown";
+import PixelMark from "@/components/ui/PixelMark";
 import { formatDateTR } from "@/lib/datetime";
 import { getPublicShowcase, getPublicStages } from "@/modules/events/content-service";
 import { SHOWCASE_LABELS, STAGE_LABELS } from "@/modules/events/labels";
@@ -41,84 +41,68 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
   const compact = theme.homeLayout === "compact";
   return (
     // Etkinliğin kendi paleti yalnızca bu alt ağaca uygulanır; başka etkinlik/sayfa etkilenmez.
-    <div data-palette={theme.palette} className="min-h-screen bg-[var(--bg)] bg-cover bg-fixed text-[var(--fg)]" style={theme.backgroundUrl ? { backgroundImage: `url("${encodeURI(theme.backgroundUrl)}")` } : undefined}>
-      {e.status === "draft" && <p role="status" className="bg-band py-2 text-center font-mono text-sm font-bold text-on-band">TASLAK ÖNİZLEME — yalnızca yöneticiler görür</p>}
+    <div data-palette={theme.palette} className="skin min-h-screen bg-[var(--bg)] bg-cover bg-fixed text-[var(--fg)]" style={theme.backgroundUrl ? { backgroundImage: `url("${encodeURI(theme.backgroundUrl)}")` } : undefined}>
+      {e.status === "draft" && <p role="status" className="bg-band py-2 text-center font-bold text-on-band">Taslak önizleme, yalnızca yöneticiler görür</p>}
       {theme.coverUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- dış https görseli; yönetici girer, yalnızca https kabul edilir
-        <img src={theme.coverUrl} alt="" referrerPolicy="no-referrer" className="h-48 w-full border-b-[3px] border-[var(--border)] object-cover md:h-72" />
+        <img src={theme.coverUrl} alt="" referrerPolicy="no-referrer" className="h-48 w-full object-cover md:h-72" />
       )}
-      <PageIntro palette={theme.palette} />
-      <main className={`mx-auto max-w-4xl px-6 py-12 ${compact ? "text-left" : "text-center"}`}>
-        <div className={`flex items-center gap-4 ${compact ? "" : "justify-center"}`}>
-          <Link href="/" className="text-sm font-medium underline underline-offset-4">← Ana sayfa</Link>
+      <main className="page">
+        <div className={`grid items-end gap-x-16 gap-y-10 ${compact ? "" : "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"}`}>
+          <div>
+            {theme.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- bkz. yukarı
+              <img src={theme.logoUrl} alt={`${e.name} logosu`} referrerPolicy="no-referrer" className="mb-6 h-20 w-auto" />
+            )}
+            <h1 className={`event-title ${FONT[theme.font as keyof typeof FONT] ?? "font-pixel"}`} data-font={theme.font} data-compact={compact}>{theme.heroTitle ?? e.name}</h1>
+            {e.kind && <p className="home-kind">{e.kind}</p>}
+            {e.tagline && <p className="home-lead">{e.tagline}</p>}
+            <div className="mt-8 flex flex-wrap gap-4">
+              {win.open && <Link href={`/etkinlik/${e.slug}/basvuru`} className="pb pb-main">Başvur</Link>}
+              {publicResults && <Link href={`/etkinlik/${e.slug}/sonuclar`} className="pb">Sonuçları gör</Link>}
+              {hasPanelAccess && <Link href={`/panel/etkinlik/${e.slug}`} className="pb">Etkinlik paneline git</Link>}
+            </div>
+            {e.status === "archived" && <p className="mt-8 font-bold">Bu etkinlik tamamlandı.</p>}
+          </div>
+          <div>
+            {e.status === "published" && e.startsAt && e.startsAt > new Date() && <Countdown target={e.startsAt.toISOString()} label="başlangıca kalan" />}
+            <dl className="home-dates">
+              {e.applicationDeadline && <div><dt>Son başvuru</dt><dd>{formatDateTR(e.applicationDeadline, longDate)}</dd></div>}
+              {e.startsAt && <div><dt>Başlangıç</dt><dd>{formatDateTR(e.startsAt, longDate)}</dd></div>}
+              {e.endsAt && <div><dt>Bitiş</dt><dd>{formatDateTR(e.endsAt, longDate)}</dd></div>}
+              {e.location && <div><dt>Konum</dt><dd>{e.location}</dd></div>}
+              {e.contact && <div><dt>İletişim</dt><dd>{e.contact}</dd></div>}
+            </dl>
+          </div>
         </div>
-        {theme.logoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- bkz. yukarı
-          <img src={theme.logoUrl} alt={`${e.name} logosu`} referrerPolicy="no-referrer" className={`mt-6 h-20 w-auto ${compact ? "" : "mx-auto"}`} />
-        )}
-        <h1 className={`mt-6 text-accent ${FONT[theme.font as keyof typeof FONT] ?? "font-pixel"} ${compact ? "text-4xl md:text-5xl" : "text-5xl md:text-7xl"} font-bold`}>
-          {theme.heroTitle ?? e.name}
-        </h1>
-        {e.kind && <p className="mt-3 font-pixel text-2xl text-accent-2">{e.kind}</p>}
-        {e.tagline && <p className={`mt-4 max-w-2xl text-lg text-muted ${compact ? "" : "mx-auto"}`}>{e.tagline}</p>}
-
-        <dl className={`mt-8 grid gap-4 text-left sm:grid-cols-3`}>
-          {e.applicationDeadline && <div className="px-card p-4"><dt className="font-mono text-xs text-muted">SON BAŞVURU</dt><dd className="mt-1 font-bold">{formatDateTR(e.applicationDeadline, longDate)}</dd></div>}
-          {e.startsAt && <div className="px-card p-4"><dt className="font-mono text-xs text-muted">BAŞLANGIÇ</dt><dd className="mt-1 font-bold">{formatDateTR(e.startsAt, longDate)}</dd></div>}
-          {e.endsAt && <div className="px-card p-4"><dt className="font-mono text-xs text-muted">BİTİŞ</dt><dd className="mt-1 font-bold">{formatDateTR(e.endsAt, longDate)}</dd></div>}
-        </dl>
-
-        {e.status === "published" && e.startsAt && e.startsAt > new Date() && (
-          <div className={`mt-8 flex ${compact ? "" : "justify-center"}`}><Countdown target={e.startsAt.toISOString()} /></div>
-        )}
-        <div className={`mt-8 flex flex-wrap items-center gap-3 ${compact ? "" : "justify-center"}`}>
-          {win.open && (
-            <Link href={`/etkinlik/${e.slug}/basvuru`} className="px-btn bg-accent px-9 py-3 text-2xl text-on-accent">BAŞVUR <span className="blink">▶</span></Link>
-          )}
-          {hasPanelAccess && (
-            <Link href={`/panel/etkinlik/${e.slug}`} className="px-btn bg-surface px-5 py-3 text-sm">Etkinlik paneline git →</Link>
-          )}
-          {publicResults && (
-            <Link href={`/etkinlik/${e.slug}/sonuclar`} className="px-btn bg-surface px-5 py-3 text-sm">Sonuçları gör ★</Link>
-          )}
-        </div>
-        {e.status === "archived" && <p className="mt-8 inline-block border-[3px] border-[var(--border)] bg-surface px-4 py-2 font-mono text-sm font-bold">ARŞİV — etkinlik tamamlandı</p>}
 
         {stages.length > 0 && (
-          <section className="mt-12 text-left" aria-labelledby="asamalar">
-            <h2 id="asamalar" className="mb-4 font-pixel text-2xl font-bold">Takvim</h2>
-            <ol className="grid gap-3 sm:grid-cols-2">
-              {stages.map((s) => (
-                <li key={s.kind} className="px-card p-4">
-                  <div className="font-pixel text-lg font-bold">{STAGE_LABELS[s.kind]}</div>
-                  <div className="mt-1 font-mono text-sm text-muted">
-                    {s.startsAt ? formatDateTR(s.startsAt, longDate) : "—"}{s.endsAt && <> → {formatDateTR(s.endsAt, longDate)}</>}
-                  </div>
+          <section aria-labelledby="asamalar">
+            <h2 id="asamalar">Takvim</h2>
+            <ol className="mt-5">
+              {stages.map((st) => (
+                <li key={st.kind} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line py-4 text-lg">
+                  <b>{STAGE_LABELS[st.kind]}</b>
+                  <span className="text-muted">{[st.startsAt, st.endsAt].filter((d): d is Date => !!d).map((d) => formatDateTR(d, longDate)).join(" – ")}</span>
                 </li>
               ))}
             </ol>
           </section>
         )}
-        {e.description && <section className="mt-12 text-left"><h2 className="mb-3 font-pixel text-2xl font-bold">Hakkında</h2><p className="whitespace-pre-line text-lg">{e.description}</p></section>}
-        {(e.location || e.contact) && (
-          <dl className="mt-10 space-y-1 text-left">
-            {e.location && <div className="flex gap-2"><dt className="font-semibold">Konum:</dt><dd>{e.location}</dd></div>}
-            {e.contact && <div className="flex gap-2"><dt className="font-semibold">İletişim:</dt><dd>{e.contact}</dd></div>}
-          </dl>
-        )}
-        {e.rules && <section className="mt-10 text-left"><h2 className="mb-3 font-pixel text-2xl font-bold">Kurallar</h2><p className="whitespace-pre-line">{e.rules}</p></section>}
+        {e.description && <section><h2>Hakkında</h2><p className="mt-4 max-w-[68ch] whitespace-pre-line text-lg">{e.description}</p></section>}
+        {e.rules && <section><h2>Kurallar</h2><p className="mt-4 max-w-[68ch] whitespace-pre-line text-lg">{e.rules}</p></section>}
 
         {(["organizer", "instructor"] as const).map((k) => showcase[k].length > 0 && (
-          <section key={k} className="mt-12 text-left" aria-labelledby={`v-${k}`}>
-            <h2 id={`v-${k}`} className="mb-4 font-pixel text-2xl font-bold">{SHOWCASE_LABELS[k].plural}</h2>
-            <ul className="grid gap-4 sm:grid-cols-2">
+          <section key={k} aria-labelledby={`v-${k}`}>
+            <h2 id={`v-${k}`}>{SHOWCASE_LABELS[k].plural}</h2>
+            <ul className="mt-5 grid gap-x-12 gap-y-6 sm:grid-cols-2">
               {showcase[k].map((i) => (
-                <li key={i.id} className="px-card flex gap-4 p-4">
+                <li key={i.id} className="flex gap-4">
                   {i.imageUrl && (
                     // eslint-disable-next-line @next/next/no-img-element -- dış https görseli (yalnızca https kabul edilir)
-                    <img src={i.imageUrl} alt="" referrerPolicy="no-referrer" className="h-16 w-16 shrink-0 border-[3px] border-[var(--border)] object-cover" />
+                    <img src={i.imageUrl} alt="" referrerPolicy="no-referrer" className="h-16 w-16 shrink-0 object-cover" />
                   )}
-                  <div><div className="font-bold">{i.title}</div>{i.body && <p className="mt-1 whitespace-pre-line text-sm text-muted">{i.body}</p>}</div>
+                  <div><div className="font-bold">{i.title}</div>{i.body && <p className="mt-1 whitespace-pre-line text-muted">{i.body}</p>}</div>
                 </li>
               ))}
             </ul>
@@ -126,21 +110,21 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         ))}
 
         {showcase.sponsor.length > 0 && (
-          <section className="mt-12 text-left" aria-labelledby="v-sponsor">
-            <h2 id="v-sponsor" className="mb-4 font-pixel text-2xl font-bold">{SHOWCASE_LABELS.sponsor.plural}</h2>
-            <ul className="flex flex-wrap gap-4">
+          <section aria-labelledby="v-sponsor">
+            <h2 id="v-sponsor">{SHOWCASE_LABELS.sponsor.plural}</h2>
+            <ul className="mt-5 flex flex-wrap gap-x-12 gap-y-6">
               {showcase.sponsor.map((i) => {
                 const inner = (
                   <>
                     {i.imageUrl && (
                       // eslint-disable-next-line @next/next/no-img-element -- dış https görseli (yalnızca https kabul edilir)
-                      <img src={i.imageUrl} alt="" referrerPolicy="no-referrer" className="mx-auto mb-2 h-12 w-auto" />
+                      <img src={i.imageUrl} alt="" referrerPolicy="no-referrer" className="mb-2 h-12 w-auto" />
                     )}
                     <span className="font-bold">{i.title}</span>
                   </>
                 );
                 return (
-                  <li key={i.id} className="px-card px-card-hover min-w-40 p-4 text-center">
+                  <li key={i.id} className="text-lg">
                     {i.url ? <a href={i.url} target="_blank" rel="noopener noreferrer nofollow">{inner}</a> : inner}
                   </li>
                 );
@@ -150,17 +134,15 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         )}
 
         {publishedGames.length > 0 && (
-          <section className="mt-12 text-left" aria-labelledby="v-oyunlar">
-            <h2 id="v-oyunlar" className="mb-4 font-pixel text-2xl font-bold">Yayınlanan oyunlar ({publishedGames.length})</h2>
-            <ul className="grid gap-4 sm:grid-cols-2">
+          <section aria-labelledby="v-oyunlar">
+            <h2 id="v-oyunlar">Yayınlanan oyunlar</h2>
+            <ul className="home-list">
               {publishedGames.map(({ game, teamName }) => (
                 <li key={game.id}>
-                  <Link href={`/oyun/${game.slug}`} className="px-card px-card-hover block p-4">
-                    <div className="font-bold">{game.title}</div>
-                    <div className="mt-1 font-mono text-xs text-muted">
-                      {teamName}{game.genre ? ` · ${game.genre}` : ""}{game.engine ? ` · ${game.engine}` : ""}
-                    </div>
-                    <div className="mt-2 text-xs font-bold underline">Tarayıcıda oyna ▶</div>
+                  <Link href={`/oyun/${game.slug}`}>
+                    <PixelMark name={game.slug} className="size-16" />
+                    <span className="min-w-0 flex-1"><b>{game.title}</b><small>{[teamName, game.genre, game.engine].filter(Boolean).join(", ")}</small></span>
+                    <span className="home-go">Oyna</span>
                   </Link>
                 </li>
               ))}
@@ -169,16 +151,16 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         )}
 
         {liveWall.length > 0 && (
-          <section className="mt-12 text-left" aria-labelledby="v-medya">
-            <h2 id="v-medya" className="mb-4 font-pixel text-2xl font-bold">Canlı medya duvarı</h2>
-            <div className="grid gap-4 sm:grid-cols-3">
+          <section aria-labelledby="v-medya">
+            <h2 id="v-medya">Canlı medya duvarı</h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
               {liveWall.map((m) => (
-                <figure key={m.id} className="px-card overflow-hidden p-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                <figure key={m.id} className="overflow-hidden">
                   {m.kind === "video"
                     ? <a href={m.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex h-40 w-full items-center justify-center underline">Videoyu aç ↗</a>
+                    // eslint-disable-next-line @next/next/no-img-element -- yüklenen görsel yetkili uçtan gelir
                     : <img src={m.imageUrl} alt={m.caption ?? m.albumTitle} referrerPolicy="no-referrer" className="h-40 w-full object-cover" />}
-                  {m.caption && <figcaption className="mt-2 px-1 text-xs text-muted">{m.caption}</figcaption>}
+                  {m.caption && <figcaption className="mt-2 text-muted">{m.caption}</figcaption>}
                 </figure>
               ))}
             </div>
@@ -186,11 +168,11 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
         )}
 
         {showcase.faq.length > 0 && (
-          <section className="mt-12 text-left" aria-labelledby="v-faq">
-            <h2 id="v-faq" className="mb-4 font-pixel text-2xl font-bold">{SHOWCASE_LABELS.faq.plural}</h2>
-            <div className="space-y-3">
+          <section aria-labelledby="v-faq">
+            <h2 id="v-faq">{SHOWCASE_LABELS.faq.plural}</h2>
+            <div className="mt-5 border-b border-line">
               {showcase.faq.map((i) => (
-                <details key={i.id} className="px-card p-4">
+                <details key={i.id} className="border-t border-line py-4 text-lg">
                   <summary className="cursor-pointer font-bold">{i.title}</summary>
                   <p className="mt-3 whitespace-pre-line">{i.body}</p>
                 </details>

@@ -37,8 +37,8 @@ export default function QuickSearch({ items, applicantsHref }: { items: QuickIte
 
   return (
     <>
-      <button type="button" className="find" onClick={open} aria-haspopup="dialog" aria-label="Sayfa veya aday ara">
-        <Search aria-hidden /><span className="max-md:hidden">Ara</span><kbd className="max-md:hidden">Ctrl K</kbd>
+      <button type="button" className="side-tool" onClick={open} aria-haspopup="dialog" aria-label="Sayfa veya aday ara" title="Ara (Ctrl K)">
+        <Search aria-hidden />
       </button>
       <dialog ref={ref} className="modal modal-search" aria-label="Sayfa veya aday ara" onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
         <input value={q} onChange={(e) => { setQ(e.target.value); setIndex(0); }} onKeyDown={onKeyDown} placeholder="Sayfa adı yaz" aria-label="Arama" autoFocus className="search-input" />

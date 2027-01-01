@@ -23,12 +23,12 @@ const gpa = z.string().trim().transform((v, ctx) => {
 });
 
 export const applicationSchema = z.object({
-  fullName: z.string().trim().min(2, "Ad soyad en az 2 karakter olmalı.").max(100),
+  fullName: z.string().trim().min(2, "Ad soyad en az 2 karakter olmalı.").max(100, "Ad soyad en fazla 100 karakter olabilir."),
   studentNo: z.string().trim().regex(/^[0-9]{5,15}$/, "Öğrenci numarası yalnızca rakamlardan oluşmalı (5–15 hane)."),
-  phone: z.string().trim().min(7, "Telefon gerekli.").max(20).regex(/^[0-9+() -]+$/, "Telefon geçersiz karakter içeriyor."),
+  phone: z.string().trim().min(7, "Telefon gerekli.").max(20, "Telefon en fazla 20 karakter olabilir.").regex(/^[0-9+() -]+$/, "Telefon geçersiz karakter içeriyor."),
   facultyId: z.uuid("Fakülte seçin."),
   departmentId: z.uuid("Bölüm seçin."),
-  grade: z.coerce.number().int("Sınıf seçin.").min(0).max(6),
+  grade: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number("Sınıf seçin.").int("Sınıf seçin.").min(0).max(6)), // boş seçim 0 (hazırlık) sayılmasın
   gpa,
   category: z.enum(["programmer", "designer"], "Kategori seçin."),
   transcriptFileId: z.uuid("Transkript yükleyin."),

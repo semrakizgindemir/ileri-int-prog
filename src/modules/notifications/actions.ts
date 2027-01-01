@@ -12,17 +12,20 @@ import { resetTemplate, saveTemplate } from "./template-service";
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
+function fail(e: unknown): FormState {
+  const { status, message } = toPublicError(e);
+  if (status === 500) logError("action failed", e, { module: "notifications" });
+  return { error: message };
+}
+
 export async function markReadAction(_prev: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
   try {
     await markNotificationRead(actor, str(f, "notificationId"));
-    revalidatePath("/panel/bildirimler");
-    revalidatePath("/panel");
+    revalidatePath("/panel", "layout"); // sayaç her iki menüde de düşer
     return { ok: "Okundu olarak işaretlendi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "notifications" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -42,12 +45,10 @@ export async function createAnnouncementAction(_prev: FormState, f: FormData): P
     });
     const slug = (await getEventsByIds([eventId]))[0]?.slug;
     if (slug) revalidatePath(`/panel/etkinlik/${slug}/duyurular`);
-    revalidatePath("/panel/bildirimler");
+    revalidatePath("/panel", "layout");
     return { ok: publishAtRaw ? "Duyuru planlandı." : "Duyuru yayınlandı." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "notifications" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -62,9 +63,7 @@ export async function dispatchAnnouncementsNowAction(_prev: FormState, f: FormDa
     if (slug) revalidatePath(`/panel/etkinlik/${slug}/duyurular`);
     return { ok: `${res.dispatched} zamanı gelmiş duyuru dağıtıldı (${res.delivered} bildirim).` };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "notifications" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -75,9 +74,7 @@ export async function runOutboxNowAction(): Promise<FormState> {
     revalidatePath("/panel/yonetim/eposta");
     return { ok: `Kuyruk işlendi — Gönderilen: ${res.sent}, Yeniden denenecek: ${res.retried}, Hatalı: ${res.failed}.` };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "notifications" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -88,9 +85,7 @@ export async function retryOutboxAction(_prev: FormState, f: FormData): Promise<
     revalidatePath("/panel/yonetim/eposta");
     return { ok: "Kayıt yeniden gönderim kuyruğuna alındı." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "notifications" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -101,14 +96,17 @@ export async function saveTemplateAction(_prev: FormState, f: FormData): Promise
     revalidatePath("/panel/yonetim/eposta");
     return { ok: "Şablon kaydedildi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "notifications" });
-    return { error: message };
+    return fail(e);
   }
 }
 
-export async function resetTemplateAction(f: FormData): Promise<void> {
+export async function resetTemplateAction(_prev: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
-  await resetTemplate(actor, str(f, "key"));
+  try {
+    await resetTemplate(actor, str(f, "key"));
+  } catch (e) {
+    return fail(e);
+  }
   revalidatePath("/panel/yonetim/eposta");
+  return { ok: "Şablon varsayılan metne döndü." };
 }

@@ -24,7 +24,9 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
 async function rev(eventId: string) {
   const slug = (await getEventsByIds([eventId]))[0]?.slug;
-  if (slug) revalidatePath(`/panel/etkinlik/${slug}/jam`);
+  if (!slug) return;
+  revalidatePath(`/panel/etkinlik/${slug}`);
+  revalidatePath(`/panel/etkinlik/${slug}/jam`);
 }
 
 export async function setThemeAction(_prev: FormState, f: FormData): Promise<FormState> {

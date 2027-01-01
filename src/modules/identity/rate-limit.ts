@@ -34,5 +34,6 @@ export async function reset(key: string, windowSec: number, clock: Clock = syste
 export const WRITES_PER_MINUTE = 120;
 export async function limitWrites(userId: string, clock: Clock = systemClock): Promise<void> {
   const { allowed, retryAfterSec } = await hit(`write:${userId}`, WRITES_PER_MINUTE, 60, clock);
-  if (!allowed) throw rateLimited(`Çok hızlı istek gönderiyorsunuz. ${retryAfterSec} saniye sonra tekrar deneyin.`);
+  // `digest` tarayıcıya ulaşan tek alandır (mesaj üretimde gizlenir): ekran kalan süreyi buradan okur.
+  if (!allowed) throw Object.assign(rateLimited(`Çok hızlı gidiyorsun. ${retryAfterSec} saniye sonra tekrar dene.`), { digest: `BEKLE;${retryAfterSec}` });
 }

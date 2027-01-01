@@ -24,7 +24,7 @@ import {
 } from "@/modules/training/ui/TrainingForms";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Eğitim kampı — BAUNTEK Game Jam" };
+export const metadata: Metadata = { title: "Oturumlar — BAUNTEK Game Jam" };
 
 const MATERIAL_KIND: Record<string, string> = { link: "Bağlantı", pdf: "PDF", code: "Kod", video: "Video", note: "Not" };
 
@@ -48,7 +48,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader
-        title="Eğitim kampı"
+        title="Oturumlar"
         description={canManage ? "Oturumları planla, eğitmen ata, materyal ve soruları takip et." : canTeach ? "Oturum materyalleri ve katılımcı soruları." : "Oturum takvimi, materyaller ve sorular."}
         actions={canManage && (
           <Modal className="btn btn-primary" trigger={<><Plus aria-hidden />Yeni oturum</>} title="Yeni oturum"><CreateSessionForm eventId={event.id} /></Modal>
@@ -98,7 +98,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
               <div className="flex flex-wrap items-center gap-2">
                 {s.instructors.length === 0 && <span className="text-muted">Henüz atanmadı</span>}
                 {s.instructors.map((i) => (
-                  <span key={i.userId} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-3 pr-2 text-[0.8125rem]">
+                  <span key={i.userId} className="inline-flex items-center gap-1.5 border border-line bg-surface-2 py-1 pl-3 pr-2">
                     {i.fullName}{i.role === "assistant_instructor" && <span className="text-muted">yardımcı</span>}
                     {canManage && <RemoveInstructorButton eventId={event.id} sessionId={s.id} userId={i.userId} fullName={i.fullName} />}
                   </span>
@@ -114,7 +114,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
             {s.materials.length > 0 && (
               <div>
                 <h3 className="label-text">Materyaller</h3>
-                <ul className="divide-y divide-line rounded-lg border border-line">
+                <ul className="divide-y divide-line border border-line">
                   {s.materials.map((m) => (
                     <li key={m.id} className="flex items-center gap-3 px-3.5 py-2">
                       <Badge plain>{MATERIAL_KIND[m.kind] ?? m.kind}</Badge>
@@ -136,7 +136,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
                 <h3 className="label-text">Sorular</h3>
                 <ul className="space-y-3">
                   {s.questions.map(({ q, authorName }) => (
-                    <li key={q.id} className="rounded-lg border border-line p-3.5">
+                    <li key={q.id} className="border border-line p-3.5">
                       <p className="hint">{authorName}</p>
                       <p className="font-medium">{q.question}</p>
                       {q.answer ? <p className="mt-2 border-l-2 border-line pl-3 text-muted">{q.answer}</p>

@@ -128,7 +128,7 @@ export default async function EventBudgetPage({ params, searchParams }: { params
           {plan.loans.length === 0 ? <Empty title="Henüz teslim yok" /> : (
             <ul className="divide-y divide-line">
               {plan.loans.map(({ loan, itemName, teamName }) => (
-                <li key={loan.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <li key={loan.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span><span className="font-medium">{loan.quantity} × {itemName}</span> <span className="text-muted">{teamName} · {formatDateTR(loan.loanedAt, dateTime)}</span></span>
                   {loan.returnedAt ? <Badge tone="neutral">İade edildi</Badge> : <ReturnButton eventId={event.id} loanId={loan.id} label={`${itemName}, ${teamName}`} />}
                 </li>
@@ -143,7 +143,7 @@ export default async function EventBudgetPage({ params, searchParams }: { params
           {plan.tasks.length === 0 ? <Empty title="Henüz görev yok" /> : (
             <ul className="divide-y divide-line">
               {plan.tasks.map(({ task, assignee }) => (
-                <li key={task.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <li key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span><span className="font-medium">{task.title}</span> <span className="text-muted">{assignee ?? "Atanmadı"}{task.dueAt ? ` · ${formatDateTR(task.dueAt, dateTime)}` : ""}</span></span>
                   <TaskStatusForm eventId={event.id} taskId={task.id} status={task.status} title={task.title} />
                 </li>

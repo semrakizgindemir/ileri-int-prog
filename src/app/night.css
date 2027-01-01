@@ -1,0 +1,44 @@
+/*
+  Koyu görünümün dili, açılış sahnesinden gelir (Yağmur): lacivert gece, sayfanın dibinde çam sırtı, çerçeveli ve sert gölgeli
+  tuşlar, piksel yazıda mavi gölge, hafif ekran taraması. Renkler token'dan okunur; açık görünüme dokunmaz.
+*/
+:root[data-mode="dark"] { --hard: 4px 4px 0 var(--shadow-c); }
+
+/* Zemin: sayfa ne kadar uzun olursa olsun gece ekranda sabit durur. */
+:root[data-mode="dark"] body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url("./cam.svg") repeat-x left bottom, linear-gradient(#070c17, var(--bg) 42%, #15284a);
+}
+:root[data-mode="dark"] :is(.ui, .skin[data-palette="yagmur"]) { background-color: transparent; }
+
+/* Tuşlar: kenarlı, gölgesi sağ altta; basınca gölgenin üstüne oturur. */
+:root[data-mode="dark"] :is(.pb, .btn:not(.btn-ghost)) { border: 2px solid var(--line-strong, var(--border)); box-shadow: 3px 3px 0 var(--press); --press: color-mix(in srgb, var(--shadow-c) 55%, var(--bg)); }
+:root[data-mode="dark"] :is(.pb.pb-main, .btn.btn-primary) { border-color: var(--fg); box-shadow: var(--hard); }
+:root[data-mode="dark"] :is(.pb, .btn:not(.btn-ghost)):hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--press); border-color: var(--fg); }
+:root[data-mode="dark"] :is(.pb.pb-main, .btn.btn-primary):hover { box-shadow: 3px 3px 0 var(--shadow-c); }
+:root[data-mode="dark"] :is(.pb, .btn:not(.btn-ghost)):active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--press); }
+:root[data-mode="dark"] .btn:disabled { transform: none; box-shadow: none; }
+
+/* Piksel yazının gölgesi */
+:root[data-mode="dark"] :is(.hero-text h1, .page h1.event-title) { text-shadow: 0.045em 0.045em 0 var(--shadow-c); }
+:root[data-mode="dark"] :is(.clock-n, .hero-score, .home-year, .arch-head dd, .hist h3, .stat b) { text-shadow: 0.06em 0.06em 0 var(--shadow-c); }
+:root[data-mode="dark"] .wordmark { text-shadow: 2px 2px 0 var(--shadow-c); }
+:root[data-mode="dark"] :is(.page-title, .page h1:not(.event-title), .home-sec h2) { text-shadow: 2px 2px 0 var(--shadow-c); }
+
+/* Panel: menüyü içerikten ayıran kalın çizgi, sarı sütunlu sayılar, çerçeveli pencere. */
+:root[data-mode="dark"] .side { border-right: 3px solid var(--shadow-c); }
+:root[data-mode="dark"] .stat { border-left: 4px solid var(--accent); }
+:root[data-mode="dark"] :is(.auth-box, dialog.modal, .toast, .site-menu) { border: 3px solid var(--fg); box-shadow: 6px 6px 0 var(--shadow-c); }
+:root[data-mode="dark"] dialog.modal.sheet { border-width: 0 0 0 3px; box-shadow: none; }
+:root[data-mode="dark"] .input { border-color: color-mix(in srgb, var(--line-strong, var(--border)) 65%, transparent); }
+:root[data-mode="dark"] .input:focus-visible { outline: 0; border-color: var(--accent); }
+:root[data-mode="dark"] .input[aria-invalid="true"] { border-color: var(--danger); }
+:root[data-mode="dark"] .tbl thead th { border-bottom: 2px solid var(--shadow-c); }
+
+/* Ekran taraması yalnızca sahnenin üstünde; yazı ve düğmeler onun önünde durur. */
+:root[data-mode="dark"] :is(.hero-copy, .hero-stops, .hero-pause, .strip-names) { z-index: 1; }
+:root[data-mode="dark"] :is(.hero, .strip)::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px); mix-blend-mode: multiply;
+}
+@media (max-width: 960px) { :root[data-mode="dark"] .side { border-right: 0; border-bottom: 3px solid var(--shadow-c); } }

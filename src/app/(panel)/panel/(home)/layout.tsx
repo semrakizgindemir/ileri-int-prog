@@ -1,7 +1,8 @@
-import { Bell, Building2, CalendarRange, CircleUser, House, LibraryBig, Mail, ScrollText, Users } from "lucide-react";
+import { Bell, Building2, CalendarRange, CircleUser, House, Mail, ScrollText, Users } from "lucide-react";
 import type { ReactNode } from "react";
-import AppShell, { type NavGroup } from "@/components/panel/AppShell";
+import AppShell, { type NavItem } from "@/components/panel/AppShell";
 import { workspaceTitleFor } from "@/components/panel/labels";
+import { env } from "@/lib/env";
 import { requireUser } from "@/modules/identity/context";
 import { countUnreadNotifications } from "@/modules/notifications/announcements";
 
@@ -9,26 +10,22 @@ import { countUnreadNotifications } from "@/modules/notifications/announcements"
 export default async function HomeLayout({ children }: { children: ReactNode }) {
   const { user, actor } = await requireUser();
   const unreadCount = await countUnreadNotifications(actor);
-  const groups: NavGroup[] = [
-    { items: [
-      { top: true, href: "/panel", label: "Panelim", icon: <House aria-hidden /> },
-      { href: "/panel/bildirimler", label: "Bildirimler", icon: <Bell aria-hidden />, count: unreadCount },
-      { href: "/panel/hesap", label: "Hesabım", icon: <CircleUser aria-hidden /> },
-    ] },
+  const one = (href: string, label: string, icon: ReactNode, count?: number): NavItem => ({ label, icon, count, pages: [{ href, label }] });
+  const items = [
+    one("/panel", "Etkinliklerim", <House aria-hidden />),
+    ...(actor.isSystemAdmin ? [
+      one("/panel/yonetim/etkinlikler", "Etkinlikleri yönet", <CalendarRange aria-hidden />),
+      one("/panel/yonetim/kullanicilar", "Kullanıcılar", <Users aria-hidden />),
+      one("/panel/yonetim/fakulteler", "Fakülte ve bölümler", <Building2 aria-hidden />),
+      one("/panel/yonetim/eposta", "E-posta kuyruğu", <Mail aria-hidden />),
+      one("/panel/yonetim/denetim", "Denetim günlüğü", <ScrollText aria-hidden />),
+    ] : []),
+    one("/panel/bildirimler", "Bildirimler", <Bell aria-hidden />, unreadCount),
+    one("/panel/hesap", "Hesabım", <CircleUser aria-hidden />),
   ];
-  if (actor.isSystemAdmin) {
-    groups.push({ heading: "Sistem yönetimi", items: [
-      { top: true, href: "/panel/yonetim/etkinlikler", label: "Etkinlikler", icon: <CalendarRange aria-hidden /> },
-      { href: "/panel/yonetim/kullanicilar", label: "Kullanıcılar", icon: <Users aria-hidden /> },
-      { href: "/panel/yonetim/fakulteler", label: "Fakülte ve bölümler", icon: <Building2 aria-hidden /> },
-      { href: "/panel/yonetim/eposta", label: "E-posta kuyruğu", icon: <Mail aria-hidden /> },
-      { href: "/panel/yonetim/denetim", label: "Denetim günlüğü", icon: <ScrollText aria-hidden /> },
-    ] });
-  }
-  groups.push({ heading: "Site", items: [{ top: true, href: "/arsiv", label: "Etkinlik arşivi", icon: <LibraryBig aria-hidden /> }] });
 
   return (
-    <AppShell navLabel="Panel menüsü" groups={groups} crumbs={[{ href: "/panel", label: "Panel" }]} userName={user.fullName} roleLabel={workspaceTitleFor(actor)} unreadCount={unreadCount}>
+    <AppShell navLabel="Panel menüsü" items={items} userName={user.fullName} roleLabel={workspaceTitleFor(actor)} unreadCount={unreadCount} demo={env().DEMO_LOGIN}>
       {children}
     </AppShell>
   );

@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("landing v2: cam açılışı, oynanabilir hero, süreç parkuru", () => {
+test.describe("ana sayfa: cam açılışı, süreç durakları, koşu oyunu", () => {
   test("açılış her tam yüklemede oynar, 'Atla' ile geçilir ve hero metni belirir", async ({ page }) => {
     await page.goto("/");
     const fx = page.locator("canvas.intro-fx");
     await expect(fx).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "0");
+    await expect(page.locator(".hero-text")).toHaveCSS("opacity", "0");
     await page.getByRole("button", { name: /Atla/ }).click({ timeout: 10_000 });
     await expect(fx).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "1");
+    await expect(page.locator(".hero-text")).toHaveCSS("opacity", "1");
     // Yeniden yükleme (tam sayfa) tekrar oynatır
     await page.reload();
     await expect(page.locator("canvas.intro-fx")).toBeVisible();
@@ -23,24 +23,41 @@ test.describe("landing v2: cam açılışı, oynanabilir hero, süreç parkuru",
     await ctx.close();
   });
 
-  test("hero oyunu: boşluk başlatır, engele çarpınca GAME OVER, boşluk yeniden başlatır; duraklatılabilir", async ({ page }) => {
+  test("koşu oyunu: düğmeyle açılır, engele çarpınca GAME OVER, boşluk yeniden başlatır, Esc çıkar", async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem("intro", "1"));
     await page.goto("/");
-    const hint = page.locator(".hero-hint"), over = page.locator(".hero-over");
-    await expect(hint).toBeVisible();
-    await page.keyboard.press("Space");
-    await expect(hint).toBeHidden();
-    await expect(over).toBeVisible({ timeout: 30_000 }); // zıplamayan dino ilk ağaca çarpar
-    await expect(over).toContainText("GAME OVER");
+    const hero = page.locator("#hero"), status = hero.getByRole("status"), play = page.getByRole("button", { name: "Dinoyla oyna" });
+    await expect(async () => { if (await play.isVisible()) await play.click(); await expect(hero).toHaveAttribute("data-playing", "true", { timeout: 500 }); }).toPass();
+    await expect(status).toContainText("GAME OVER", { timeout: 30_000 }); // zıplamayan dino ilk ağaca çarpar
     await page.waitForTimeout(500);
     await page.keyboard.press("Space");
-    await expect(over).toBeHidden();
+    await expect(status).not.toContainText("GAME OVER");
+    await page.keyboard.press("Escape");
+    await expect(hero).toHaveAttribute("data-playing", "false");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-    const pause = page.getByRole("button", { name: /Oyun:/ });
+    const pause = page.getByRole("button", { name: "Hareketi durdur" });
     await pause.click();
     await expect(pause).toHaveAttribute("aria-pressed", "true");
     await pause.click();
     await expect(pause).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("açılışta oyun kendi kendine oynanır; boşluk kontrolü ziyaretçiye verir, Esc gösterime döndürür", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("intro", "1"));
+    await page.goto("/");
+    const hero = page.locator("#hero");
+    await expect(hero).toHaveAttribute("data-playing", "false");
+    await expect(page.getByText("Boşluğa bas, sen oyna")).toBeVisible();
+    await expect(async () => { await page.keyboard.press("Space"); await expect(hero).toHaveAttribute("data-playing", "true", { timeout: 500 }); }).toPass();
+    await expect(hero.getByRole("status")).not.toContainText("GAME OVER");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(hero).toHaveAttribute("data-playing", "false");
+    // Sahne ekranda değilken boşluk sayfanındır.
+    await page.evaluate(() => window.scrollTo({ top: window.innerHeight, behavior: "instant" }));
+    await page.keyboard.press("Space");
+    await expect(hero).toHaveAttribute("data-playing", "false");
   });
 
   test("oyun tuşları form alanlarını bozmaz (input içinde boşluk yazılır)", async ({ page }) => {
@@ -50,15 +67,15 @@ test.describe("landing v2: cam açılışı, oynanabilir hero, süreç parkuru",
     await expect(page.getByLabel("E-posta")).toHaveValue("a b");
   });
 
-  test("süreç parkuru: 6 durak DOM'da, kaydırdıkça ayrıntı değişir", async ({ page }) => {
+  test("süreç durakları: 6 durak, seçilince metin değişir; sahne etkinliğin aşamasında açılır", async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem("intro", "1"));
     await page.goto("/");
-    await expect(page.locator("#surec .stops li")).toHaveCount(6);
-    await page.evaluate(() => {
-      const s = document.querySelector("#surec") as HTMLElement;
-      window.scrollTo(0, s.offsetTop + (s.offsetHeight - innerHeight) * 0.99);
-    });
-    await expect(page.locator(".stop-detail h3")).toContainText("ARŞİV", { timeout: 10_000 });
+    const stops = page.getByRole("list", { name: "Sürecin durakları" }).getByRole("button"), h1 = page.getByRole("heading", { level: 1 });
+    await expect(stops).toHaveCount(6);
+    await expect(page.locator('.hero-stops [aria-pressed="true"]')).toContainText("etkinlik bu aşamada");
+    const jury = stops.filter({ hasText: "Jüri" });
+    await expect(async () => { await jury.click(); await expect(h1).toHaveText("Jüri oynasın", { timeout: 500 }); }).toPass();
+    await expect(jury).toHaveAttribute("aria-pressed", "true");
   });
 });
 

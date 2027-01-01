@@ -1,23 +1,10 @@
-// Ana sayfanın SABİT tanıtım metinleri (süreç anlatımı, roller, kayan yazı). Etkinlik tarihi/adı/arşiv/sayılar
-// burada DEĞİL, veritabanındadır (gereksinim 20) — bkz. events/service.ts getLandingData.
-
-export const phases = [
-  { key: "apply", title: "Başvuru", desc: "BAÜN e-postanla başvur, transkriptini yükle, kategorini seç.", icon: "🎟️" },
-  { key: "select", title: "Seçim", desc: "Puanlama, asil/yedek listeler ve kabul e-postası.", icon: "🧮" },
-  { key: "camp", title: "Eğitim Kampı", desc: "Unity, Godot, sanat ve ses eğitimleri; QR ile yoklama.", icon: "🏕️" },
-  { key: "jam", title: "Game Jam", desc: "Tema açıklanır, takımlar kurulur, geri sayım başlar.", icon: "⏱️" },
-  { key: "judge", title: "Jüri", desc: "Bağımsız puanlar, halk favorisi ve ödüller.", icon: "🏆" },
-  { key: "archive", title: "Arşiv", desc: "Oyunlar, sonuçlar ve fotoğraflar kalıcı sayfada.", icon: "📼" },
-];
-
-export const roles = [
-  { title: "Katılımcı", desc: "Başvurunu, takımını, görevlerini ve teslim sürümlerini tek yerden yönet.", span: "md:col-span-2", tone: "accent" },
-  { title: "Organizatör", desc: "Seçim, kontenjan, bütçe ve raporlar.", span: "", tone: "accent-2" },
-  { title: "Eğitmen", desc: "Materyal, yoklama, hakediş.", span: "", tone: "accent-3" },
-  { title: "Jüri", desc: "Kriterlere göre bağımsız değerlendirme, taslak ve geri bildirim.", span: "md:col-span-2", tone: "accent" },
+// Ana sayfa sahnesinin SABİT metinleri: süreçteki altı durak (events/progress PHASES ile aynı sıra).
+// Etkinlik adı, tarihleri ve oyunlar burada DEĞİL, veritabanındadır (gereksinim 20) — bkz. events/service.ts getLandingData.
+export const STOPS = [
+  { label: "Başvuru", title: "Fikrini getir", text: "Başvurunu gönder, durumunu panelinden izle." },
+  { label: "Seçim", title: "Takımını öğren", text: "Seçilirsen katılımını onaylarsın." },
+  { label: "Eğitim", title: "Yağmurda çalış", text: "Eğitim programın ve yoklaman panelinde." },
+  { label: "Jam", title: "Oyununu yap", text: "Takımınla üret, süre dolmadan yükle." },
+  { label: "Jüri", title: "Jüri oynasın", text: "Oyununu sun, puanını bekle." },
+  { label: "Sonuç", title: "Oyunun arşivde", text: "Sonuçlar açıklanır, oyunun oynanmaya devam eder." },
 ] as const;
-
-export const marqueeWords = [
-  "UNITY", "GODOT", "PIXEL ART", "GAME DESIGN", "48 SAAT", "JÜRİ", "HALK FAVORİSİ",
-  "ARŞİV", "QR YOKLAMA", "TAKIM KUR", "SES TASARIMI", "HTML5",
-];

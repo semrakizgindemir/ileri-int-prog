@@ -19,6 +19,11 @@ const schema = z.object({
   UPLOAD_USER_QUOTA_MB: z.coerce.number().int().positive().default(50),
   // GitHub API isteğe bağlı erişim anahtarı (hız sınırı artışı; repoya girmez)
   GITHUB_TOKEN: z.string().optional(),
+  // "1": /gez sayfası ve örnek hesaplara parolasız giriş açılır. Yalnızca sentetik veriyle çalışan gösterim kurulumu içindir.
+  DEMO_LOGIN: z.enum(["", "0", "1"]).default("0").transform((v) => v === "1"),
+}).refine((e) => !e.DEMO_LOGIN || e.ALLOWED_EMAIL_DOMAIN.split(",").some((d) => d.trim() === "demo.example"), {
+  // Gerçek kurulumda demo.example listeden çıkarılır; orada açık unutulan DEMO_LOGIN ile uygulama hiç başlamaz.
+  path: ["DEMO_LOGIN"], message: "DEMO_LOGIN yalnızca ALLOWED_EMAIL_DOMAIN içinde demo.example varken açılabilir",
 });
 
 export type Env = z.infer<typeof schema>;

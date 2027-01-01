@@ -28,6 +28,7 @@ test("oturumsuz kullanıcı panelden girişe yönlendirilir", async ({ page }) =
 test("yanlış parola genel hata gösterir, hesap varlığı sızmaz", async ({ page }) => {
   await login(page, "katilimci@demo.example", "yanlis-parola-1");
   await expect(page.locator("form [role=alert]")).toHaveText("E-posta veya parola hatalı.");
+  await expect(page.getByLabel("E-posta")).not.toHaveValue(""); // yazılan adres silinmez
   await login(page, "yok@demo.example", "yanlis-parola-1");
   await expect(page.locator("form [role=alert]")).toHaveText("E-posta veya parola hatalı.");
 });
@@ -38,8 +39,8 @@ test("katılımcı girer, kendi etkinliklerini görür, çerez HttpOnly, çıkı
   await expect(page.getByRole("heading", { name: /Merhaba, Kaan/ })).toBeVisible();
   await expect(page.locator('a[href="/panel/etkinlik/game-jam-2027"]')).toBeVisible();
 
-  // Üretim derlemesinde (CI) çerez adı __Host-session ve Secure olur.
-  const sessionCookie = async () => (await context.cookies()).find((c) => c.name === (process.env.CI ? "__Host-session" : "session"));
+  // e2e yerel http adresinde koşar; canlıdaki __Host-session kuralı cookie.test.ts'te.
+  const sessionCookie = async () => (await context.cookies()).find((c) => c.name === "session");
   const cookie = await sessionCookie();
   expect(cookie?.httpOnly).toBe(true);
   expect(cookie?.sameSite).toBe("Lax");
@@ -63,7 +64,7 @@ test("kabul 07: etkinlikte rolü olan kullanıcı paneline girer", async ({ page
   await loginOk(page, "katilimci@demo.example");
   const ok = await page.goto("/panel/etkinlik/game-jam-2027");
   expect(ok?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "BAUNTEK", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Etkinlik menüsü" }).getByRole("link", { name: "Şimdi" })).toHaveAttribute("aria-current", "page");
 });
 
 test("açık yönlendirme (open redirect) engellenir", async ({ page }) => {

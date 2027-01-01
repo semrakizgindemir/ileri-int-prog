@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEventBySlug } from "@/modules/events/service";
 import { getCurrentUser } from "@/modules/identity/context";
-import { getEventResults, getMyPublicVote } from "@/modules/judging/service";
+import { getEventResults, getMyPublicVote, getVoteBlock } from "@/modules/judging/service";
 import { PublicVoteButton } from "@/modules/judging/ui/JudgingForms";
 
 export const dynamic = "force-dynamic";
@@ -19,22 +19,24 @@ export default async function PublicResultsPage({ params }: { params: Promise<{ 
     getMyPublicVote(session?.actor ?? null, event.id),
   ]);
   if (!results) notFound();
+  const blocked = new Map(session ? await Promise.all(results.ranking.map(async (r) => [r.gameId, await getVoteBlock(session.actor, event.id, r.gameId)] as const)) : []);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 space-y-6">
-      <Link href={`/etkinlik/${event.slug}`} className="text-sm font-medium underline underline-offset-4">← {event.name}</Link>
-      <h1 className="font-pixel text-3xl font-bold">{event.name} — Sonuçlar</h1>
+    <main className="page">
+      <Link href={`/etkinlik/${event.slug}`} className="font-medium underline underline-offset-4">{event.name} sayfası</Link>
+      <h1 className="mt-6">{event.name}: sonuçlar</h1>
 
-      <section className="px-card p-6 text-sm">
-        <h2 className="mb-3 text-xl font-bold">Sıralama</h2>
-        <ol className="space-y-3">
+      <section>
+        <h2>Sıralama</h2>
+        <ol className="mt-5">
           {results.ranking.map((r) => (
-            <li key={r.gameId} className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-              <div>
-                <strong>#{r.rank} {r.title}</strong> ({r.teamName})
-                <div className="font-mono text-xs text-muted">{r.weightedScore.toFixed(2)} puan · {r.publicVotes} halk oyu</div>
+            <li key={r.gameId} className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line py-4">
+              <span className="w-14 font-pixel text-5xl leading-none text-accent">{r.rank}</span>
+              <div className="min-w-0 flex-1">
+                <strong className="text-xl">{r.title}</strong>
+                <div className="text-muted">{r.teamName}, {r.weightedScore.toFixed(2)} puan, {r.publicVotes} halk oyu</div>
               </div>
-              {session && (
+              {session && (myVote || !blocked.get(r.gameId)) && (
                 <PublicVoteButton eventId={event.id} gameId={r.gameId} votedGameId={myVote?.gameId ?? null} />
               )}
             </li>
@@ -43,12 +45,12 @@ export default async function PublicResultsPage({ params }: { params: Promise<{ 
       </section>
 
       {results.awards.length > 0 && (
-        <section className="px-card p-6 text-sm">
-          <h2 className="mb-3 text-xl font-bold">Ödüller</h2>
-          <ul className="space-y-2">
+        <section>
+          <h2>Ödüller</h2>
+          <ul className="mt-4 space-y-2 text-lg">
             {results.awards.map((a) => (
               <li key={a.id}>
-                <strong>{a.name}:</strong> {a.winners.map((w) => w.gameTitle).join(", ") || "—"}
+                <strong>{a.name}:</strong> {a.winners.map((w) => w.gameTitle).join(", ") || "Kazanan girilmedi"}
               </li>
             ))}
           </ul>

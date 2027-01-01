@@ -69,7 +69,7 @@ export function SettingsForm({ eventId, fields }: { eventId: string; fields: Set
       <input type="hidden" name="eventId" value={eventId} />
       {groups.map((g) => (
         <fieldset key={g} className="border-t border-line pt-5 first-of-type:border-0 first-of-type:pt-0">
-          <legend className="float-left mb-3 w-full text-[0.9375rem] font-semibold">{g}</legend>
+          <legend className="float-left mb-3 w-full card-title">{g}</legend>
           <div className="clear-both grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {fields.filter((f) => f.group === g).map((f) => {
             const label = f.label;

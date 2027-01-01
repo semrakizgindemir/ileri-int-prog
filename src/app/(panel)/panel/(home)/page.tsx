@@ -97,7 +97,7 @@ export default async function PanelPage() {
           <ul className="divide-y divide-line">
             {memberEvents.map((ev) => (
               <li key={ev.id}>
-                <Link href={`/panel/etkinlik/${ev.slug}`} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2/50">
+                <Link href={`/panel/etkinlik/${ev.slug}`} className="flex items-center gap-4 py-4 transition-colors hover:bg-surface-2/50">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{ev.name} <span className="font-normal text-muted">{ev.year}</span></span>
                     <span className="hint">{(rolesByEvent.get(ev.id) ?? []).map((r) => ROLE_LABELS[r]).join(", ")}</span>
@@ -138,7 +138,7 @@ export default async function PanelPage() {
           {openEvents.length === 0 ? <p className="text-muted">Şu anda başvurabileceğin başka etkinlik yok.</p> : (
             <ul className="divide-y divide-line">
               {openEvents.map((ev) => (
-                <li key={ev.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <li key={ev.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
                   <div>
                     <div className="font-medium">{ev.name} <span className="font-normal text-muted">{ev.year}</span></div>
                     {ev.applicationDeadline && <div className="hint">Son başvuru: {formatDateTR(ev.applicationDeadline, { day: "numeric", month: "long", year: "numeric" })}</div>}
@@ -158,7 +158,7 @@ export default async function PanelPage() {
         <Card title="Sertifikalarım" flush>
           <ul className="divide-y divide-line">
             {myCerts.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+              <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
                 <Award aria-hidden className="size-5 text-muted" />
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{c.snapshot.kindLabel}</div>

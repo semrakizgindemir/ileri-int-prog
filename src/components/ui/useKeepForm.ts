@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { waitMessage } from "@/lib/wait";
 import { useFeedback } from "./Feedback";
 import { useModal } from "./Modal";
 
@@ -9,8 +10,8 @@ type BaseState = { error?: string; ok?: string };
 export type KeepFormOptions = {
   /** Başarılı gönderim (`state.ok`) sonrası formu otomatik temizler; hatada alanlar korunur. */
   resetOnOk?: boolean;
-  /** Geri alınmaz işlemlerde gönderim öncesi onay penceresi gösterir. */
-  confirmMessage?: string;
+  /** Geri alınmaz işlemlerde gönderim öncesi onay penceresi gösterir. Metin sunucudan da gelebilir (sonucun önizlemesi); null = onaysız gönder. */
+  confirmMessage?: string | ((f: FormData) => Promise<string | null>);
   confirmLabel?: string;
   /** Onay düğmesini yıkıcı işlem (kırmızı) olarak gösterir. */
   danger?: boolean;
@@ -31,13 +32,20 @@ export function useKeepForm<TState extends BaseState = BaseState>(
   const feedback = useFeedback();
   const modal = useModal();
   const [state, run, pending] = useActionState<TState, FormData>(async (prev, data) => {
-    const next = await action(prev, data);
+    let next: TState;
+    try {
+      next = await action(prev, data);
+    } catch (e) {
+      const error = waitMessage(e); // yazdıkları silinmesin: sınır mesajı formun içinde kalır
+      if (error) return { ...prev, ok: undefined, error } as Awaited<TState>;
+      throw e;
+    }
     // Burada (effect'te değil): silinen satırın formu yenilemede DOM'dan kalkar, effect hiç çalışmazdı.
     if (next?.ok && !next.error && (modal || options.toast)) {
       modal?.close();
       feedback.toast(next.ok);
     }
-    return next;
+    return next as Awaited<TState>;
   }, {} as Awaited<TState>);
 
   useEffect(() => {
@@ -52,8 +60,9 @@ export function useKeepForm<TState extends BaseState = BaseState>(
     formRef.current = form;
     const data = new FormData(form);
     if (options.confirmMessage) {
-      const ok = await feedback.confirm({ message: options.confirmMessage, confirmLabel: options.confirmLabel, danger: options.danger });
-      if (!ok) return;
+      if (!form.reportValidity()) return; // eksik alan varken onay sorma
+      const message = typeof options.confirmMessage === "string" ? options.confirmMessage : await options.confirmMessage(data);
+      if (message !== null && !(await feedback.confirm({ message, confirmLabel: options.confirmLabel, danger: options.danger }))) return;
     }
     startTransition(() => run(data));
   };

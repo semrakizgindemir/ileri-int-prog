@@ -73,7 +73,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
       {supportAll.length === 0 ? <Empty title="Destek talebi yok" icon={<LifeBuoy aria-hidden />}>Takımlar yardım istediğinde burada listelenir.</Empty> : (
         <ul className="divide-y divide-line">
           {supportAll.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 py-4">
+            <li key={s.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 py-4">
               <div className="min-w-0 flex-1 basis-80">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.subject}</h3><Badge tone={SUPPORT_STATUS[s.status]?.tone}>{SUPPORT_STATUS[s.status]?.label ?? s.status}</Badge></div>
                 <p className="hint">{[teamNameById.get(s.teamId), SUPPORT_CATEGORY[s.category] ?? s.category].filter(Boolean).join(" · ")}</p>
@@ -126,11 +126,11 @@ export default async function EventJamPage({ params, searchParams }: { params: P
           </Card>
         )}
         {tab === "tema" && (
-          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-2">
             <Card title="Tema ve açılış zamanı" description="Açılış zamanına kadar katılımcılar temayı göremez.">
               <SetThemeForm eventId={event.id} defaultTheme={themeInfo.theme ?? ""} defaultRevealAt={toLocalInput(themeInfo.revealAt)} />
             </Card>
-            <div className="space-y-6">
+            <div className="space-y-9">
               <Card title="Teslim son tarihi"><SetDeadlineForm eventId={event.id} defaultDeadline={toLocalInput(deadline.submissionDeadline)} /></Card>
               <Card title="Süre uzatma" description="Gerekçe tüm takımlara gösterilir."><ExtendDeadlineForm eventId={event.id} /></Card>
             </div>
@@ -156,7 +156,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
   const teamId = myTeam?.team.id;
   return (
     <>
-      <PageHeader title="Game Jam alanım" description={myTeam?.team.name} />
+      <PageHeader title="Jam alanı" description={myTeam?.team.name} />
       <Card>
         <Facts cols={3} items={[
           ["Tema", themeInfo.theme ?? (themeInfo.revealAt ? `${formatDateTR(themeInfo.revealAt, dateTime)} tarihinde açılacak` : "Henüz açıklanmadı")],
@@ -181,7 +181,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
               {workspace.tasks.length === 0 ? <Empty title="Henüz görev yok" icon={<ListTodo aria-hidden />}>İşleri görevlere bölüp takım arkadaşlarına ata.</Empty> : (
                 <ul className="divide-y divide-line">
                   {workspace.tasks.map((t) => (
-                    <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                    <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                       <div className="min-w-0 flex-1 basis-60">
                         <div className={t.status === "done" ? "text-muted line-through" : "font-medium"}>{t.title}</div>
                         {t.description && <p className="hint">{t.description}</p>}
@@ -203,7 +203,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
                 <Card title="Devlog" flush>
                   <ul className="divide-y divide-line">
                     {workspace.devlogs.map((d) => (
-                      <li key={d.entry.id} className="px-5 py-4">
+                      <li key={d.entry.id} className="py-4">
                         <p className="flex justify-between gap-3 hint"><span className="font-medium text-fg">{d.authorName}</span><span>{formatDateTR(d.entry.createdAt, dateTime)}</span></p>
                         <p className="mt-1 whitespace-pre-line">{d.entry.body}</p>
                       </li>
@@ -219,7 +219,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
               {workspace.support.length === 0 ? <Empty title="Destek talebin yok" icon={<LifeBuoy aria-hidden />}>Takıldığınız yerde mentorlardan yardım isteyin.</Empty> : (
                 <ul className="divide-y divide-line">
                   {workspace.support.map((s) => (
-                    <li key={s.id} className="px-5 py-4">
+                    <li key={s.id} className="py-4">
                       <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.subject}</h3><Badge tone={SUPPORT_STATUS[s.status]?.tone}>{SUPPORT_STATUS[s.status]?.label ?? s.status}</Badge></div>
                       <p className="hint">{SUPPORT_CATEGORY[s.category] ?? s.category}</p>
                       <p className="mt-1.5">{s.body}</p>

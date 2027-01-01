@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import Script from "next/script";
-import "@fontsource-variable/inter";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
-import "@fontsource/press-start-2p";
+import "@fontsource/press-start-2p"; // etkinlik temasındaki "blok" yazı tipi seçeneği
 import "./globals.css";
 
 // Nonce'lu CSP gereği her sayfa istek anında taze nonce ile dinamik işlenir (Next.js 16 CSP kılavuzu).

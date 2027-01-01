@@ -129,6 +129,7 @@ export function UploadHtml5ZipForm({ eventSlug }: { eventSlug: string }) {
       <UploadProgress percent={percent} />
       <FormMessage {...msg} />
       <button type="submit" disabled={busy || !file} className={btn}><Upload aria-hidden />{busy ? "Yükleniyor…" : "Yeni HTML5 sürümü yükle"}</button>
+      {!file && !busy && <p className="hint">Önce oyununun ZIP paketini seç.</p>}
     </form>
   );
 }

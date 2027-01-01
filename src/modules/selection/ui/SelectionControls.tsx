@@ -4,7 +4,7 @@ import { Trash2, Wand2 } from "lucide-react";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
 import { useKeepForm } from "@/components/ui/useKeepForm";
-import { autoAssignSelectionAction, createCriterionAction, deleteCriterionAction } from "../actions";
+import { autoAssignSelectionAction, createCriterionAction, deleteCriterionAction, previewAutoAssignAction } from "../actions";
 
 const btn = "btn btn-primary";
 
@@ -53,7 +53,7 @@ export function CriteriaManager({ eventId, criteria }: { eventId: string; criter
 }
 
 export function AutoAssignButton({ eventId }: { eventId: string }) {
-  const [state, onSubmit, pending] = useKeepForm(autoAssignSelectionAction, { toast: true });
+  const [state, onSubmit, pending] = useKeepForm(autoAssignSelectionAction, { toast: true, confirmMessage: previewAutoAssignAction, confirmLabel: "Kararları kaydet" });
   return (
     <form onSubmit={onSubmit} className="inline-flex flex-wrap items-center gap-3">
       <input type="hidden" name="eventId" value={eventId} />

@@ -4,6 +4,7 @@ import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { can, type Actor } from "../identity/authorization";
 import * as repo from "./repo";
+import { assertNotArchived } from "./service";
 import { SHOWCASE_KINDS, STAGE_KINDS } from "./schema";
 import { showcaseSchema, showcaseUpdateSchema, stagesSchema } from "./validation";
 
@@ -37,6 +38,7 @@ export async function getPublicStages(eventId: string) {
 
 export async function updateStages(actor: Actor, eventId: string, input: unknown) {
   assertManage(actor, eventId);
+  await assertNotArchived(eventId);
   const p = stagesSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
   await db().transaction(async (tx) => {
@@ -58,6 +60,7 @@ export async function getPublicShowcase(eventId: string) {
 
 export async function createShowcaseItem(actor: Actor, eventId: string, input: unknown) {
   assertManage(actor, eventId);
+  await assertNotArchived(eventId);
   const p = showcaseSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
   if (p.data.kind === "faq" && !p.data.body) throw validationError("Sıkça sorulan soru için yanıt gerekli.");
@@ -80,6 +83,7 @@ async function loadOwned(actor: Actor, itemId: string) {
 
 export async function updateShowcaseItem(actor: Actor, itemId: string, input: unknown) {
   const item = await loadOwned(actor, itemId);
+  await assertNotArchived(item.eventId);
   const p = showcaseUpdateSchema.safeParse(input);
   if (!p.success) throw firstIssue(p.error);
   if (item.kind === "faq" && !p.data.body) throw validationError("Sıkça sorulan soru için yanıt gerekli.");
@@ -92,6 +96,7 @@ export async function updateShowcaseItem(actor: Actor, itemId: string, input: un
 
 export async function deleteShowcaseItem(actor: Actor, itemId: string) {
   const item = await loadOwned(actor, itemId);
+  await assertNotArchived(item.eventId);
   await db().transaction(async (tx) => {
     await repo.deleteShowcase(item.id, tx);
     await recordAudit({ actorUserId: actor.userId, action: "showcase.delete", resourceType: "showcase_item", resourceId: item.id, eventId: item.eventId, metadata: { kind: item.kind } }, tx);

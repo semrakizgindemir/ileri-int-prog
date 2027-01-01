@@ -15,7 +15,7 @@ function DeleteBtn({ action, field, id, name }: { action: typeof deleteFacultyAc
   return (
     <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name={field} value={id} />
-      {state.error && <span role="alert" className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span role="alert" className="text-[0.9375rem] text-danger">{state.error}</span>}
       <button type="submit" disabled={pending} className="btn btn-ghost btn-icon btn-sm" aria-label={`${name} sil`}><Trash2 aria-hidden /></button>
     </form>
   );
@@ -48,15 +48,15 @@ export function NewDepartmentForm({ faculties }: { faculties: FacultyOption[] })
 
 export default function CatalogList({ faculties }: { faculties: FacultyOption[] }) {
   return (
-    <div className="card divide-y divide-line">
+    <div className="border-y border-line divide-y divide-line">
       {faculties.map((f) => (
         <details key={f.id} className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-3 py-3 hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden">
             <ChevronRight aria-hidden className="size-4 shrink-0 text-muted transition-transform group-open:rotate-90" />
             <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
             <span className="hint">{f.departments.length} bölüm</span>
           </summary>
-          <div className="bg-surface-2/30 px-5 py-3 pl-12">
+          <div className="bg-surface-2/30 py-3 pl-12">
             <ul className="divide-y divide-line">
               {f.departments.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-2 py-1.5">

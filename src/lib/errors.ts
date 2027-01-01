@@ -7,14 +7,15 @@ const STATUS: Record<ErrorCode, number> = {
 
 export class AppError extends Error {
   readonly status: number;
-  constructor(readonly code: ErrorCode, message: string) {
+  /** `fields`: form alanı adı → hata (ekran mesajı alanın altında gösterir). */
+  constructor(readonly code: ErrorCode, message: string, readonly fields?: Record<string, string>) {
     super(message);
     this.name = "AppError";
     this.status = STATUS[code];
   }
 }
 
-export const validationError = (m: string) => new AppError("validation", m);
+export const validationError = (m: string, fields?: Record<string, string>) => new AppError("validation", m, fields);
 export const unauthenticated = (m = "Oturum açmanız gerekiyor.") => new AppError("unauthenticated", m);
 export const forbidden = (m = "Bu işlem için yetkiniz yok.") => new AppError("forbidden", m);
 export const notFound = (m = "Kayıt bulunamadı.") => new AppError("not_found", m);

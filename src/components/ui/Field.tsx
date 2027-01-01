@@ -15,7 +15,7 @@ export default function Field({ label, error, hint, id, ...props }: { label: str
         {...props}
       />
       {hint && <p id={hintId} className="mt-1 hint">{hint}</p>}
-      {error && <p id={errId} className="mt-1 text-sm font-medium text-danger">{error}</p>}
+      {error && <p id={errId} className="mt-1 font-medium text-danger">{error}</p>}
     </div>
   );
 }

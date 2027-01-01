@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
-import { conflict, forbidden, notFound, validationError } from "@/lib/errors";
+import { AppError, conflict, forbidden, notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
@@ -60,6 +60,7 @@ export async function setJuryCriteria(actor: Actor, eventId: string, items: unkn
 
 export async function lockJuryCriteriaSet(actor: Actor, eventId: string, clock: Clock = systemClock) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   return db().transaction(async (tx) => {
     await repo.lockCriteriaSet(eventId, tx);
     const criteria = await repo.listCriteria(eventId, tx);
@@ -103,6 +104,7 @@ export async function assignJurorToGame(actor: Actor, eventId: string, input: { 
 /** Onaylanmamış bir jüri atamasını kaldırır (onaylanmış değerlendirmesi olan atama silinemez). */
 export async function removeJurorAssignment(actor: Actor, eventId: string, assignmentId: string) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(assignmentId)) throw notFound();
   return db().transaction(async (tx) => {
     const existing = await repo.findAssignmentById(eventId, assignmentId, tx);
@@ -215,6 +217,7 @@ export async function configureResultsAndVoting(
   input: { announceAt?: Date | null; resultsPublished?: boolean; votingOpensAt?: Date | null; votingClosesAt?: Date | null },
 ) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const cur = await repo.findCriteriaSet(eventId);
   return repo.upsertCriteriaSet({
     eventId,
@@ -274,12 +277,14 @@ export async function getEventResults(actor: Actor | null, eventId: string, cloc
 
 export async function createAward(actor: Actor, eventId: string, input: { name: string; kind: (typeof AWARD_KINDS)[number]; rankN?: number; criterionId?: string }) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (input.name.trim().length < 2) throw validationError("Ödül adı en az 2 karakter olmalı.");
   return repo.insertAward({ eventId, name: input.name.trim(), kind: input.kind, rankN: input.rankN ?? null, criterionId: input.criterionId ?? null });
 }
 
 export async function assignAwardWinner(actor: Actor, eventId: string, input: { awardId: string; gameId: string; place?: number; note?: string }) {
   if (!can(actor, "judging.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(input.awardId) || !isUuid(input.gameId)) throw notFound();
   const game = await repo.findGame(eventId, input.gameId);
   if (!game) throw notFound();
@@ -292,24 +297,45 @@ export async function assignAwardWinner(actor: Actor, eventId: string, input: { 
  * - Kendi takımının oyununa oy verilemez; yayınlanmamış oyuna oy verilemez; oylama penceresi dışı reddedilir.
  * - `INSERT … ON CONFLICT DO NOTHING` + sayaçsız `COUNT(*)`: eş zamanlı oylarda %100 tutarlı.
  */
-export async function castPublicVote(actor: Actor, eventId: string, gameId: string, clock: Clock = systemClock) {
-  if (!isUuid(gameId)) throw notFound();
+/** Oylama açık mı? Değilse nedenini söyleyen hatayı fırlatır (kim olduğuna bakmaz). */
+async function assertVotingOpen(eventId: string, clock: Clock) {
   await assertNotArchived(eventId);
-  if (!actor.isSystemAdmin && !(await repo.hasAnyEventRole(eventId, actor.userId))) {
-    throw forbidden("Oy kullanmak için bu etkinlikte aktif bir rolün olmalı.");
-  }
-
   const set = await repo.findCriteriaSet(eventId);
   const now = clock.now();
   if (set?.votingOpensAt && now < set.votingOpensAt) throw validationError("Halk oylaması henüz başlamadı.");
   if (set?.votingClosesAt && now >= set.votingClosesAt) throw validationError("Halk oylaması sona erdi.");
+}
+
+async function assertCanVote(actor: Actor, eventId: string, gameId: string, clock: Clock) {
+  if (!isUuid(gameId)) throw notFound();
+  await assertVotingOpen(eventId, clock);
+  if (!actor.isSystemAdmin && !(await repo.hasAnyEventRole(eventId, actor.userId))) {
+    throw forbidden("Oy kullanmak için bu etkinlikte aktif bir rolün olmalı.");
+  }
 
   const game = await repo.findGame(eventId, gameId);
   if (!game || game.status !== "published") throw notFound("Yalnızca yayınlanmış oyunlara oy verilebilir.");
   if (await repo.isEverMemberOfTeam(game.teamId, actor.userId)) {
     throw forbidden("Kendi takımının oyununa oy veremezsin.");
   }
+  return game;
+}
 
+/** Ekran için: oy verilemiyorsa nedeni, verilebiliyorsa null. Düğme boşuna gösterilmez. */
+export async function getVoteBlock(actor: Actor | null, eventId: string, gameId: string, clock: Clock = systemClock): Promise<string | null> {
+  try {
+    if (actor) await assertCanVote(actor, eventId, gameId, clock);
+    else await assertVotingOpen(eventId, clock);
+    return null;
+  } catch (e) {
+    if (e instanceof AppError) return e.code === "conflict" ? "Bu etkinlik bitti, oylama kapalı." : e.message; // conflict: arşiv kilidi
+    throw e;
+  }
+}
+
+export async function castPublicVote(actor: Actor, eventId: string, gameId: string, clock: Clock = systemClock) {
+  const game = await assertCanVote(actor, eventId, gameId, clock);
+  const now = clock.now();
   return db().transaction(async (tx) => {
     const inserted = await tx
       .insert(publicVotes)

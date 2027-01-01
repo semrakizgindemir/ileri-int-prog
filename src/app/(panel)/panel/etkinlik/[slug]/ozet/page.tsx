@@ -51,13 +51,13 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
         actions={<><a href={`/api/events/${event.slug}/reports/export`} className="btn"><Download aria-hidden />Özet CSV indir</a><a href={`/api/events/${event.slug}/reports/export?format=pdf`} className="btn"><Download aria-hidden />PDF indir</a></>}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-2">
         <Card title="Süreç adımları" description="Her adıma ulaşan kayıt sayısı">
           <div className="space-y-2.5">
             {funnelSteps.map(([label, val]) => <BarRow key={label} label={label} value={val} max={maxVal} />)}
           </div>
         </Card>
-        <div className="space-y-6">
+        <div className="space-y-9">
           <Card title="Fakülte dağılımı">
             {sortedFaculties.length === 0 ? <p className="text-muted">Bu etkinlik için henüz başvuru yok.</p> : (
               <div className="space-y-2.5">
@@ -71,7 +71,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
               <BarRow label="Tasarımcı" value={r.byCategory.designer} max={Math.max(1, r.byCategory.programmer, r.byCategory.designer)} />
             </div>
           </Card>
-          <Card title="E-posta gönderimi" actions={actor.isSystemAdmin && <Link href="/panel/yonetim/eposta" className="link text-[0.8125rem]">Kuyruğu aç</Link>}>
+          <Card title="E-posta gönderimi" actions={actor.isSystemAdmin && <Link href="/panel/yonetim/eposta" className="link">Kuyruğu aç</Link>}>
             <p className="tabular-nums">
               {r.outbox.sent} gönderildi, {r.outbox.pending} bekliyor, <span className={r.outbox.failed > 0 ? "font-medium text-danger" : ""}>{r.outbox.failed} hatalı</span>
             </p>
@@ -101,7 +101,7 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
         </Card>
       )}
 
-      <Card title="Son işlemler" flush actions={actor.isSystemAdmin && <Link href={`/panel/yonetim/denetim?eventId=${event.id}`} className="link text-[0.8125rem]">Tüm denetim günlüğü</Link>}>
+      <Card title="Son işlemler" flush actions={actor.isSystemAdmin && <Link href={`/panel/yonetim/denetim?eventId=${event.id}`} className="link">Tüm denetim günlüğü</Link>}>
         {recentAudits.length === 0 ? <Empty title="Henüz işlem kaydı yok" /> : (
           <Table caption="Etkinlikteki son işlemler">
             <thead><tr><th scope="col">Zaman</th><th scope="col">Kullanıcı</th><th scope="col">İşlem</th><th scope="col">Kaynak</th></tr></thead>

@@ -44,6 +44,7 @@ export async function issueSessionQr(actor: Actor, eventId: string, sessionId: s
 export async function checkInWithQr(actor: Actor, eventId: string, token: string, clock: Clock = systemClock) {
   if (!can(actor, "attendance.checkin", { eventId })) throw notFound();
   await assertNotArchived(eventId);
+  if (!token.trim()) throw validationError("Önce QR kodu okut ya da kodu yaz.");
   const v = verifyQrToken(token, clock);
   if (!v.ok) throw validationError(v.reason === "expired" ? "QR yoklama kodunun süresi doldu." : "Geçersiz QR yoklama kodu.");
   if (v.eventId !== eventId) throw validationError("Bu QR kod başka bir etkinliğe ait.");

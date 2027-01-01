@@ -10,6 +10,7 @@ import { getFormOptions } from "@/modules/applications/service";
 import { getEventBySlug, getSetting } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
 import { listApplicationsForReview, listCriteria } from "@/modules/selection/service";
+import FilterForm from "@/components/ui/FilterForm";
 import { AutoAssignButton, CriteriaManager } from "@/modules/selection/ui/SelectionControls";
 
 export const dynamic = "force-dynamic";
@@ -95,14 +96,14 @@ export default async function EventApplicationsPage({
 
       {tab === "adaylar" && (
         <Card flush>
-          <nav aria-label="Öğrenci doğrulama durumu" className="flex flex-wrap gap-2 border-b-2 border-line px-5 py-3">
+          <nav aria-label="Öğrenci doğrulama durumu" className="flex flex-wrap gap-2 border-b-2 border-line py-3">
             {([["", "Tümü", allItems.length], ["pending", "Bekleyen", allItems.filter((a) => a.studentStatus === "pending").length], ["verified", "Doğrulanan", allItems.filter((a) => a.studentStatus === "verified").length], ["rejected", "Reddedilen", allItems.filter((a) => a.studentStatus === "rejected").length]] as const).map(([value, label, n]) => (
               <Link key={label} href={filterHref(value)} scroll={false} aria-current={(sp.studentStatus ?? "") === value ? "true" : undefined} className="seg">
-                {label}<span className="font-mono text-xs">{n}</span>
+                {label}<span className="font-mono text-[0.9375rem]">{n}</span>
               </Link>
             ))}
           </nav>
-          <form method="get" className="flex flex-wrap items-center gap-2 border-b-2 border-line px-5 py-3">
+          <FilterForm className="flex flex-wrap items-center gap-2 border-b-2 border-line py-3">
             {sp.studentStatus && <input type="hidden" name="studentStatus" value={sp.studentStatus} />}
             <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Ad, numara veya e-posta" aria-label="Aday ara" className="input input-sm min-w-40 flex-1" />
             <select name="category" defaultValue={sp.category ?? ""} aria-label="Kategori" className="input input-sm">
@@ -129,8 +130,8 @@ export default async function EventApplicationsPage({
             </select>
             <button type="submit" className="btn btn-sm"><Search aria-hidden />Filtrele</button>
             {filtered && <Link href={base} className="btn btn-ghost btn-sm">Temizle</Link>}
-          </form>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-5 py-2.5 hint">
+          </FilterForm>
+          <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line py-2.5 hint">
             <span className="font-medium text-fg">{items.length} aday</span>
             {gradeBuckets.map(([label, n]) => <span key={label}>{label}: {n}</span>)}
           </p>
@@ -143,7 +144,7 @@ export default async function EventApplicationsPage({
                     <td>
                       <Link href={`${base}/${a.id}`} className="font-medium hover:underline">{a.fullName}</Link>
                       <div className="hint">{a.studentNo} · {a.departmentName}</div>
-                      {a.hasPreviousRejection && <div className="text-xs text-accent">Önceki ret önceliği</div>}
+                      {a.hasPreviousRejection && <div className="text-[0.9375rem] text-accent">Önceki ret önceliği</div>}
                     </td>
                     <td>{CATEGORY_LABELS[a.category as keyof typeof CATEGORY_LABELS] ?? a.category}</td>
                     <td className="whitespace-nowrap">{a.grade === 0 ? "Hazırlık" : `${a.grade}. sınıf`}</td>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import ActionForm from "@/components/ui/ActionForm";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Field from "@/components/ui/Field";
 import FormMessage from "@/components/ui/FormMessage";
@@ -16,11 +17,11 @@ export default function QuestionManager({ eventId, questions }: { eventId: strin
           {questions.map((q) => (
             <li key={q.id} className="flex items-center justify-between gap-3 py-2">
               <span>{q.label}{q.required && <span className="hint"> · zorunlu</span>}</span>
-              <form action={removeQuestionAction}>
+              <ActionForm action={removeQuestionAction}>
                 <input type="hidden" name="eventId" value={eventId} />
                 <input type="hidden" name="questionId" value={q.id} />
                 <ConfirmButton className="btn btn-ghost btn-icon btn-sm" message={`"${q.label}" sorusu formdan kaldırılacak. Verilmiş yanıtlar başvurularda kalır.`} confirmLabel="Kaldır"><Trash2 aria-hidden /><span className="sr-only">Kaldır: {q.label}</span></ConfirmButton>
-              </form>
+              </ActionForm>
             </li>
           ))}
         </ul>

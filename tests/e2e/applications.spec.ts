@@ -39,7 +39,10 @@ test("kayıt: yalnızca BAÜN e-postası; hesap var/yok aynı yanıt", async ({ 
     await page.getByLabel("Ad soyad").fill("Deneme Öğrenci");
     await page.getByLabel("BAÜN e-posta adresi").fill(email);
     await page.getByRole("button", { name: "Kayıt ol" }).click();
-    msgs.push((await page.getByRole("status").textContent()) ?? "");
+    await expect(page.getByText("E-postana bak")).toBeVisible();
+    const text = (await page.getByRole("status").textContent()) ?? "";
+    expect(text).toContain(email); // yazdığı adresi görür, yanlışsa düzeltir
+    msgs.push(text.replace(email, "<adres>"));
   }
   expect(msgs[0]).toBe(msgs[1]); // yeni hesap ile var olan hesap ayırt edilemez
   expect(msgs[0]).toContain("etkinleştirme bağlantısı");
@@ -51,7 +54,7 @@ test("başvuru akışı: oturumsuz girişe yönlendirir; başvur → durum gör�
   await login(page, "aday@demo.example");
 
   await page.goto("/etkinlik/game-jam-2027");
-  await page.getByRole("link", { name: /BAŞVUR/ }).click();
+  await page.getByRole("link", { name: "Başvur", exact: true }).click();
   await expect(page).toHaveURL(/\/basvuru$/);
 
   await page.getByLabel("Ad soyad").fill("Ada Aday");
@@ -66,7 +69,10 @@ test("başvuru akışı: oturumsuz girişe yönlendirir; başvur → durum gör�
   await expect(page.getByText("✓ transkript.pdf")).toBeVisible();
 
   await page.getByRole("button", { name: "Başvuruyu gönder" }).click();
-  await expect(page.locator("form [role=alert]").first()).toContainText("not ortalaması");
+  await expect(page.locator("form [role=alert]").first()).toContainText("1 alan eksik ya da hatalı");
+  const gpa = page.getByLabel("Genel not ortalaması (4'lük)");
+  await expect(gpa).toHaveAttribute("aria-invalid", "true");
+  await expect(gpa).toBeFocused(); // ilk hatalı alana götürür
   await expect(page.getByLabel("Ad soyad")).toHaveValue("Ada Aday"); // hata sonrası alanlar silinmedi
   await expect(page.getByText("✓ transkript.pdf")).toBeVisible();
 

@@ -3,12 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ROLE_LABELS } from "@/components/panel/labels";
 import { Badge, Card, Empty, PageHeader, Pager, Table } from "@/components/panel/ui";
+import ActionForm from "@/components/ui/ActionForm";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Modal from "@/components/ui/Modal";
 import { setActiveAction } from "@/modules/identity/actions";
 import { pageNumber, paginate } from "@/lib/paginate";
 import { requireCan } from "@/modules/identity/context";
 import { listUsersWithRoles } from "@/modules/identity/service";
+import FilterForm from "@/components/ui/FilterForm";
 import { CreateUserForm, ResendActivationButton } from "@/modules/identity/ui/AdminForms";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +33,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         }
       />
       <Card flush>
-        <form method="get" role="search" className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+        <FilterForm role="search" className="flex flex-wrap items-center gap-2 border-b border-line py-3">
           <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Ad veya e-posta ara…" aria-label="Kullanıcı ara" className="input input-sm min-w-0 flex-1 sm:max-w-xs" />
           <button type="submit" className="btn btn-sm"><Search aria-hidden />Ara</button>
           {sp.q && <Link href="/panel/yonetim/kullanicilar" className="btn btn-ghost btn-sm">Temizle</Link>}
           <span className="hint ml-auto">{all.length} kullanıcı</span>
-        </form>
+        </FilterForm>
         {users.length === 0 ? <Empty title="Eşleşen kullanıcı yok">Farklı bir ad veya e-posta dene.</Empty> : (
           <Table caption="Kullanıcı listesi">
             <thead><tr><th scope="col">Kullanıcı</th><th scope="col">Etkinlik rolleri</th><th scope="col">Durum</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
@@ -60,13 +62,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                     <div className="flex justify-end gap-2">
                       {u.isActive && !u.hasPassword && <ResendActivationButton userId={u.id} />}
                       {u.id !== actor.userId && (
-                        <form action={setActiveAction}>
+                        <ActionForm action={setActiveAction}>
                           <input type="hidden" name="userId" value={u.id} />
                           <input type="hidden" name="active" value={u.isActive ? "0" : "1"} />
                           {u.isActive
                             ? <ConfirmButton className="btn btn-sm" message={`${u.fullName} pasifleştirilecek. Açık oturumları kapanır ve giriş yapamaz.`} confirmLabel="Pasifleştir">Pasifleştir</ConfirmButton>
                             : <button type="submit" className="btn btn-sm">Etkinleştir</button>}
-                        </form>
+                        </ActionForm>
                       )}
                     </div>
                   </td>

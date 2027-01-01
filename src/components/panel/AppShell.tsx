@@ -1,25 +1,16 @@
 "use client";
 
-import { Bell, ChevronRight, ExternalLink, LogOut, Menu, X } from "lucide-react";
+import { Bell, ChevronLeft, CircleUser, ExternalLink, LogOut, Shuffle } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import ModeToggle from "@/components/ui/ModeToggle";
 import { logoutAction } from "@/modules/identity/actions";
 import QuickSearch from "./QuickSearch";
-import StageTrack from "./StageTrack";
 
-export type NavItem = {
-  href: string;
-  label: string;
-  icon: ReactNode;
-  count?: number;
-  /** Parkurdaki durak (0–5). */
-  stage?: number;
-  /** Üst çubukta doğrudan görünür. */
-  top?: boolean;
-};
-export type NavGroup = { heading?: string; items: NavItem[] };
+export type NavPage = { href: string; label: string };
+/** Menüde tek satır. Birden çok sayfası varsa sayfalar içerikte sekme olur; menü satırı ilkine gider. */
+export type NavItem = { label: string; icon: ReactNode; pages: [NavPage, ...NavPage[]]; count?: number };
 
 /** Sunucu yanıtı beklenirken menü öğesinde küçük gösterge (loading.tsx kullanılmaz: 404 durum kodunu bozar). */
 function Pending() {
@@ -28,139 +19,80 @@ function Pending() {
 }
 
 /**
- * Panel iskeleti, landing'in diliyle: üst çubuk, (etkinlikte) süreç parkuru, durağın sayfaları için sekmeler.
- * Bütün sayfaların listesi her ekranda "Menü" çekmecesinde durur.
+ * Panel iskeleti: solda her sayfada aynı duran menü, sağda içerik. Dar ekranda menü üstte tek satır olur.
+ * Panelin adı panele götürür; siteye yalnızca "Siteyi aç" bağlantısı çıkarır.
  */
-export default function AppShell({
-  navLabel, groups, stages, event, crumbs, userName, roleLabel, unreadCount, applicantsHref, children,
-}: {
+export default function AppShell({ navLabel, items, event, userName, roleLabel, unreadCount, applicantsHref, demo, children }: {
   navLabel: string;
-  groups: NavGroup[];
-  /** Verilirse parkur çizilir: durak adları ve etkinliğin bulunduğu durak. */
-  stages?: { id: string; titles: readonly string[]; phase: number };
-  event?: { status: ReactNode; siteHref?: string };
-  crumbs: Array<{ href: string; label: string }>;
+  items: NavItem[];
+  /** Etkinlik çalışma alanındaysa: hangi etkinlik, durumu ve açık sayfası. */
+  event?: { name: string; year: number; status: ReactNode; siteHref?: string; base: string };
   userName: string;
   roleLabel: string;
   unreadCount: number;
   applicantsHref?: string;
+  /** Gösterim kurulumu: başka role geçiş bağlantısı görünür. */
+  demo?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  const close = () => setOpen(false);
-  const all = groups.flatMap((g) => g.items);
+  const pathname = usePathname(), nav = useRef<HTMLElement>(null);
   // En uzun eşleşen adres etkindir: alt sayfalarda (örn. başvuru ayrıntısı) üst öğe işaretli kalır.
-  const active = all
-    .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
+  const page = items.flatMap((i) => i.pages)
+    .filter((p) => pathname === p.href || pathname.startsWith(`${p.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
-  const trail = active && !crumbs.some((c) => c.href === active.href) ? [...crumbs, active] : crumbs;
-  const initials = userName.split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR");
-  // Sekmeler: etkinlikte aynı durağın, diğer sayfalarda aynı başlığın kardeşleri.
-  const tabs = active?.stage !== undefined
-    ? all.filter((i) => i.stage === active.stage)
-    : stages ? [] : (groups.find((g) => g.heading && active && g.items.includes(active))?.items ?? []);
-  const atRoot = !!stages && pathname === crumbs[crumbs.length - 1]?.href;
+  // Bildirim ve hesap etkinliğin içinde de açılır: soldaki etkinlik menüsü değişmez, yalnızca hiçbir satırı seçili olmaz.
+  const own = event?.base ?? "/panel", here = (path: string) => (pathname === `${own}/${path}` ? "page" as const : undefined);
+  const active = event && (here("bildirimler") || here("hesap")) ? undefined : items.find((i) => page && i.pages.includes(page));
+
+  // Dar ekranda menü yana kayar: açık olan satır görünür kalsın.
+  useEffect(() => {
+    const n = nav.current, a = n?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (n && a) n.scrollLeft = a.offsetLeft - (n.clientWidth - a.clientWidth) / 2;
+  }, [active?.label]);
 
   return (
-    <>
+    <div className="shell">
       <a href="#icerik" className="btn btn-primary skip-link">İçeriğe geç</a>
-
-      {open && <div className="side-back" onClick={close} aria-hidden />}
-      <aside className="side" data-open={open} onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
-        <div className="flex h-14 shrink-0 items-center justify-between border-b-2 border-line px-4">
-          <span className="font-block text-xs">Menü</span>
-          <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label="Menüyü kapat" onClick={close}><X aria-hidden /></button>
-        </div>
-        <nav aria-label={navLabel} className="flex-1 space-y-4 overflow-y-auto px-3 py-3">
-          {groups.map((g, i) => (
-            <div key={g.heading ?? i}>
-              {g.heading && <div className="px-2.5 pb-1 text-xs font-medium text-muted">{g.heading}</div>}
-              <ul>
-                {g.items.map((item) => (
-                  <li key={item.href}>
-                    <Link href={item.href} onClick={close} aria-current={item === active ? "page" : undefined} className="nav-item">
-                      {item.icon}<span className="truncate">{item.label}</span><Pending />
-                      {!!item.count && <span className="badge plain badge-warn ml-auto">{item.count}</span>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+      <aside className="side">
+        <Link href="/panel" className="wordmark" aria-label="BAUNTEK paneli, etkinliklerim">BAUNTEK</Link>
+        {event && (
+          <div className="side-event">
+            <Link href="/panel"><ChevronLeft aria-hidden />Etkinliklerim</Link>
+            <b>{event.name}</b>
+            <span>{event.year}{event.status}</span>
+          </div>
+        )}
+        <nav ref={nav} aria-label={navLabel} className="side-nav">
+          {items.map((i) => (
+            <Link key={i.label} href={i.pages[0].href} aria-current={i === active ? "page" : undefined}>
+              {i.icon}<span>{i.label}</span><Pending />
+              {!!i.count && <b className="side-count">{i.count}</b>}
+            </Link>
           ))}
         </nav>
+        <div className="side-tools">
+          <QuickSearch items={[...items.flatMap((i) => i.pages.map((p) => ({ ...p, icon: i.icon }))), ...(event ? [{ href: `${own}/bildirimler`, label: "Bildirimler", icon: <Bell aria-hidden /> }, { href: `${own}/hesap`, label: "Hesabım", icon: <CircleUser aria-hidden /> }] : [])]} applicantsHref={applicantsHref} />
+          <Link href={`${own}/bildirimler`} aria-current={here("bildirimler")} className="side-tool" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : "Bildirimler"} title="Bildirimler">
+            <Bell aria-hidden />{unreadCount > 0 && <span aria-hidden className="side-dot">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+          </Link>
+          <Link href={event?.siteHref ?? "/"} className="side-tool side-site" aria-label="Siteyi aç" title="Siteyi aç"><ExternalLink aria-hidden /></Link>
+          {demo && <Link href="/gez" className="side-tool" aria-label="Başka rolle gez" title="Başka rolle gez"><Shuffle aria-hidden /></Link>}
+          <ModeToggle className="side-tool" />
+          <form action={logoutAction}><button type="submit" className="side-tool" aria-label="Çıkış" title="Çıkış"><LogOut aria-hidden /></button></form>
+        </div>
+        <Link href={`${own}/hesap`} aria-current={here("hesap")} className="side-me" title="Hesabım">
+          <CircleUser aria-hidden /><span><b>{userName}</b><small>{roleLabel}</small></span>
+        </Link>
       </aside>
 
-      <header className="hd">
-        <div className="hd-top">
-          <button type="button" className="btn btn-ghost btn-icon" aria-label="Menüyü aç" aria-expanded={open} onClick={() => setOpen(true)}><Menu aria-hidden /></button>
-          <Link href="/" className="brand" aria-label="BAÜN Game Jam ana sayfa">
-            <span aria-hidden className="brand-logo">▶</span>
-            <span className="max-sm:hidden">BAÜN<i>/JAM</i></span>
-          </Link>
-          <div className="hd-links">
-            {all.filter((i) => i.top).map((i) => (
-              <Link key={i.href} href={i.href} aria-current={i === active ? "page" : undefined}>{i.label}</Link>
-            ))}
-          </div>
-          <span className="flex-1" />
-          <QuickSearch items={all.map(({ href, label, icon }) => ({ href, label, icon }))} applicantsHref={applicantsHref} />
-          <ModeToggle />
-          <Link href="/panel/bildirimler" className="btn btn-ghost btn-icon relative" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : "Bildirimler"} title="Bildirimler">
-            <Bell aria-hidden />
-            {unreadCount > 0 && <span aria-hidden className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center bg-accent px-1 font-mono text-[0.625rem] font-bold text-on-accent">{unreadCount > 99 ? "99+" : unreadCount}</span>}
-          </Link>
-          <Link href="/panel/hesap" className="account" title="Hesabım">
-            <span aria-hidden className="account-av">{initials}</span>
-            <span className="min-w-0 max-lg:sr-only">
-              <span className="block truncate text-[0.8125rem] font-semibold">{userName}</span>
-              <span className="block truncate text-xs text-muted">{roleLabel}</span>
-            </span>
-          </Link>
-          <form action={logoutAction}>
-            <button type="submit" className="btn btn-ghost btn-icon" aria-label="Çıkış" title="Çıkış"><LogOut aria-hidden /></button>
-          </form>
-        </div>
-        {stages && (
-          <StageTrack
-            id={stages.id}
-            tall={atRoot}
-            phase={stages.phase}
-            current={active?.stage ?? -1}
-            stops={stages.titles.map((title, n) => ({ title, href: all.find((i) => i.stage === n)?.href ?? null }))}
-          />
-        )}
-      </header>
-
-      <main id="icerik" tabIndex={-1} className="mx-auto max-w-[83rem] space-y-6 px-4 py-6 outline-none lg:px-6">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <nav aria-label="Konum" className="min-w-0 flex-1">
-            <ol className="flex min-w-0 items-center gap-1.5 text-[0.8125rem] text-muted">
-              {trail.map((c, i) => {
-                const last = i === trail.length - 1;
-                return (
-                  <li key={c.href} className={`flex items-center gap-1.5 ${last ? "min-w-0" : "hidden shrink-0 sm:flex"}`}>
-                    {last ? <span className="truncate font-medium text-fg">{c.label}</span> : <Link href={c.href} className="hover:text-fg">{c.label}</Link>}
-                    {!last && <ChevronRight aria-hidden className="size-3.5 opacity-60" />}
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-          {event && (
-            <div className="flex items-center gap-3 text-[0.8125rem]">
-              {event.status}
-              {event.siteHref && <Link href={event.siteHref} className="link inline-flex items-center gap-1">Siteyi gör<ExternalLink aria-hidden className="size-3" /></Link>}
-            </div>
-          )}
-        </div>
-        {tabs.length > 1 && (
-          <nav aria-label="Bölüm sayfaları" className="tabs tabs-section">
-            {tabs.map((t) => <Link key={t.href} href={t.href} aria-current={t === active ? "page" : undefined} className="tab">{t.label}<Pending /></Link>)}
+      <main id="icerik" tabIndex={-1} className="work">
+        {active && active.pages.length > 1 && (
+          <nav aria-label={`${active.label} sayfaları`} className="tabs">
+            {active.pages.map((p) => <Link key={p.href} href={p.href} aria-current={p === page ? "page" : undefined} className="tab">{p.label}<Pending /></Link>)}
           </nav>
         )}
         {children}
       </main>
-    </>
+    </div>
   );
 }

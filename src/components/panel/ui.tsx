@@ -13,7 +13,7 @@ export function PageHeader({ title, description, back, badge, actions }: {
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div className="min-w-[min(100%,18rem)] flex-1">
         {back && (
-          <Link href={back.href} className="mb-2 inline-flex items-center gap-1.5 text-[0.8125rem] text-muted hover:text-fg">
+          <Link href={back.href} className="mb-2 inline-flex items-center gap-1.5 text-muted hover:text-fg">
             <ArrowLeft aria-hidden className="size-3.5" />{back.label}
           </Link>
         )}
@@ -28,14 +28,14 @@ export function PageHeader({ title, description, back, badge, actions }: {
   );
 }
 
-/** Kart bölümü. `flush` tablo gibi kenara dayanan içerik içindir. */
+/** Başlıklı bölüm: kutu yok, başlığın altında ince çizgi. `flush` kendi satır boşluğu olan içerik (tablo, liste) içindir. */
 export function Card({ title, description, actions, children, flush = false, id }: {
   title?: ReactNode; description?: ReactNode; actions?: ReactNode; children?: ReactNode; flush?: boolean; id?: string;
 }) {
   return (
-    <section className="card min-w-0" aria-labelledby={id}>
+    <section className="min-w-0" aria-labelledby={id}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line px-5 py-3.5">
+        <div className="card-head">
           <div className="min-w-0">
             {title && <h2 id={id} className="card-title">{title}</h2>}
             {description && <p className="hint">{description}</p>}
@@ -43,7 +43,7 @@ export function Card({ title, description, actions, children, flush = false, id 
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
-      <div className={flush ? "" : "p-5"}>{children}</div>
+      <div className={flush || !(title || actions) ? "" : "pt-5"}>{children}</div>
     </section>
   );
 }
@@ -51,14 +51,14 @@ export function Card({ title, description, actions, children, flush = false, id 
 export function Stat({ label, value, sub, href, tone }: { label: string; value: ReactNode; sub?: ReactNode; href?: string; tone?: "danger" | "warn" }) {
   const body = (
     <>
-      <div className="text-[0.8125rem] text-muted">{label}</div>
-      <div className={`mt-1 break-words font-mono text-2xl font-bold ${tone === "danger" ? "text-danger" : tone === "warn" ? "text-accent" : ""}`}>{value}</div>
-      {sub && <div className="mt-1 hint">{sub}</div>}
+      <span className="text-muted">{label}</span>
+      <b className={tone === "danger" ? "text-danger" : tone === "warn" ? "text-accent" : ""}>{value}</b>
+      {sub && <span className="mt-1 block hint">{sub}</span>}
     </>
   );
   return href
-    ? <Link href={href} className="card block px-4 py-3.5 transition-colors hover:border-[var(--line-strong)]">{body}</Link>
-    : <div className="card px-4 py-3.5">{body}</div>;
+    ? <Link href={href} className="stat">{body}</Link>
+    : <div className="stat">{body}</div>;
 }
 
 export function Badge({ tone = "neutral", plain = false, children }: { tone?: Tone; plain?: boolean; children: ReactNode }) {
@@ -138,7 +138,7 @@ export const dateTimeLong = { day: "numeric", month: "long", year: "numeric", ho
 export function Pager({ page, hasNext, href, info }: { page: number; hasNext: boolean; href: (n: number) => string; info?: string }) {
   if (page === 1 && !hasNext) return null;
   return (
-    <nav aria-label="Sayfalar" className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
+    <nav aria-label="Sayfalar" className="flex items-center justify-between gap-3 border-t border-line py-4">
       {page > 1 ? <Link href={href(page - 1)} className="btn btn-sm">Önceki</Link> : <span />}
       <span className="hint">{info ?? `Sayfa ${page}`}</span>
       {hasNext ? <Link href={href(page + 1)} className="btn btn-sm">Sonraki</Link> : <span />}

@@ -121,10 +121,10 @@ export function RemoveInstructorButton({
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sessionId" value={sessionId} />
       <input type="hidden" name="userId" value={userId} />
-      <button type="submit" disabled={pending} aria-label={`${fullName} oturumdan çıkar`} title="Oturumdan çıkar" className="grid size-5 cursor-pointer place-items-center rounded-full text-muted hover:text-danger">
+      <button type="submit" disabled={pending} aria-label={`${fullName} oturumdan çıkar`} title="Oturumdan çıkar" className="grid size-5 cursor-pointer place-items-center text-muted hover:text-danger">
         <X aria-hidden className="size-3.5" />
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }
@@ -144,7 +144,7 @@ export function DeleteMaterialButton({ eventId, sessionId, materialId }: { event
       <button type="submit" disabled={pending} className="btn btn-ghost btn-icon btn-sm" aria-label="Materyali sil" title="Materyali sil">
         <Trash2 aria-hidden />
       </button>
-      {state.error && <span className="text-xs text-danger">{state.error}</span>}
+      {state.error && <span className="text-[0.9375rem] text-danger">{state.error}</span>}
     </form>
   );
 }

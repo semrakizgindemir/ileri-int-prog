@@ -17,14 +17,16 @@ test.beforeEach(async ({ page }) => {
 
 test("ana sayfa içeriği veritabanından gelir (sahte sabit veri yok)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("BAUNTEK");
-  await expect(page.getByText("SON BAŞVURU").first()).toBeVisible();
-  await expect(page.getByText("BAUNTEK Game Jam I")).toBeVisible(); // arşivlenmiş etkinlik kartı
+  await expect(page.getByRole("heading", { level: 2, name: "BAUNTEK Game Jam IV", exact: true })).toBeVisible();
+  await expect(page.getByText("Son başvuru").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Önceki Game Jam'ler" })).toBeVisible();
+  await page.getByRole("link", { name: "Arşivi aç" }).click();
+  await expect(page.locator('a[href="/arsiv/game-jam-2026"]')).toContainText("Örnek Jam"); // arşivlenmiş etkinlik
 });
 
 test("yayındaki etkinlik herkese açık; yönetim ayarları organizatöre özel", async ({ page }) => {
   expect((await page.goto("/etkinlik/game-jam-2027"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("BAUNTEK");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("BAUNTEK Game Jam IV");
   await loginOk(page, "katilimci@demo.example");
   expect((await page.goto("/panel/etkinlik/game-jam-2027/ayarlar"))?.status()).toBe(404);
   expect((await page.goto("/panel/yonetim/etkinlikler"))?.status()).toBe(404);

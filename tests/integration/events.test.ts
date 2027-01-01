@@ -109,18 +109,15 @@ describe("etkinlik teması (kabul 20: yeni tema eski etkinliği etkilemez)", () 
 });
 
 describe("ana sayfa verisi gerçek veriden gelir", () => {
-  it("taslak görünmez; yaklaşan yayın seçilir; arşiv ve sayılar hesaplanır", async () => {
-    const { admin, org, a, b } = await setup();
+  it("taslak görünmez; yaklaşan yayın seçilir; taslak oyun listesine girmez", async () => {
+    const { org, a } = await setup();
     const clock = new FakeClock(new Date("2027-06-01T00:00:00Z"));
     expect((await getLandingData(clock)).next).toBeNull(); // hepsi taslak
     const actor = await actorOf(org.id);
     await updateEvent(actor, a.id, info({ name: "Jam A", status: "published", startsAt: "2027-12-20T10:00", applicationDeadline: "2027-11-24T23:59" }));
-    const k = await makeUser("katilimci@example.edu.tr");
-    await grant(admin.id, k.id, a.id, "participant");
-    await grant(admin.id, k.id, b.id, "participant"); // b taslak: sayıya girmez
     const data = await getLandingData(clock);
     expect(data.next?.slug).toBe("jam-a");
-    expect(data.stats).toEqual({ events: 1, participants: 1, instructors: 0 });
+    expect(data.events.map((e) => e.slug)).toEqual(["jam-a"]); // b taslak: listeye girmez
     expect(data.archive).toEqual([]);
   });
 });

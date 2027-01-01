@@ -44,6 +44,7 @@ export async function addMediaItem(actor: Actor, eventId: string, input: { album
 
 export async function likeMediaItem(actor: Actor, eventId: string, mediaId: string) {
   if (!can(actor, "media.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(mediaId)) throw notFound();
   const [item] = await db().select().from(mediaItems).where(and(eq(mediaItems.id, mediaId), eq(mediaItems.eventId, eventId), eq(mediaItems.status, "visible"))).limit(1);
   if (!item) throw notFound();
@@ -54,6 +55,7 @@ export async function likeMediaItem(actor: Actor, eventId: string, mediaId: stri
 
 export async function commentMediaItem(actor: Actor, eventId: string, mediaId: string, body: string) {
   if (!can(actor, "media.access", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(mediaId)) throw notFound();
   const trimmed = body.trim();
   if (trimmed.length < 1 || trimmed.length > 500) throw validationError("Yorum 1–500 karakter olmalı.");

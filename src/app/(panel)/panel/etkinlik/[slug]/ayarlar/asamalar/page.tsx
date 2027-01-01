@@ -13,7 +13,7 @@ export default async function StagesPage({ params }: { params: Promise<{ slug: s
   const stages = await getStages(actor, e.id);
   return (
     <>
-      <PageHeader title="Ayarlar" description="Etkinlik sayfasındaki takvimin adımları." />
+      <PageHeader title="Etkinlik ayarları" description="Etkinlik sayfasındaki takvimin adımları." />
       <SettingsNav slug={e.slug} active="asamalar" />
       <Card title="Aşamalar">
         <StagesForm eventId={e.id} stages={stages.map((s) => ({ kind: s.kind, startsAt: toLocalInput(s.startsAt), endsAt: toLocalInput(s.endsAt), isVisible: s.isVisible }))} />

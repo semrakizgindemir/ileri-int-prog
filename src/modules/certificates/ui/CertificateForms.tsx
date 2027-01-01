@@ -90,7 +90,7 @@ export function RevokeCertificateForm({ eventId, certificateId }: { eventId: str
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="certificateId" value={certificateId} />
-      <Field id={`rev-${certificateId}`} name="reason" label="İptal gerekçesi (en az 5 karakter)" required />
+      <Field id={`rev-${certificateId}`} name="reason" label="İptal gerekçesi (en az 5 karakter)" required minLength={5} />
       <FormMessage {...state} />
       <button type="submit" disabled={pending} className="btn btn-danger">{pending ? "İptal ediliyor…" : "Belgeyi iptal et"}</button>
     </form>

@@ -80,11 +80,16 @@ export async function updateThemeAction(_p: FormState, f: FormData): Promise<For
   return { ok: "Tema kaydedildi. Yalnızca bu etkinliği etkiler." };
 }
 
-export async function restoreThemeAction(f: FormData): Promise<void> {
+export async function restoreThemeAction(_p: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
-  await restoreTheme(actor, str(f, "eventId"), Number(str(f, "versionId")));
+  try {
+    await restoreTheme(actor, str(f, "eventId"), Number(str(f, "versionId")));
+  } catch (e) {
+    return fail(e);
+  }
   revalidatePath("/etkinlik/[slug]", "page");
   revalidatePath("/panel/etkinlik/[slug]/ayarlar/tema", "page");
+  return { ok: "Tema geri yüklendi." };
 }
 
 export async function updateStagesAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -128,9 +133,14 @@ export async function updateShowcaseAction(_p: FormState, f: FormData): Promise<
   return { ok: "Kaydedildi." };
 }
 
-export async function deleteShowcaseAction(f: FormData): Promise<void> {
+export async function deleteShowcaseAction(_p: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
-  await deleteShowcaseItem(actor, str(f, "itemId"));
+  try {
+    await deleteShowcaseItem(actor, str(f, "itemId"));
+  } catch (e) {
+    return fail(e);
+  }
   revalidatePath("/etkinlik/[slug]", "page");
   revalidatePath("/panel/etkinlik/[slug]/ayarlar/vitrin", "page");
+  return { ok: "Kayıt silindi." };
 }

@@ -6,6 +6,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { eventMemberships, users } from "../identity/schema";
 import { announcements, inAppNotifications } from "./schema";
@@ -24,6 +25,7 @@ const announcementSchema = z.object({
 
 export async function createAnnouncement(actor: Actor, eventId: string, input: unknown, clock: Clock = systemClock) {
   if (!can(actor, "announcement.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = announcementSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const publishAt = p.data.publishAt ?? clock.now();

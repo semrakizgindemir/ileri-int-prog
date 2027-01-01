@@ -82,10 +82,10 @@ export function PayrollRowActions({ eventId, entryId, status }: { eventId: strin
         </form>
       )}
       {status === "approved" && (
-        <Modal size="sm" className="btn btn-sm" trigger="Ödendi işaretle" title="Ödemeyi işaretle"><MarkPaidForm eventId={eventId} entryId={entryId} /></Modal>
+        <Modal inArchive size="sm" className="btn btn-sm" trigger="Ödendi işaretle" title="Ödemeyi işaretle"><MarkPaidForm eventId={eventId} entryId={entryId} /></Modal>
       )}
       {status !== "pending" && (
-        <Modal size="sm" className="btn btn-ghost btn-sm" trigger="Düzelt" title="Düzeltme ekle" description="Onaylı kayıt değişmez, fark ayrı satır olarak eklenir."><AdjustmentForm eventId={eventId} entryId={entryId} /></Modal>
+        <Modal inArchive size="sm" className="btn btn-ghost btn-sm" trigger="Düzelt" title="Düzeltme ekle" description="Onaylı kayıt değişmez, fark ayrı satır olarak eklenir."><AdjustmentForm eventId={eventId} entryId={entryId} /></Modal>
       )}
     </div>
   );

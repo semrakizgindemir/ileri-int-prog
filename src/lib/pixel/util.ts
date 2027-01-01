@@ -34,3 +34,6 @@ export function hsh(n: number, s: number): number {
 }
 
 export const pad5 = (n: number) => String(Math.max(0, Math.floor(n))).padStart(5, "0");
+
+/** İki kare arası saniye. Tarayıcının kare damgası performance.now()'dan birkaç ms geride olabilir: süre asla eksiye düşmez. */
+export const elapsed = (now: number, last: number) => Math.max(0, now - last) / 1000;

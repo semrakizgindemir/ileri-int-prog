@@ -61,6 +61,7 @@ export async function updateSponsorStatus(
   status: string,
 ) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(sponsorId)) throw notFound();
   const sp = z.enum(CONTRIBUTION_STATUSES).safeParse(status);
   if (!sp.success) throw validationError("Geçersiz sponsor durumu.");
@@ -107,6 +108,7 @@ export async function recordExpense(actor: Actor, eventId: string, input: unknow
 /** Gider kaydı silinmez; gerekçeyle `isVoid=true` işaretlenir ve denetlenir (PDF 17). */
 export async function voidExpense(actor: Actor, eventId: string, expenseId: string, reason: string) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(expenseId)) throw notFound();
   const trimmed = reason.trim();
   if (trimmed.length < 5) throw validationError("İptal gerekçesi en az 5 karakter olmalı.");
@@ -124,6 +126,7 @@ export async function voidExpense(actor: Actor, eventId: string, expenseId: stri
 
 export async function addInventoryItem(actor: Actor, eventId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   const p = inventorySchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);
   const [row] = await db().insert(inventoryItems).values({ eventId, ...p.data }).returning();
@@ -137,6 +140,7 @@ const inventoryUpdateSchema = z.object({
 
 export async function updateInventoryItem(actor: Actor, eventId: string, itemId: string, input: unknown) {
   if (!can(actor, "budget.manage", { eventId })) throw notFound();
+  await assertNotArchived(eventId);
   if (!isUuid(itemId)) throw notFound();
   const p = inventoryUpdateSchema.safeParse(input);
   if (!p.success) throw validationError(p.error.issues[0]!.message);

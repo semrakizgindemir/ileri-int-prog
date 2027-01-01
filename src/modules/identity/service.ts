@@ -4,8 +4,10 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { conflict, forbidden, notFound, rateLimited, unauthenticated, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
 import { events } from "../events/schema";
+import { assertNotArchived } from "../events/service";
 import { can, type Actor, type Role } from "./authorization";
 import { hit, reset } from "./rate-limit";
+import { assertNotDemoAccount } from "./demo";
 import * as repo from "./repo";
 import { eventMemberships, oneTimeTokens, rateLimits, sessions, users } from "./schema";
 import { createSession, revokeAllSessions, revokeSessionByToken } from "./session";
@@ -156,6 +158,7 @@ export async function changePassword(actor: Actor, ctx: { sessionId: string }, c
   if (!pw.success) throw validationError(pw.error.issues[0]!.message);
   const user = await repo.findUserById(actor.userId);
   if (!user?.passwordHash || !(await verifyPassword(user.passwordHash, current))) throw validationError("Mevcut parola hatalı.");
+  assertNotDemoAccount(user.email);
   const passwordHash = await hashPassword(pw.data);
   await db().transaction(async (tx) => {
     await repo.setPasswordHash(user.id, passwordHash, tx);
@@ -178,6 +181,7 @@ export async function updateProfile(actor: Actor, targetUserId: string, input: u
 export async function setUserActive(actor: Actor, targetUserId: string, active: boolean, clock: Clock = systemClock) {
   if (!can(actor, "user.manage")) throw forbidden();
   if (!active && actor.userId === targetUserId) throw validationError("Kendi hesabını pasifleştiremezsin."); // yönetici kendini kilitlemesin
+  if (!active) assertNotDemoAccount((await repo.findUserById(targetUserId))?.email ?? "");
   await db().transaction(async (tx) => {
     const row = await repo.setActive(targetUserId, active, tx);
     if (!row) throw notFound("Kullanıcı bulunamadı.");
@@ -215,6 +219,7 @@ export async function removeMember(actor: Actor, membershipId: string) {
   const m = await repo.getMembership(membershipId);
   // Yetkisiz kullanıcı için "yok" ile "yetkim yok" ayırt edilemez (IDOR/BOLA).
   if (!m || !can(actor, "member.manage", { eventId: m.eventId })) throw notFound();
+  await assertNotArchived(m.eventId);
   await db().transaction(async (tx) => {
     await repo.deleteMembership(m.id, tx);
     await recordAudit({ actorUserId: actor.userId, action: "member.remove", resourceType: "event_membership", resourceId: m.id, eventId: m.eventId, metadata: { role: m.role, userId: m.userId } }, tx);
@@ -300,6 +305,7 @@ export async function listEventMembers(actor: Actor, eventId: string) {
 
 export async function assignMemberByEmail(actor: Actor, input: { email: string; eventId: string; role: Role }) {
   if (!can(actor, "member.manage", { eventId: input.eventId })) throw forbidden();
+  await assertNotArchived(input.eventId);
   const email = emailSchema.safeParse(input.email);
   if (!email.success) throw validationError("E-posta adresi geçersiz.");
   const user = await repo.findUserByEmail(email.data);
@@ -307,7 +313,6 @@ export async function assignMemberByEmail(actor: Actor, input: { email: string; 
   return assignMember(actor, { userId: user.id, eventId: input.eventId, role: input.role });
 }
 
-export const countMembers = (role: Role, eventIds: string[]) => repo.countDistinctMembers(role, eventIds);
 
 /**
  * Bakım cron'u (Faz 9.1): süresi dolmuş/eski iptal edilmiş oturumları, tek kullanımlık jetonları

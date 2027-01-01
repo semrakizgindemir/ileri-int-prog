@@ -11,6 +11,12 @@ import { addMediaItem, commentMediaItem, createAlbum, likeMediaItem, moderateMed
 export type FormState = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
+function fail(e: unknown): FormState {
+  const { status, message } = toPublicError(e);
+  if (status === 500) logError("action failed", e, { module: "media" });
+  return { error: message };
+}
+
 async function rev(eventId: string) {
   const slug = (await getEventsByIds([eventId]))[0]?.slug;
   if (slug) revalidatePath(`/panel/etkinlik/${slug}/medya`);
@@ -27,9 +33,7 @@ export async function createAlbumAction(_prev: FormState, f: FormData): Promise<
     await rev(eventId);
     return { ok: "Albüm oluşturuldu." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -46,9 +50,7 @@ export async function addMediaAction(_prev: FormState, f: FormData): Promise<For
     await rev(eventId);
     return { ok: "Paylaşıldı." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -60,9 +62,7 @@ export async function likeMediaAction(_prev: FormState, f: FormData): Promise<Fo
     await rev(eventId);
     return { ok: "Beğenildi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -74,9 +74,7 @@ export async function commentMediaAction(_prev: FormState, f: FormData): Promise
     await rev(eventId);
     return { ok: "Yorum eklendi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -88,9 +86,7 @@ export async function reportMediaAction(_prev: FormState, f: FormData): Promise<
     await rev(eventId);
     return { ok: "Bildirim moderasyon kuyruğuna iletildi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -102,9 +98,7 @@ export async function moderateMediaAction(_prev: FormState, f: FormData): Promis
     await rev(eventId);
     return { ok: "Moderasyon durumu güncellendi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
@@ -117,15 +111,18 @@ export async function tagMediaAction(_prev: FormState, f: FormData): Promise<For
     await rev(eventId);
     return { ok: "Etiket eklendi." };
   } catch (e) {
-    const { status, message } = toPublicError(e);
-    if (status === 500) logError("action failed", e, { module: "media" });
-    return { error: message };
+    return fail(e);
   }
 }
 
-export async function untagMediaAction(f: FormData): Promise<void> {
+export async function untagMediaAction(_prev: FormState, f: FormData): Promise<FormState> {
   const { actor } = await requireUser();
   const eventId = str(f, "eventId");
-  await untagMediaItem(actor, eventId, str(f, "tagId"));
+  try {
+    await untagMediaItem(actor, eventId, str(f, "tagId"));
+  } catch (e) {
+    return fail(e);
+  }
   await rev(eventId);
+  return { ok: "Etiket kaldırıldı." };
 }

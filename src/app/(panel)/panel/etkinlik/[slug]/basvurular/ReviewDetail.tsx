@@ -87,7 +87,7 @@ export default async function ReviewDetail({ slug, id, inSheet = false }: { slug
             <Card title="Değerlendirici puanları" flush>
               <ul className="divide-y divide-line">
                 {app.evaluations.map((ev) => (
-                  <li key={ev.evaluatorUserId} className="flex justify-between gap-4 px-5 py-3">
+                  <li key={ev.evaluatorUserId} className="flex justify-between gap-4 py-3">
                     <div className="min-w-0"><div className="font-medium">{ev.evaluatorName}</div>{ev.privateNote && <p className="text-muted">{ev.privateNote}</p>}</div>
                     <span className="font-medium tabular-nums">{ev.totalScore.toFixed(1)}</span>
                   </li>

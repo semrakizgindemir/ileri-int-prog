@@ -27,7 +27,7 @@ export default function GamePreviewToggle({
         {open ? <><X aria-hidden />Önizlemeyi kapat</> : <><Play aria-hidden />{label}</>}
       </button>
       {open && (
-        <div className="overflow-hidden rounded-lg border border-line bg-black">
+        <div className="overflow-hidden border border-line bg-black">
           <iframe
             title={`${title} — Önizleme`}
             src={previewUrl}

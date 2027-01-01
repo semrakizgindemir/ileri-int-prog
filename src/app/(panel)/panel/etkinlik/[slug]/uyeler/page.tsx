@@ -2,6 +2,7 @@ import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, Empty, PageHeader, Table } from "@/components/panel/ui";
+import ActionForm from "@/components/ui/ActionForm";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Modal from "@/components/ui/Modal";
 import { getEventBySlug } from "@/modules/events/service";
@@ -40,10 +41,10 @@ export default async function MembersPage({ params }: { params: Promise<{ slug: 
                   <td><div className="font-medium">{m.fullName}</div><div className="hint">{m.email}</div></td>
                   <td>{roleLabel(m.role)}</td>
                   <td className="text-right">
-                    <form action={removeMemberAction}>
+                    <ActionForm action={removeMemberAction}>
                       <input type="hidden" name="membershipId" value={m.membershipId} />
                       <ConfirmButton className="btn btn-ghost btn-sm" message={`${m.fullName} için ${roleLabel(m.role)} rolü kaldırılacak. Bu role bağlı erişim hemen kapanır.`} confirmLabel="Rolü kaldır">Kaldır</ConfirmButton>
-                    </form>
+                    </ActionForm>
                   </td>
                 </tr>
               ))}

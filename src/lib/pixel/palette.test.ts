@@ -21,4 +21,8 @@ describe("canvas paleti ↔ CSS token eşleşmesi", () => {
       expect(tok(b, "cactus")).toBe(p.tree);
     });
   }
+  it("yaz: açık mod blokuyla aynı", () => {
+    const b = css.match(/:root\[data-mode="light"\] \.ui \{([^}]*)\}/)?.[1] ?? "", p = PALS.yaz;
+    expect([tok(b, "bg"), tok(b, "surface"), tok(b, "fg"), tok(b, "muted"), tok(b, "fill"), tok(b, "border"), tok(b, "ground"), tok(b, "cactus")]).toEqual([p.bg, p.surface, p.fg, p.muted, p.ember, p.line, p.ground, p.tree]);
+  });
 });

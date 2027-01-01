@@ -16,7 +16,7 @@ export default async function ShowcasePage({ params }: { params: Promise<{ slug:
   const items = await listShowcase(actor, e.id);
   return (
     <>
-      <PageHeader title="Ayarlar" description="Etkinlik sayfasında herkese açık görünen içerik. Kullanıcı hesaplarına veya yetkilere bağlı değildir." />
+      <PageHeader title="Etkinlik ayarları" description="Etkinlik sayfasında herkese açık görünen içerik. Kullanıcı hesaplarına veya yetkilere bağlı değildir." />
       <SettingsNav slug={e.slug} active="vitrin" />
       {SHOWCASE_KINDS.map((kind) => {
         const list = items.filter((i) => i.kind === kind);

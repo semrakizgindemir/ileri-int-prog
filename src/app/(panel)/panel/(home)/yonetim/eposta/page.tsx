@@ -8,6 +8,7 @@ import { listEmailOutbox } from "@/modules/notifications/service";
 import { resetTemplateAction } from "@/modules/notifications/actions";
 import { listTemplates } from "@/modules/notifications/template-service";
 import { EmailTemplateForm } from "@/modules/notifications/ui/NotificationForms";
+import ActionForm from "@/components/ui/ActionForm";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Modal from "@/components/ui/Modal";
 import { RetryOutboxButton, RunOutboxNowButton } from "@/modules/notifications/ui/OutboxControls";
@@ -54,7 +55,7 @@ export default async function EmailOutboxAdminPage({ searchParams }: { searchPar
                   <td className="text-muted">{TEMPLATE[m.template] ?? m.template}</td>
                   <td>
                     <Badge tone={STATUS[m.status]?.tone}>{STATUS[m.status]?.label ?? m.status}</Badge>
-                    {m.lastError && <div className="mt-1 max-w-xs text-xs text-muted">{m.lastError}</div>}
+                    {m.lastError && <div className="mt-1 max-w-xs text-[0.9375rem] text-muted">{m.lastError}</div>}
                   </td>
                   <td>{m.attempts}</td>
                   <td className="whitespace-nowrap text-muted">{formatDateTR(m.createdAt, dateTime)}</td>
@@ -69,14 +70,14 @@ export default async function EmailOutboxAdminPage({ searchParams }: { searchPar
       <Card title="E-posta şablonları" flush>
         <ul className="divide-y divide-line">
           {templates.map((t) => (
-            <li key={t.key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+            <li key={t.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <span className="flex items-center gap-2">{t.label}{t.customized && <Badge tone="info">Özelleştirilmiş</Badge>}</span>
               <span className="flex items-center gap-2">
                 {t.customized && (
-                  <form action={resetTemplateAction}>
+                  <ActionForm action={resetTemplateAction}>
                     <input type="hidden" name="key" value={t.key} />
                     <ConfirmButton className="btn btn-ghost btn-sm" message={`"${t.label}" şablonu varsayılan metne dönecek.`} confirmLabel="Geri dön">Varsayılana dön</ConfirmButton>
-                  </form>
+                  </ActionForm>
                 )}
                 <Modal className="btn btn-sm" trigger="Düzenle" title={`Şablon: ${t.label}`}><EmailTemplateForm template={t} /></Modal>
               </span>

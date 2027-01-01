@@ -43,6 +43,36 @@ describe("RunnerGame", () => {
     expect(g.dist).toBe(0);
   });
 
+  it("gösterimden devralınca dünya sıfırlanmaz, puan sıfırdan başlar; ilk anda çarpma sayılmaz", () => {
+    const g = make(); g.setMode("demo"); g.advance(12);
+    const at = g.dist, obs = g.obs.length;
+    expect(g.press(0, 1)).toBe(true);
+    expect([g.mode, g.dist, g.obs.length]).toEqual(["play", at, obs]);
+    g.y = 0; g.obs = [{ ...g.obs[0]!, x: g.dist + g.px }]; g.update(1 / 60);
+    expect(g.mode).toBe("play");
+    expect(g.score).toBeLessThan(1);
+  });
+
+  it("hangi anda devralınırsa alınsın oyuncunun ilk engele tepki süresi olur", () => {
+    for (let t = 2; t < 14; t += 0.37) {
+      const g = make(); g.setMode("demo"); g.advance(t); g.press(0, 1);
+      const at = g.time;
+      for (let i = 0; i < 60 * 30 && g.mode === "play"; i++) g.update(1 / 60);
+      expect(g.mode).toBe("over"); // yardım sonsuza dek sürmez
+      expect(g.time - at).toBeGreaterThan(2);
+    }
+  });
+
+  it("oyundan çıkınca gösterim sürer ve kendi kendine çarpmaz", () => {
+    const g = make(); g.setMode("play");
+    for (let i = 0; i < 60 * 30 && g.mode === "play"; i++) g.update(1 / 60);
+    expect(g.mode).toBe("over");
+    g.resume();
+    let hit = false;
+    for (let i = 0; i < 60 * 20; i++) { g.update(1 / 60); if (g.hits()) hit = true; }
+    expect([g.mode, hit]).toEqual(["demo", false]);
+  });
+
   it("zıplama yerdeyken çalışır, havada ikinci zıplama olmaz", () => {
     const g = make(); g.setMode("play");
     expect(g.jump()).toBe(true);
