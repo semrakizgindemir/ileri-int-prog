@@ -1,6 +1,26 @@
 # Sürüm notları
 
 ## Yayınlanmadı
+**Yeni**
+- Aydınlık tema: gece sahnesinin yaz sabahı hâli.
+- Sahnelerde Balıkesir kıyısı: Cunda evleri, değirmen, yelkenliler, kumsal, zeytinlik. Organizatör ekranında her takım bir tekne.
+- Koyu tema açılış sahnesinin diliyle yenilendi: ufka batan ay, çam sırtı, yağmur, çerçeveli tuşlar.
+- Ana sayfada oyun kendi kendine oynanır; boşluğa basınca kontrol ziyaretçiye geçer.
+- "Siteyi gez" (`/gez`): yedi rolle parolasız örnek giriş ve 20 maddenin ekranları. Yalnızca `DEMO_LOGIN=1` iken.
+- "Önceki Game Jam'ler" bölümü; arşiv listesi ve ayrıntısı yeniden tasarlandı.
+- Otomatik seçim kaydetmeden önce sonucu gösterir.
+
+**Düzeltmeler**
+- Safari'de yerel adreste oturum tutunmuyor, her tıklama girişe dönüyordu.
+- Bildirimler ve Hesabım açılınca etkinlik menüsü kayboluyordu; sayfa adları menüdekinden farklıydı; süzgeçler bütün sayfayı yeniliyordu.
+- Süresi dolan yaratıcı girdi formu hâlâ kaydedilebilir görünüyordu.
+- Arşivlenmiş etkinlikte bazı kayıtlar değişebiliyordu; bütün yazma işlemleri kilitlendi, panel salt okunur.
+- Girişsiz açılan QR yoklama bağlantısı girişten sonra kayboluyordu; yeni kayıt olan öğrenci başvuruya dönemiyordu.
+- Başvuru formu bütün eksikleri alanının altında gösterir. Seçilmeyen sınıf "hazırlık" sayılıyordu.
+- Hatalı girişte yazılan e-posta siliniyordu; hız sınırında bütün sayfa hata ekranına dönüyordu.
+- Hakedişi olan oturum silinirken belirsiz hata çıkıyordu; kapalı düğmelerin nedeni yazmıyordu.
+
+**Yayın**
 - Vercel + Neon üzerinde çalışabilir: dosyalar veritabanında tutulabilir (`STORAGE_DRIVER=db`).
 - `main` için otomatik yayın: önce kontrol, sonra yoklama, sorun çıkarsa geri dönüş.
 - `/api/health` durum adresi.

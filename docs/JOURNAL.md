@@ -2,6 +2,22 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-01 — Safari girişi, Balıkesir kıyısı, koyu tema, akış düzeltmeleri
+- Yapıldı: Safari `http://localhost` üstünde `Secure` çerezi saklamadığı için her menü tıklaması girişe atıyordu; yerelde çerez `session` adıyla ve `Secure` olmadan verilir (`modules/identity/cookie.ts`), canlıda değişmez. Türbinlerin yerine Cunda evleri ve değirmeni, yelkenli, balıkçı, kumsal ve zeytinlik geldi. Oyun açılışta kendi kendine oynanır, boşluk kontrolü verir. Koyu tema, ilk açılış prototipinin (Yağmur, yandan dino, cam ekran) diline döndü.
+- Akış: Bildirimler ve Hesabım etkinliğin içinde açılır, menü kaybolmaz; "Etkinliklerim" geri bağlantısı; sayfa başlıkları menüdeki adla aynı; süzgeçler sayfayı yenilemez; süresi dolan yaratıcı girdi formu yerine gönderilen gösterilir; boş QR kodunda ne yapılacağı yazar.
+- Denendi: 88 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Safari motoruyla (WebKit) yedi rolde bütün sayfalar ve düğmeler gezildi.
+- Ders: elle deneme yalnızca Chrome ile yapılmıştı, Safari'ye özgü hata bu yüzden kaçtı. Oturum ve çerez değişikliği iki tarayıcıda denenir.
+- Karar (Semra): türbin yok; koyu temanın temeli ilk açılış prototipi.
+- Sırada: commit ve push onayı, ilk gerçek yayın (3 Ocak).
+
+## 2027-01-01 — Site incelemesi: 20 bulgu düzeltildi, yaz teması, "Siteyi gez"
+- Yapıldı: bulgular ve durumları `docs/PLAN/09-site-incelemesi-2027-01-01.md`. Aydınlık tema yaz sabahı oldu (deniz, ayçiçeği, türbinler); dino açılışta kendiliğinden koşuyor; arşiv ve "Önceki Game Jam'ler" yenilendi; arşivlenmiş etkinlik sunucuda ve ekranda salt okunur; kayıt → başvuru yolu kopmuyor; hoca için parolasız `/gez`.
+- Denendi: 85 birim, 139 bütünleşik, 34 uçtan uca test, tür ve stil denetimi, derleme. Sekiz rolle düğme taraması ve bütün pencere formları elle (ayrı kopya veritabanında).
+- Denenemedi: telefon kamerasıyla QR okutma, gerçek Godot/Unity çıktısı, gerçek Vercel yayını.
+- Karar: Game Jam III dereceleri bilinmediği için sıralama yazılmadı; yalnızca kaynağı olan bilgiler var (`src/lib/history.ts`).
+- Ders: otomatik test ortamı kabuktaki `DEMO_LOGIN` değerinden etkileniyordu; `tests/integration/setup.ts` artık sıfırlıyor.
+- Sırada: temaya son bakış, commit ve push onayı, ilk gerçek yayın (3 Ocak).
+
 ## 2026-12-31 — Vercel + Neon hazırlığı ve yayın hattı
 - Yapıldı: dosya içeriği için `DatabaseStorage` + `0021_file_contents.sql`, `/api/health`, `vercel.json`, CI'a `deploy` işi ve `scripts/vercel-deploy.sh`; boşta kopan veritabanı bağlantısı artık süreci düşürmüyor; Vercel'de yükleme sınırı 4 MB.
 - Denendi: 80 birim, 130 entegrasyon testi, derleme. Vercel düzeninde (`VERCEL=1`, yazılamayan klasör, boş veritabanı) 31 e2e testinin 30'u geçti; kalan test 12 MB yüklüyor, 4 MB sınırında reddedilmesi beklenen davranış. Yayın betiğinin dört yolu (başarılı, kurulamadı, yoklama kaldı, canlı cevap vermedi) sahte komutlarla denendi.

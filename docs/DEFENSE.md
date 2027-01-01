@@ -78,7 +78,7 @@ Her özellik bitince şablonla bir bölüm eklenir (`.claude/skills/defense-note
 **Canlı değişiklik provası:** Sertifika teslim koşulu `certificate.require_submission` ayarıyla panelden açılıp kapatılır.
 
 ## Panel arayüzü: süreç parkuru ve sağ panel — 2026-12-22
-- **Parkur** (`components/panel/StageTrack.tsx`, çizim `lib/pixel/track.ts`): menünün kendisi etkinliğin süreci. Durak `modules/events/progress.ts` içindeki saf fonksiyonla tarihlerden hesaplanır (arşiv/sonuç açık → 5; jam bitti → 4; jam → 3; eğitim → 2; son başvuru geçti → 1; yoksa 0). Birim testli, sabit tarih yok.
+- **Şimdi ekranı** (`panel/etkinlik/[slug]/_simdi/*`, sahne `components/panel/SceneStrip.tsx`, çizim `lib/pixel/scene.ts`): her rol önce sıradaki işini görür; sahnedeki bayrak ve tekneler gerçek veriyi gösterir. Aşama `modules/events/progress.ts` içindeki saf fonksiyonla tarihlerden hesaplanır (arşiv/sonuç açık → 5; jam bitti → 4; jam → 3; eğitim → 2; son başvuru geçti → 1; yoksa 0). Birim testli, sabit tarih yok.
 - **Yetki:** menü yalnızca kullanıcının yetkili olduğu sayfaları gösterir (`eventNav`); asıl denetim yine her sayfada `requireCan`.
 - **Sağ panel:** `basvurular/@detay/(.)[id]` kesen rota. Listeden tıklanınca aday panelde, adres doğrudan açılınca tam sayfada gelir; ikisi de aynı `ReviewDetail` bileşenini, dolayısıyla aynı yetki denetimini kullanır.
 - **Canlı değişiklik provası:** yeni bir durak adı `PHASES` dizisinden, bir sayfanın durağı `eventNav.tsx` içindeki `stage` değerinden değişir.
@@ -92,3 +92,11 @@ Her özellik bitince şablonla bir bölüm eklenir (`.claude/skills/defense-note
 **Ders:** `datetime-local` saat dilimi taşımaz; sunucu UTC'deyse 3 saat kayar. Tek yardımcı (`localDate`) ile çözüldü.
 **Bilinen sınırlılık:** `SECURITY.md` §4; canlı dağıtım yok.
 **Canlı değişiklik provası:** Yeni hatırlatma = `jobs.ts`'te bir `ReminderSource` yazıp `REMINDER_SOURCES`'a eklemek. Yeni belge türü = `CERTIFICATE_KINDS` + etiket/metin + migrasyonda CHECK.
+
+## Site incelemesi: arşiv kilidi, örnek giriş, form hataları — 2027-01-01
+**Ne yaptık:** Site yedi rolle gezildi, 20 bulgu düzeltildi (`docs/PLAN/09-site-incelemesi-2027-01-01.md`).
+**Arşiv kilidi:** Kilit ekranda değil serviste. Her yazma işlemi yetkiden hemen sonra `assertNotArchived` çağırır. Test kilidi kapatınca 35 işlemde de düşüyor, yani gerçekten kilidi sınıyor.
+**Örnek giriş:** Hoca parolasız gezebilsin diye var. Ayar yanlışlıkla gerçek kurulumda açık kalırsa uygulama hiç başlamaz; "unutmayız" demek yerine makineye denetlettik.
+**Form hataları:** Servis bütün alan hatalarını birlikte döndürür (`AppError.fields`); ekran yalnızca gösterir. Böylece kural tek yerde durur.
+**Ders:** Düğmeyi göstermek yetmez. Basılamıyorsa nedeni yanında yazmalı; geri alınamıyorsa önce sonucu göstermeli.
+**Canlı değişiklik provası:** yeni bir örnek rol `src/lib/tour.ts` ve `identity/demo.ts` listelerine birer satırdır.

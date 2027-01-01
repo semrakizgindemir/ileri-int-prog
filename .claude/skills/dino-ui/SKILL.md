@@ -5,10 +5,10 @@ description: Arayüz, sayfa, bileşen, animasyon veya stil yazarken kullan. "Din
 
 # Dino Run tasarım sistemi
 
-Ayrıntı ve ekran görüntüleri: `docs/DESIGN.md`. Kaynak kod: `src/app/globals.css`, `src/components/{dino,landing,ui}`.
+Güncel kararlar: `docs/DESIGN-V2.md` son bölüm. Kaynak kod: `src/app/globals.css`, `src/components/{dino,landing,ui}`.
 
 ## Token kuralı
-- Renk **asla** sabit hex yazılmaz; `bg-surface`, `text-accent`, `border-[var(--border)]`, `var(--shadow-c)` gibi tokenlar kullanılır. Üç palet (`poster`, `night`, `retro`) ve ileride etkinlik teması aynı tokenları ezer (PDF 02/20). Yeni renk gerekiyorsa önce token ekle (üç palette de).
+- Renk **asla** sabit hex yazılmaz; `bg-surface`, `text-accent`, `border-[var(--border)]`, `var(--shadow-c)` gibi tokenlar kullanılır. Koyu (`yagmur`), aydınlık (`[data-mode="light"]`, yaz) ve etkinlik paletleri aynı tokenları ezer (PDF 02/20). Yeni renk gerekiyorsa önce token ekle, tuvaldeki karşılığını `lib/pixel/palette.ts` içinde güncelle. Açık zeminde sarı yazı yok: dolgu `--fill`, yazı `--accent`.
 - İstisna: arşiv kartları kendi etkinlik renklerini taşır; açılış duvarı sabit lacivert/yeşildir.
 
 ## Yüzeyler ve bileşenler
@@ -18,12 +18,14 @@ Ayrıntı ve ekran görüntüleri: `docs/DESIGN.md`. Kaynak kod: `src/app/global
 
 ## Vitrin ≠ panel
 - **Vitrin** (landing, arşiv, oyun sayfası): dinozor, paralaks, yoğun animasyon serbest.
-- **Panel, giriş ve başvuru sayfaları**: piksel dili KULLANILMAZ; standart yönetim paneli dili geçerlidir (`.ui` kapsamı, `src/app/ui.css`). Dinozor, piksel font, sert gölge yok.
+- **Panel ve başvuru sayfaları**: sade yönetim paneli dili (`.ui` kapsamı, `src/app/ui.css`). Giriş ve kayıt sayfalarının arkasında sahne vardır.
 
 ## Panel dili (`.ui`)
 - Yazı tipi Inter, 14 px gövde; yuvarlatılmış köşe, ince çizgi. Sınıflar: `.btn` (+ `btn-primary|danger|ghost|sm|icon`), `.input`, `.card`, `.tbl`, `.badge`, `.notice`, `.tabs/.tab`, `.hint`. `.px-*` sınıfları panelde kullanılmaz.
 - Sayfa iskeleti `src/components/panel/ui.tsx`: `PageHeader` (tek h1 + sağda en fazla bir ana düğme), `Card`, `Stat`, `Table`, `Tabs` (`?sekme=`), `Facts`, `Empty`, `Badge`. Etiketler `labels.ts` dosyalarında; ham kod/enum ekrana yazılmaz.
 - Menü ve kabuk layout'tadır (`AppShell`, `eventNav`); sayfa kendi yetkisini yine kendisi denetler (`requireCan`).
+- Panelin "Şimdi" ekranında `SceneStrip` sahnesi ve piksel rakam vardır; öteki panel sayfaları sade kalır.
+- Kapalı düğmenin yanına nedeni yazılır. Arşivde açık kalacak işlem `inArchive` / `data-open` alır.
 - Ekleme/düzenleme formu `Modal` içinde açılır. Geri alınamaz işlem `ConfirmButton` veya `useKeepForm({ confirmMessage, danger })` ile onaylanır. Başarı bildirimi toast, hata formun içinde kalır.
 - `(panel)` altına `loading.tsx` ekleme: akış başlayınca 404 durum kodu 200'e döner.
 

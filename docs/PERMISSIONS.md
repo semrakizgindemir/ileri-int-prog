@@ -43,6 +43,7 @@
 - **Sahiplik:** başvuru, transkript, hakediş, sertifika ve bildirim sorguları `user_id` ile süzülür.
 - **Takım üyeliği:** takım ve teslim işlemleri her istekte veritabanındaki aktif üyelikten denetlenir.
 - **Jüri ataması:** jüri yalnızca atandığı oyunu puanlar; kendi takımını puanlayamaz.
-- **Arşiv:** arşivlenmiş etkinliğe yazma reddedilir.
+- **Arşiv:** arşivlenmiş etkinliğe yazma reddedilir (`assertNotArchived`, 35 işlem testli). İstisna: ödemeyi kapatma, sertifika iptali, fotoğraf denetimi.
+- **Örnek giriş:** `DEMO_LOGIN=1` iken parolasız; yetkiyi değiştirmez.
 - **Yanıt:** yetkisiz erişim 404 döner (kaynağın varlığı sızdırılmaz).
 - **Herkese açık:** yayınlanmış etkinlik sayfası, arşiv, yayınlanmış oyun ve sertifika doğrulama oturum istemez.

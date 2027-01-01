@@ -1,5 +1,7 @@
 # Tasarım Yönü — "Dino Run"
 
+> Güncel renk ve tema kararları: [`DESIGN-V2.md`](DESIGN-V2.md) son bölüm. Aşağısı ilk sürümün kaydıdır.
+
 **Konsept:** BAUNTEK afişindeki Chrome dinozoru sitenin maskotu ve rehberidir. Site, dinozorun koştuğu bir oyun dünyası gibi davranır: açılışta dinozor piksel bir duvarı parçalayarak siteyi açar, ana sayfada koşar ve kaktüslerin üstünden zıplar, süreç haritasında kaydırdıkça aşağı koşar. Yönetim panellerinde animasyon sadeleşir; "oyunsu" dil vitrin sayfalarında yoğun, panellerde ince kalır.
 
 ## Görsel dil: piksel-brütalist

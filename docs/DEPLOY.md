@@ -16,6 +16,7 @@
 | `UPLOAD_DIR`, `UPLOAD_USER_QUOTA_MB` | dosya klasörü (`disk` iken, kalıcı disk) ve kota |
 | `CRON_SECRET` | dış zamanlayıcı kullanılacaksa |
 | `SCHEDULER` | `off` verilirse uygulama içi zamanlayıcı çalışmaz |
+| `DEMO_LOGIN` | `1` iken "Siteyi gez" açılır: **herkes parolasız örnek hesaplara girer** (§5). Gerçek kurulumda boş |
 | `GITHUB_TOKEN` | isteğe bağlı |
 
 ## 3. Kendi sunucusunda (VPS) yayınlama
@@ -60,9 +61,12 @@ Vercel siteyi çalıştırır, Neon PostgreSQL veritabanını tutar. İkisinin d
 3. Vercel'de ortam değişkenlerini yaz: `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `GAME_ORIGIN`, `ALLOWED_EMAIL_DOMAIN`, `SMTP_*`. E-posta sağlayıcısı yoksa `SMTP_HOST=localhost` yazılır: e-posta gitmez, yeni kayıt etkinleştirilemez, yalnız hazır hesaplar girer.
 4. GitHub deposunda gizli `VERCEL_TOKEN`; değişken olarak `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SITE_URL`. En son `DEPLOY_ENABLED=true`; o yazılana kadar yayın adımı atlanır.
 5. Örnek veri: `STORAGE_DRIVER=db SEED_PASSWORD=<yeni parola> npm run db:seed` (Neon adresiyle). README'deki parola herkese açık olduğundan canlıda **kullanılmaz**.
+6. Hoca gezebilsin diye: `DEMO_LOGIN=1` ve `ALLOWED_EMAIL_DOMAIN=baun.edu.tr,demo.example`. `demo.example` yoksa uygulama bilerek başlamaz.
 
 ## 5. İlk yönetici ve örnek veri
 `npm run db:seed` **yalnızca sentetik** 3 etkinlik ve demo hesapları oluşturur. Demo parolası herkesçe bilinir; gerçek veri tutulacak bir sunucuda seed çalıştırılmaz veya demo hesapları pasifleştirilir.
+
+**Gösterim sitesi (`DEMO_LOGIN=1`):** ziyaretçi örnek yönetici olarak kayıt değiştirebilir, etkinliği arşive kaldırabilir. Örnek hesapların parolası değiştirilemez, hesapları kapatılamaz. Sıfırlamak için boş veritabanına göç + seed çalıştırılır. Gerçek öğrenci verisi ve gerçek e-posta gönderimi (`SMTP_*`) bu siteye bağlanmaz. Değerlendirme bitince değişken silinir.
 
 ## 6. Yedekleme ve geri yükleme
 `pg_dump`/`pg_restore` (PostgreSQL istemci araçları) gerekir. Betikler `.env` okumaz; değişkenler ortamda verilmelidir.

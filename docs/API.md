@@ -2,7 +2,7 @@
 
 Arayüzdeki yazma işlemleri **Next.js Server Action**'dır (`src/modules/<alan>/actions.ts`); dışarıya açık REST API değildir. Aşağıdakiler dosya, dışa aktarma, zamanlayıcı ve oyun sunumu için olan HTTP uçlarıdır.
 
-Ortak kurallar: oturum `__Host-session` çereziyle; yetki her istekte sunucuda (`can()` + etkinlik + sahiplik); yetkisiz erişim **404**; yazma uçlarında `Origin` denetimi (CSRF) ve hız sınırı; hata gövdesi `{ "error": "Türkçe ileti" }`, iç ayrıntı sızmaz.
+Ortak kurallar: oturum `__Host-session` çereziyle (http yerelde `session`); yetki her istekte sunucuda (`can()` + etkinlik + sahiplik); yetkisiz erişim **404**; yazma uçlarında `Origin` denetimi (CSRF) ve hız sınırı; hata gövdesi `{ "error": "Türkçe ileti" }`, iç ayrıntı sızmaz.
 
 ## Dosya yükleme (gövde = dosyanın ham baytları)
 | Yöntem ve yol | Başlık / parametre | Kim | Başarı |

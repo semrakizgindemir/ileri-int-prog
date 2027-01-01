@@ -4,7 +4,7 @@
 
 | Varlık / Akış | Tehdit (STRIDE) | Uygulanan Kontrol | Doğrulayan Test |
 |---|---|---|---|
-| Kimlik ve Oturum | Spoofing / Elevation | Argon2id parola özeti, DB'de yalnızca hash'li oturum jetonu, `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Lax`), tek kullanımlık süreli jetonlar, giriş hız sınırı (`rate_limits`). | `tests/integration/identity.test.ts` (kabul 05, 07), `tests/e2e/auth.spec.ts` |
+| Kimlik ve Oturum | Spoofing / Elevation | Argon2id parola özeti, DB'de yalnızca hash'li oturum jetonu, `__Host-session` (`HttpOnly`, `Secure`, `SameSite=Lax`; yalnızca `APP_URL` http ile yerel adresse `session` ve `Secure` yok, çünkü Safari orada saklamaz: `cookie.test.ts`), tek kullanımlık süreli jetonlar, giriş hız sınırı (`rate_limits`). | `tests/integration/identity.test.ts` (kabul 05, 07), `tests/e2e/auth.spec.ts` |
 | Başvuru & Transkript | Tampering / Info Disclosure / DoS | DB `UNIQUE(event, user)` + kısmi `UNIQUE(event, student_no)`, magic-byte & PDF etkin içerik taraması, UUID anahtarlı depolama, kullanıcı kotası (`pg_advisory_xact_lock`), `/api/files/[id]` yetki kontrolü + `attachment` + `nosniff` + `sandbox` CSP + SHA-256 bütünlük. | `tests/integration/applications.test.ts` (kabul 01), `tests/integration/files.test.ts` (kabul 06, 19), `src/modules/files/inspect.test.ts` |
 | Seçim & Kabul | Tampering / Elevation | Bağımsız değerlendirme gizliliği, manuel kararda gerekçe DB `CHECK`, kategori bazlı `pg_advisory_xact_lock` + DB kapasite tetikleyicisi (`0010_plan_guards.sql`), aynı transaction outbox e-postası, CSV formül enjeksiyonu koruması (`lib/csv.ts`). | `tests/integration/selection.test.ts` (kabul 03, 21), `tests/integration/admissions.test.ts` (kabul 02, 04) |
 | Yoklama & Hakediş | Repudiation / Tampering / Info Disclosure | HMAC-SHA256 imzalı kısa ömürlü QR (`timingSafeEqual`), DB `UNIQUE(session, user)`, onaylı hakediş DB immutability tetikleyicisi + `payroll_adjustments` append-only tetikleyicisi, SQL'de `user_id` sahiplik filtresi. | `tests/integration/camp.test.ts` (kabul 08, 09, 16, 17, 18) |
@@ -32,6 +32,9 @@
 | Kayıt / parola sıfırlama | saatte IP başına 10, e-posta başına 3 |
 | Tüm yazma işlemleri | kullanıcı başına dakikada 120 |
 | Görsel yükleme | kullanıcı başına saatte 60 |
+
+### Parolasız örnek giriş (`/gez`)
+Yalnızca `DEMO_LOGIN=1` iken vardır, kapalıyken sayfa ve işlem 404 döner. Girilebilen hesaplar koddaki sabit listedir (`identity/demo.ts`), hepsi `@demo.example`. `ALLOWED_EMAIL_DOMAIN` içinde `demo.example` yoksa uygulama başlamaz; böylece gerçek kurulumda açık kalamaz. Yetki denetimi aynıdır: örnek jüri yalnızca jürinin gördüğünü görür.
 
 ## 4. Bilinen sınırlılıklar
 - PDF taraması ham nesne adlarına bakar (sıkıştırılmış akışlardaki betikler görülmez; indirme `attachment + nosniff + sandbox CSP` ile hafifletilir). Antivirüs taraması yok.

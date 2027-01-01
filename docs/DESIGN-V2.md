@@ -53,3 +53,14 @@ Kullanıcı: çöl teması projeye ve Balıkesir'e uymuyor; yöreyi **sis, yağm
 - Piksel/cam/dino dili yalnızca **vitrinde** (ana sayfa, etkinlik vitrini, arşiv, oyun sayfası) kalır. Panel, giriş/kayıt ve başvuru sayfaları `.ui` kapsamındaki sade dile geçti (`src/app/ui.css`; Yağmur renkleri korunur).
 - Kabuk: solda role göre gruplu kalıcı menü (mobilde çekmece), üstte yol + bildirim, altta hesap. Uzun sayfalar sekmelere bölündü; ekleme formları pencerede.
 - Ayrıntılı kurallar: `.claude/skills/dino-ui/SKILL.md` → "Panel dili".
+
+## Yaz teması ve ortak dil (2027-01-01) — kullanıcı seçimi: aydınlıkta "B, gün doğumu"
+Bu bölüm yukarıdaki palet ve panel kararlarının yerine geçer.
+- **Koyu = yağmurlu gece, aydınlık = yaz sabahı.** Aynı yer, iki zaman. Gündüz katmanları arkadan öne: gök ve bulut, dağ, deniz ve ışıltısı, Cunda evleri ve değirmeni, tekneler, zeytinlik, kumsal ya da tarla, ayçiçekleri, toprak yol.
+- **Renkler:** krem zemin, lacivert yazı, ayçiçeği sarısı dolgu, kiremit vurgu, deniz yeşili bağlantı. Sarı yazı krem üstünde okunmaz; dolgu (`--fill`) ile yazı (`--accent`) bu yüzden ayrı.
+- **Balıkesir kıyısı (kullanıcı kararı, 2027-01-01):** rüzgâr türbinleri kalktı. Yerine yazlık yerler: Cunda'nın taş evleri ve yel değirmeni, yelkenli ve balıkçı teknesi, şemsiyeli kumsal, zeytinlik. Organizatör panosunda takım = tekne; yelkeni inik olan yardım bekler.
+- **Koyu görünümün dili (kullanıcı kararı, 2027-01-01):** temel, ilk açılış prototipidir (Yağmur paleti, yandan dino, cam ekran). Ufka batan çizgili ay, iki sıra çam, noktalı sis, yağmur, hafif ekran taraması; tuş ve pencerelerde çerçeve ve sert mavi gölge; piksel yazıda mavi gölge; sayfaların dibinde çam sırtı. Kurallar `app/night.css` içinde.
+- **Kod:** `lib/pixel/{coast,summer,palette,scene}.ts`, `globals.css` `[data-mode="light"]`, `night.css`. Tuval ve CSS renkleri `palette.test.ts` ile eşit tutulur.
+- **Dino:** açılışta oyunu kendi kendine oynar, boşluk ya da dokunma kontrolü verir, durağa basınca oraya gider; hareket azaltma açıksa durur.
+- **Etkinlik teması:** sahne en yakın `data-palette` değerini kullanır; arşivlenen etkinlik kendi rengini korur.
+- **Arşivlenmiş etkinlik (panel):** üstte bant; formlar `data-archived` ile gizlenir, açık kalanlar `data-open` alır. Asıl kilit sunucudadır.
