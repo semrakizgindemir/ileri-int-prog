@@ -1,3 +1,4 @@
+import { Mail } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, Empty, PageHeader, Pager, Table, dateTime, type Tone } from "@/components/panel/ui";
@@ -45,7 +46,7 @@ export default async function EmailOutboxAdminPage({ searchParams }: { searchPar
         ))}
       </nav>
       <Card flush>
-        {data.items.length === 0 ? <Empty title="Kayıt yok">Bu filtrede e-posta bulunmuyor.</Empty> : (
+        {data.items.length === 0 ? <Empty title={sp.status ? "Bu durumda e-posta yok" : "Henüz e-posta yok"} icon={<Mail aria-hidden />} action={sp.status && <Link href={base} className="btn">Tümünü göster</Link>}>{sp.status ? undefined : "Sistem bir e-posta hazırladığında burada görünür."}</Empty> : (
           <Table caption="E-posta kayıtları">
             <thead><tr><th scope="col">Alıcı</th><th scope="col">Konu</th><th scope="col">Durum</th><th scope="col">Deneme</th><th scope="col">Oluşturulma</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
             <tbody>

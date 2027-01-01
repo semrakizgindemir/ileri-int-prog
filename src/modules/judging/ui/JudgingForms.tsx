@@ -60,7 +60,7 @@ export function CriteriaBuilderForm({
         <p className="notice"><Lock aria-hidden /><span>Kriter seti kilitli. Puanlama başladıktan sonra değiştirilemez.</span></p>
         <ul className="divide-y divide-line">
           {initial.map((c) => (
-            <li key={c.key} className="flex items-center justify-between gap-3 py-2.5">
+            <li key={c.key} className="flex items-center justify-between gap-3 py-3">
               <span className="font-medium">{c.label}</span>
               <span className="text-muted tabular-nums">%{c.weight} · {c.minScore}–{c.maxScore} puan</span>
             </li>
@@ -334,7 +334,6 @@ export function JurorEvaluationCard({
                   defaultValue={evaluation?.scores[c.id] ?? ""}
                   label={c.label}
                   hint={`${c.minScore}–${c.maxScore} puan, ağırlık %${c.weight}`}
-                  required
                 />
               ))}
             </div>
@@ -344,7 +343,6 @@ export function JurorEvaluationCard({
               label="Yazılı geri bildirim (onay için en az 5 karakter)"
               defaultValue={evaluation?.feedback ?? ""}
               rows={3}
-              required
             />
             <FormMessage {...dState} />
             <button type="submit" disabled={dPending} className="btn">{dPending ? "Kaydediliyor…" : "Taslağı kaydet"}</button>

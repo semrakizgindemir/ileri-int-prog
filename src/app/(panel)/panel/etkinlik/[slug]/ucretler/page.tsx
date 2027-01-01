@@ -1,7 +1,7 @@
-import { Plus } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge, Card, Empty, PageHeader, Stat, Table, type Tone } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Stat, Table, type Tone, paged } from "@/components/panel/ui";
 import Modal from "@/components/ui/Modal";
 import { formatTL } from "@/lib/money";
 import { getEventBySlug } from "@/modules/events/service";
@@ -19,8 +19,9 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   pending: { label: "Onay bekliyor", tone: "warn" }, approved: { label: "Onaylandı", tone: "info" }, paid: { label: "Ödendi", tone: "ok" },
 };
 
-export default async function EventPayrollPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventPayrollPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { actor } = await requireCan("payroll.view_own", { eventId: event.id });
@@ -34,6 +35,7 @@ export default async function EventPayrollPage({ params }: { params: Promise<{ s
   ]);
 
   const items = isManager && allData ? allData.items : myItems;
+  const { rows, pager } = paged(items, sp, `/panel/etkinlik/${slug}/ucretler`);
   const instructors = members.filter((m) => m.role === "instructor" || m.role === "assistant_instructor");
 
   return (
@@ -54,13 +56,13 @@ export default async function EventPayrollPage({ params }: { params: Promise<{ s
         <Stat label="Onay bekleyen kayıt" value={items.filter((x) => x.entry.status === "pending").length} />
       </div>
       <Card title="Kayıtlar" flush>
-        {items.length === 0 ? <Empty title="Henüz hakediş kaydı yok" /> : (
+        {items.length === 0 ? <Empty title="Henüz hakediş kaydı yok" icon={<Wallet aria-hidden />}>{isManager ? "Önce saatlik tarifeyi gir, sonra yapılan oturum için hakediş hesapla." : "Organizatör bir oturumun için hakediş hesapladığında burada görünür."}</Empty> : (
           <Table caption="Hakediş kayıtları">
             <thead>
               <tr><th scope="col">{isManager ? "Eğitmen" : "Oturum"}</th><th scope="col" className="num">Süre</th><th scope="col" className="num">Tarife</th><th scope="col" className="num">Net tutar</th><th scope="col">Durum</th>{isManager && <th scope="col"><span className="sr-only">İşlem</span></th>}</tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {rows.map((item) => (
                 <tr key={item.entry.id}>
                   <td>
                     <div className="font-medium">{isManager ? item.fullName : item.sessionTitle}</div>
@@ -77,6 +79,7 @@ export default async function EventPayrollPage({ params }: { params: Promise<{ s
             </tbody>
           </Table>
         )}
+        {pager}
       </Card>
     </>
   );

@@ -1,13 +1,12 @@
-import { Search, UserPlus } from "lucide-react";
+import { Search, SearchX, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ROLE_LABELS } from "@/components/panel/labels";
-import { Badge, Card, Empty, PageHeader, Pager, Table } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Table, paged } from "@/components/panel/ui";
 import ActionForm from "@/components/ui/ActionForm";
 import ConfirmButton from "@/components/ui/ConfirmButton";
 import Modal from "@/components/ui/Modal";
 import { setActiveAction } from "@/modules/identity/actions";
-import { pageNumber, paginate } from "@/lib/paginate";
 import { requireCan } from "@/modules/identity/context";
 import { listUsersWithRoles } from "@/modules/identity/service";
 import FilterForm from "@/components/ui/FilterForm";
@@ -20,7 +19,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const { actor } = await requireCan("user.manage"); // sistem yöneticisi değilse 404
   const all = await listUsersWithRoles(actor, sp.q);
-  const { rows: users, page, pages } = paginate(all, pageNumber(sp.sayfa));
+  const { rows: users, pager } = paged(all, sp, "/panel/yonetim/kullanicilar");
   return (
     <>
       <PageHeader
@@ -39,7 +38,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           {sp.q && <Link href="/panel/yonetim/kullanicilar" className="btn btn-ghost btn-sm">Temizle</Link>}
           <span className="hint ml-auto">{all.length} kullanıcı</span>
         </FilterForm>
-        {users.length === 0 ? <Empty title="Eşleşen kullanıcı yok">Farklı bir ad veya e-posta dene.</Empty> : (
+        {users.length === 0 ? <Empty title="Eşleşen kullanıcı yok" icon={<SearchX aria-hidden />} action={<Link href="/panel/yonetim/kullanicilar" className="btn">Aramayı temizle</Link>}>Farklı bir ad veya e-posta dene.</Empty> : (
           <Table caption="Kullanıcı listesi">
             <thead><tr><th scope="col">Kullanıcı</th><th scope="col">Etkinlik rolleri</th><th scope="col">Durum</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
             <tbody>
@@ -77,7 +76,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </tbody>
           </Table>
         )}
-        <Pager page={page} hasNext={page < pages} info={`Sayfa ${page} / ${pages}`} href={(n) => `/panel/yonetim/kullanicilar?${new URLSearchParams({ ...(sp.q && { q: sp.q }), sayfa: String(n) })}`} />
+        {pager}
       </Card>
     </>
   );

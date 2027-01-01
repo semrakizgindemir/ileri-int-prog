@@ -11,8 +11,12 @@
 - "Siteyi gez" (`/gez`): yedi rolle parolasız örnek giriş ve 20 maddenin ekranları. Yalnızca `DEMO_LOGIN=1` iken.
 - "Önceki Game Jam'ler" bölümü; arşiv listesi ve ayrıntısı yeniden tasarlandı.
 - Otomatik seçim kaydetmeden önce sonucu gösterir.
+- Panelde yükleniyor iskeleti, her bölümde "Tekrar dene"li hata ekranı, boş listelerde açıklama ve yönlendiren düğme.
+- Uzun listeler sayfalara bölündü; uzun yazılar "Devamını oku" ile açılır.
+- Form hataları alanın altında Türkçe yazar; bildirimler kapatılabilir.
 
 **Düzeltmeler**
+- Erişilebilirlik: dokunma alanları en az 44 piksel, geniş tablolar klavyeyle kayar, "afiş" paletinin yeşili okunur tona çekildi.
 - Biten etkinliğin iki ayrı sayfası vardı; artık tek adresi arşiv sayfası.
 - Örnek veride görevler, ikram planı, ekipman teslimi ve medya galerisi dolu.
 - Teslim tarihi yazılmadıysa süre sonuç törenine kadar açık kalıyordu; artık yarışmayla biter.

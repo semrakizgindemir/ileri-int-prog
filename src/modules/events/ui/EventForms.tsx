@@ -13,7 +13,7 @@ export function CreateEventForm({ previous }: { previous: Array<readonly [string
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Field id="name" name="name" label="Etkinlik adı" required />
-      <Field id="slug" name="slug" label="Adres (örn. game-jam-2028)" hint="Küçük harf, rakam ve tire. Sonradan değişmez." required pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+      <Field id="slug" name="slug" label="Adres (örn. game-jam-2028)" hint="Küçük harf, rakam ve tire. Sonradan değişmez." required pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Yalnız küçük harf, rakam ve tire kullan." />
       <Field id="year" name="year" type="number" label="Yıl" defaultValue={new Date().getFullYear() + 1} required />
       <Select id="copyFromId" name="copyFromId" label="Ayarları kopyala" options={[["", "Kopyalama"], ...previous]} />
       <p className="hint">Kontenjan ve kurallar, tema, vitrin, başvuru soruları ve jüri kriterleri kopyalanır; tarihler ve kişiler kopyalanmaz.</p>

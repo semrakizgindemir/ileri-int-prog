@@ -1,4 +1,4 @@
-import { Plus, Settings } from "lucide-react";
+import { CalendarRange, Plus, Settings } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EVENT_STATUS } from "@/components/panel/labels";
@@ -25,7 +25,7 @@ export default async function EventsAdminPage() {
         }
       />
       <Card flush>
-        {events.length === 0 ? <Empty title="Henüz etkinlik yok">Sağ üstteki düğmeyle ilk etkinliği aç.</Empty> : (
+        {events.length === 0 ? <Empty title="Henüz etkinlik yok" icon={<CalendarRange aria-hidden />}>Sağ üstteki düğmeyle ilk etkinliği aç.</Empty> : (
           <Table caption="Etkinlik listesi">
             <thead><tr><th scope="col">Etkinlik</th><th scope="col">Yıl</th><th scope="col">Adres</th><th scope="col">Durum</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
             <tbody>

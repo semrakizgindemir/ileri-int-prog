@@ -10,7 +10,7 @@ export default function ResetRequestPage() {
       <h1 className="page-title">Parola sıfırlama</h1>
       <p className="mb-6 mt-1 text-muted">E-posta adresini yaz, sıfırlama bağlantısını gönderelim.</p>
       <RequestResetForm />
-      <p className="mt-6 border-t border-line pt-5"><Link href="/giris" className="link">Girişe dön</Link></p>
+      <p className="mt-6 border-t border-line pt-5"><Link href="/giris" className="link hit">Girişe dön</Link></p>
     </>
   );
 }

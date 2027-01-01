@@ -2,7 +2,8 @@ import { ExternalLink, LifeBuoy, ListTodo, Plus, UsersRound } from "lucide-react
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GAME_STATUS } from "@/components/panel/labels";
-import { Badge, Card, Empty, Facts, PageHeader, Stat, Table, Tabs, dateTime, dateTimeLong, pickTab, type Tone } from "@/components/panel/ui";
+import { Badge, Card, Empty, Facts, PageHeader, Stat, Table, Tabs, dateTime, dateTimeLong, pickTab, type Tone, paged } from "@/components/panel/ui";
+import LongText from "@/components/ui/LongText";
 import Modal from "@/components/ui/Modal";
 import { formatDateTR, toLocalInput } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
@@ -40,9 +41,9 @@ const SUPPORT_STATUS: Record<string, { label: string; tone: Tone }> = {
   closed: { label: "Kapatıldı", tone: "neutral" },
 };
 
-export default async function EventJamPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ sekme?: string }> }) {
+export default async function EventJamPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
-  const { sekme } = await searchParams;
+  const sp = await searchParams, sekme = sp.sekme;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   // Rol izolasyonu: jüri 404 alır; organizatör, eğitmen (destek) ve katılımcı erişir.
@@ -65,6 +66,8 @@ export default async function EventJamPage({ params, searchParams }: { params: P
   const teamNameById = new Map(teamProgress.map((t) => [t.teamId, t.teamName]));
 
   const base = `/panel/etkinlik/${event.slug}/jam`;
+  const support = paged(supportAll, sp, base), progress = paged(teamProgress, sp, base);
+  const tasks = paged(workspace?.tasks ?? [], sp, base), devlogs = paged(workspace?.devlogs ?? [], sp, base, 10), mySupport = paged(workspace?.support ?? [], sp, base);
   const openCount = supportAll.filter((s) => s.status === "open").length;
   const deadlineText = deadline.effectiveDeadline ? formatDateTR(deadline.effectiveDeadline, dateTimeLong) : "Belirlenmedi";
 
@@ -72,13 +75,13 @@ export default async function EventJamPage({ params, searchParams }: { params: P
     <Card title="Destek talepleri" flush>
       {supportAll.length === 0 ? <Empty title="Destek talebi yok" icon={<LifeBuoy aria-hidden />}>Takımlar yardım istediğinde burada listelenir.</Empty> : (
         <ul className="divide-y divide-line">
-          {supportAll.map((s) => (
+          {support.rows.map((s) => (
             <li key={s.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 py-4">
               <div className="min-w-0 flex-1 basis-80">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.subject}</h3><Badge tone={SUPPORT_STATUS[s.status]?.tone}>{SUPPORT_STATUS[s.status]?.label ?? s.status}</Badge></div>
                 <p className="hint">{[teamNameById.get(s.teamId), SUPPORT_CATEGORY[s.category] ?? s.category].filter(Boolean).join(" · ")}</p>
-                <p className="mt-1.5">{s.body}</p>
-                {s.answer && <p className="mt-2 border-l-2 border-line pl-3 text-muted">{s.answer}</p>}
+                <LongText className="mt-2">{s.body}</LongText>
+                {s.answer && <div className="mt-2 border-l-2 border-line pl-3"><LongText className="text-muted">{s.answer}</LongText></div>}
               </div>
               {!s.answer
                 ? <Modal className="btn btn-sm" trigger="Yanıtla" triggerLabel={`${s.subject}: yanıtla`} title={s.subject} description={s.body}><AnswerSupportForm eventId={event.id} requestId={s.id} /></Modal>
@@ -87,6 +90,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
           ))}
         </ul>
       )}
+      {support.pager}
     </Card>
   );
 
@@ -109,7 +113,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
               <Table caption="Takımların ilerlemesi">
                 <thead><tr><th scope="col">Takım</th><th scope="col">Oyun</th><th scope="col" className="num">Görev</th><th scope="col">Devlog</th><th scope="col">GitHub</th></tr></thead>
                 <tbody>
-                  {teamProgress.map((t) => (
+                  {progress.rows.map((t) => (
                     <tr key={t.teamId}>
                       <td><div className="font-medium">{t.teamName}</div><div className="hint">{t.memberCount} üye</div></td>
                       <td>
@@ -117,12 +121,13 @@ export default async function EventJamPage({ params, searchParams }: { params: P
                       </td>
                       <td className="num">{t.tasksDone}/{t.tasksTotal}</td>
                       <td>{t.devlogCount}{t.lastDevlogAt && <div className="hint">son {formatDateTR(t.lastDevlogAt, dateTime)}</div>}</td>
-                      <td>{t.githubRepoUrl ? <a href={t.githubRepoUrl} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1.5">Depo<ExternalLink aria-hidden className="size-3.5" /></a> : <span className="text-muted">Yok</span>}</td>
+                      <td>{t.githubRepoUrl ? <a href={t.githubRepoUrl} target="_blank" rel="noopener noreferrer" className="link hit inline-flex items-center gap-2">Depo<ExternalLink aria-hidden className="size-3.5" /></a> : <span className="text-muted">Yok</span>}</td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
             )}
+            {progress.pager}
           </Card>
         )}
         {tab === "tema" && (
@@ -163,8 +168,8 @@ export default async function EventJamPage({ params, searchParams }: { params: P
           ["Teslim son tarihi", <>{deadlineText}{deadline.extendedDeadline && <span className="block hint font-normal">Uzatıldı: {deadline.extendedReason}</span>}</>],
           ["GitHub deposu", workspace && teamId ? (
             <span className="flex flex-wrap items-center gap-2">
-              {workspace.link?.githubRepoUrl ? <a href={workspace.link.githubRepoUrl} target="_blank" rel="noopener noreferrer" className="link">Depoyu aç</a> : <span className="font-normal text-muted">Eklenmedi</span>}
-              <Modal size="sm" className="btn btn-ghost btn-sm" trigger={workspace.link?.githubRepoUrl ? "Değiştir" : "Ekle"} triggerLabel="GitHub deposunu düzenle" title="GitHub deposu"><SetGithubRepoForm eventId={event.id} teamId={teamId} currentUrl={workspace.link?.githubRepoUrl} /></Modal>
+              {workspace.link?.githubRepoUrl ? <a href={workspace.link.githubRepoUrl} target="_blank" rel="noopener noreferrer" className="link hit">Depoyu aç</a> : <span className="font-normal text-muted">Eklenmedi</span>}
+              <Modal size="sm" className="btn btn-ghost btn-sm" trigger={workspace.link?.githubRepoUrl ? "Değiştir" : "Ekle"} triggerLabel={workspace.link?.githubRepoUrl ? "Değiştir: GitHub deposu" : "Ekle: GitHub deposu"} title="GitHub deposu"><SetGithubRepoForm eventId={event.id} teamId={teamId} currentUrl={workspace.link?.githubRepoUrl} /></Modal>
             </span>
           ) : "—"],
         ]} />
@@ -180,7 +185,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
             <Card title="Görevler" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Yeni görev</>} title="Yeni görev"><AddTaskForm eventId={event.id} teamId={teamId} members={teamMembersForForm} /></Modal>}>
               {workspace.tasks.length === 0 ? <Empty title="Henüz görev yok" icon={<ListTodo aria-hidden />}>İşleri görevlere bölüp takım arkadaşlarına ata.</Empty> : (
                 <ul className="divide-y divide-line">
-                  {workspace.tasks.map((t) => (
+                  {tasks.rows.map((t) => (
                     <li key={t.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                       <div className="min-w-0 flex-1 basis-60">
                         <div className={t.status === "done" ? "text-muted line-through" : "font-medium"}>{t.title}</div>
@@ -193,6 +198,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
                   ))}
                 </ul>
               )}
+              {tasks.pager}
             </Card>
           )}
 
@@ -202,13 +208,14 @@ export default async function EventJamPage({ params, searchParams }: { params: P
               {workspace.devlogs.length > 0 && (
                 <Card title="Devlog" flush>
                   <ul className="divide-y divide-line">
-                    {workspace.devlogs.map((d) => (
+                    {devlogs.rows.map((d) => (
                       <li key={d.entry.id} className="py-4">
                         <p className="flex justify-between gap-3 hint"><span className="font-medium text-fg">{d.authorName}</span><span>{formatDateTR(d.entry.createdAt, dateTime)}</span></p>
-                        <p className="mt-1 whitespace-pre-line">{d.entry.body}</p>
+                        <LongText className="mt-1">{d.entry.body}</LongText>
                       </li>
                     ))}
                   </ul>
+                  {devlogs.pager}
                 </Card>
               )}
             </>
@@ -218,16 +225,17 @@ export default async function EventJamPage({ params, searchParams }: { params: P
             <Card title="Destek talepleri" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Destek iste</>} title="Destek iste"><CreateSupportForm eventId={event.id} teamId={teamId} /></Modal>}>
               {workspace.support.length === 0 ? <Empty title="Destek talebin yok" icon={<LifeBuoy aria-hidden />}>Takıldığınız yerde eğitmenlerden yardım isteyin.</Empty> : (
                 <ul className="divide-y divide-line">
-                  {workspace.support.map((s) => (
+                  {mySupport.rows.map((s) => (
                     <li key={s.id} className="py-4">
                       <div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{s.subject}</h3><Badge tone={SUPPORT_STATUS[s.status]?.tone}>{SUPPORT_STATUS[s.status]?.label ?? s.status}</Badge></div>
                       <p className="hint">{SUPPORT_CATEGORY[s.category] ?? s.category}</p>
-                      <p className="mt-1.5">{s.body}</p>
-                      {s.answer && <p className="mt-2 border-l-2 border-line pl-3 text-muted">{s.answer}</p>}
+                      <LongText className="mt-2">{s.body}</LongText>
+                      {s.answer && <div className="mt-2 border-l-2 border-line pl-3"><LongText className="text-muted">{s.answer}</LongText></div>}
                     </li>
                   ))}
                 </ul>
               )}
+              {mySupport.pager}
             </Card>
           )}
         </>

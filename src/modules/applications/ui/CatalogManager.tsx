@@ -59,7 +59,7 @@ export default function CatalogList({ faculties }: { faculties: FacultyOption[] 
           <div className="bg-surface-2/30 py-3 pl-12">
             <ul className="divide-y divide-line">
               {f.departments.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-2 py-1.5">
+                <li key={d.id} className="flex items-center justify-between gap-2 py-2">
                   <span>{d.name}</span>
                   <DeleteBtn action={deleteDepartmentAction} field="departmentId" id={d.id} name={d.name} />
                 </li>

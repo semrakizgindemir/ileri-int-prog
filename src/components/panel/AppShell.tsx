@@ -1,22 +1,18 @@
 "use client";
 
 import { Bell, ChevronLeft, CircleUser, ExternalLink, LogOut, Shuffle } from "lucide-react";
-import Link, { useLinkStatus } from "next/link";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import ModeToggle from "@/components/ui/ModeToggle";
 import { logoutAction } from "@/modules/identity/actions";
+import { NavBar, useNavPending } from "@/components/ui/nav-pending";
 import QuickSearch from "./QuickSearch";
+import Skeleton from "./Skeleton";
 
 export type NavPage = { href: string; label: string };
 /** Menüde tek satır. Birden çok sayfası varsa sayfalar içerikte sekme olur; menü satırı ilkine gider. */
 export type NavItem = { label: string; icon: ReactNode; pages: [NavPage, ...NavPage[]]; count?: number };
-
-/** Sunucu yanıtı beklenirken menü öğesinde küçük gösterge (loading.tsx kullanılmaz: 404 durum kodunu bozar). */
-function Pending() {
-  const { pending } = useLinkStatus();
-  return pending ? <span aria-hidden className="ml-auto size-3.5 animate-spin rounded-full border-2 border-muted border-t-transparent" /> : null;
-}
 
 /**
  * Panel iskeleti: solda her sayfada aynı duran menü, sağda içerik. Dar ekranda menü üstte tek satır olur.
@@ -35,13 +31,17 @@ export default function AppShell({ navLabel, items, event, userName, roleLabel, 
   demo?: boolean;
   children: ReactNode;
 }) {
-  const pathname = usePathname(), nav = useRef<HTMLElement>(null);
+  const nav = useRef<HTMLElement>(null), current = usePathname(), pending = useNavPending();
+  const own = event?.base ?? "/panel";
+  // Basılan menü satırı hemen seçilir; sayfası gecikirse yerinde iskeleti görünür. Kabuğun dışına gidiliyorsa içerik yerinde kalır.
+  const inside = !!pending && !pending.samePage && (pending.path === own || pending.path.startsWith(`${own}/`));
+  const pathname = inside ? pending.path : current, waiting = inside && pending.slow;
   // En uzun eşleşen adres etkindir: alt sayfalarda (örn. başvuru ayrıntısı) üst öğe işaretli kalır.
   const page = items.flatMap((i) => i.pages)
     .filter((p) => pathname === p.href || pathname.startsWith(`${p.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0];
   // Bildirim ve hesap etkinliğin içinde de açılır: soldaki etkinlik menüsü değişmez, yalnızca hiçbir satırı seçili olmaz.
-  const own = event?.base ?? "/panel", here = (path: string) => (pathname === `${own}/${path}` ? "page" as const : undefined);
+  const here = (path: string) => (pathname === `${own}/${path}` ? "page" as const : undefined);
   const active = event && (here("bildirimler") || here("hesap")) ? undefined : items.find((i) => page && i.pages.includes(page));
 
   // Dar ekranda menü yana kayar: açık olan satır görünür kalsın.
@@ -65,7 +65,7 @@ export default function AppShell({ navLabel, items, event, userName, roleLabel, 
         <nav ref={nav} aria-label={navLabel} className="side-nav">
           {items.map((i) => (
             <Link key={i.label} href={i.pages[0].href} aria-current={i === active ? "page" : undefined}>
-              {i.icon}<span>{i.label}</span><Pending />
+              {i.icon}<span>{i.label}</span>
               {!!i.count && <b className="side-count">{i.count}</b>}
             </Link>
           ))}
@@ -88,10 +88,13 @@ export default function AppShell({ navLabel, items, event, userName, roleLabel, 
       <main id="icerik" tabIndex={-1} className="work">
         {active && active.pages.length > 1 && (
           <nav aria-label={`${active.label} sayfaları`} className="tabs">
-            {active.pages.map((p) => <Link key={p.href} href={p.href} aria-current={p === page ? "page" : undefined} className="tab">{p.label}<Pending /></Link>)}
+            {active.pages.map((p) => <Link key={p.href} href={p.href} aria-current={p === page ? "page" : undefined} className="tab">{p.label}</Link>)}
           </nav>
         )}
-        {children}
+        {waiting && <Skeleton kind={/^\/panel\/etkinlik\/[^/]+$/.test(pathname) ? "lead" : "list"} />}
+        {/* Aynı sayfanın süzgeci ya da sekmesi değişirken liste yerinde soluklaşır. */}
+        <div className={waiting ? "hidden" : `contents ${pending?.slow && pending.samePage ? "stale" : ""}`}>{children}</div>
+        {pending?.slow && !waiting && <NavBar />}
       </main>
     </div>
   );

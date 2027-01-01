@@ -29,7 +29,7 @@ export default function QuestionManager({ eventId, questions }: { eventId: strin
       <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3" noValidate>
         <input type="hidden" name="eventId" value={eventId} />
         <div className="min-w-60 flex-1"><Field id="question-label" name="label" label="Yeni soru" maxLength={200} required /></div>
-        <label className="flex h-10 items-center gap-2"><input type="checkbox" name="required" />Zorunlu</label>
+        <label className="flex h-11 items-center gap-2"><input type="checkbox" name="required" />Zorunlu</label>
         <button type="submit" disabled={pending} className="btn">{pending ? "Ekleniyor…" : "Soru ekle"}</button>
       </form>
       <FormMessage {...state} />

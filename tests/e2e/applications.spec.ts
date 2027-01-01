@@ -66,7 +66,7 @@ test("başvuru akışı: oturumsuz girişe yönlendirir; başvur → durum gör�
   await page.getByLabel("Genel not ortalaması (4'lük)").fill("5,5"); // geçersiz
   await page.getByLabel("Kategori").selectOption("programmer");
   await page.locator("#transcript").setInputFiles({ name: "transkript.pdf", mimeType: "application/pdf", buffer: PDF });
-  await expect(page.getByText("✓ transkript.pdf")).toBeVisible();
+  await expect(page.getByText("transkript.pdf")).toBeVisible();
 
   await page.getByRole("button", { name: "Başvuruyu gönder" }).click();
   await expect(page.locator("form [role=alert]").first()).toContainText("1 alan eksik ya da hatalı");
@@ -74,7 +74,7 @@ test("başvuru akışı: oturumsuz girişe yönlendirir; başvur → durum gör�
   await expect(gpa).toHaveAttribute("aria-invalid", "true");
   await expect(gpa).toBeFocused(); // ilk hatalı alana götürür
   await expect(page.getByLabel("Ad soyad")).toHaveValue("Ada Aday"); // hata sonrası alanlar silinmedi
-  await expect(page.getByText("✓ transkript.pdf")).toBeVisible();
+  await expect(page.getByText("transkript.pdf")).toBeVisible();
 
   await page.getByLabel("Genel not ortalaması (4'lük)").fill("3,25");
   await page.getByRole("button", { name: "Başvuruyu gönder" }).click();

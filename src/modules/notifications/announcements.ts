@@ -115,7 +115,7 @@ export async function dispatchDueAnnouncements(eventId: string, opts: { clock?: 
 }
 
 export async function listMyNotifications(actor: Actor) {
-  return db().select().from(inAppNotifications).where(eq(inAppNotifications.userId, actor.userId)).orderBy(desc(inAppNotifications.createdAt)).limit(50);
+  return db().select().from(inAppNotifications).where(eq(inAppNotifications.userId, actor.userId)).orderBy(desc(inAppNotifications.createdAt)).limit(300);
 }
 
 export async function countUnreadNotifications(actor: Actor): Promise<number> {

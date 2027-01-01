@@ -53,7 +53,7 @@ function ItemFields({ kind, v }: { kind: keyof typeof SHOWCASE_LABELS; v?: Showc
       )}
       <div className="flex flex-wrap items-end gap-6">
         <div className="w-28"><Field id={`${k}-sort`} name="sortOrder" type="number" min={0} max={1000} label="Sıra" defaultValue={v?.sortOrder ?? 0} /></div>
-        <div className="pb-2.5"><Checkbox id={`${k}-vis`} name="isVisible" label="Herkese açık" defaultChecked={v?.isVisible ?? true} /></div>
+        <div className="pb-3"><Checkbox id={`${k}-vis`} name="isVisible" label="Herkese açık" defaultChecked={v?.isVisible ?? true} /></div>
       </div>
     </>
   );

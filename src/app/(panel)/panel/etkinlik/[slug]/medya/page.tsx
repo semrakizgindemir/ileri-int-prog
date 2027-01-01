@@ -1,9 +1,10 @@
-import { FolderPlus, ImagePlus, Images } from "lucide-react";
+import { ExternalLink, FolderPlus, ImagePlus, Images, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, Empty, PageHeader, dateTime, type Tone } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, dateTime, type Tone, paged } from "@/components/panel/ui";
 import ActionForm from "@/components/ui/ActionForm";
+import LongText from "@/components/ui/LongText";
 import Modal from "@/components/ui/Modal";
 import FilterForm from "@/components/ui/FilterForm";
 import { formatDateTR } from "@/lib/datetime";
@@ -28,7 +29,7 @@ const MEDIA_STATUS: Record<string, { label: string; tone: Tone }> = {
   visible: { label: "Görünür", tone: "ok" }, hidden: { label: "Gizli", tone: "neutral" }, removed: { label: "Kaldırıldı", tone: "danger" },
 };
 
-export default async function EventMediaPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ album?: string; etiket?: string; gun?: string }> }) {
+export default async function EventMediaPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const event = await getEventBySlug(slug);
@@ -42,6 +43,7 @@ export default async function EventMediaPage({ params, searchParams }: { params:
     ...tagOptions.people.map((p) => [`user:${p.id}`, p.name] as const),
     ...tagOptions.teams.map((t) => [`team:${t.id}`, `Takım: ${t.name}`] as const),
   ];
+  const { rows, pager } = paged(gallery.items, sp, `/panel/etkinlik/${slug}/medya`, 12);
   const filtered = !!(sp.album || sp.etiket || sp.gun);
 
   return (
@@ -67,17 +69,17 @@ export default async function EventMediaPage({ params, searchParams }: { params:
           {filtered && <Link href={`/panel/etkinlik/${event.slug}/medya`} className="btn btn-ghost">Temizle</Link>}
         </FilterForm>
       )}
-      {gallery.items.length === 0 ? <Card><Empty title={filtered ? "Filtreye uyan paylaşım yok" : "Henüz fotoğraf yok"} icon={<Images aria-hidden />}>{filtered ? "Filtreyi temizleyip tekrar dene." : gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
+      {gallery.items.length === 0 ? <Card><Empty title={filtered ? "Filtreye uyan paylaşım yok" : "Henüz fotoğraf yok"} icon={<Images aria-hidden />} action={filtered && <Link href={`/panel/etkinlik/${slug}/medya`} className="btn">Filtreyi temizle</Link>}>{filtered ? "Başka bir albüm, etiket ya da gün seç." : gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
         <div className="grid items-start gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-          {gallery.items.map((item) => (
+          {rows.map((item) => (
             <article key={item.id} className="overflow-hidden bg-surface">
               {item.kind === "video"
-                ? <a href={item.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="link flex aspect-video w-full items-center justify-center bg-surface-2">Videoyu aç ↗</a>
+                ? <a href={item.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="link flex aspect-video w-full items-center justify-center gap-2 bg-surface-2">Videoyu aç<ExternalLink aria-hidden className="size-4" /></a>
                 // eslint-disable-next-line @next/next/no-img-element -- yüklenen görsel yetkili uçtan gelir
                 : <img src={item.imageUrl} alt={item.caption ?? "Etkinlik fotoğrafı"} loading="lazy" className="aspect-video w-full bg-surface-2 object-cover" />}
               <div className="space-y-3 p-4">
                 <div>
-                  {item.caption && <p className="font-medium">{item.caption}</p>}
+                  {item.caption && <LongText className="font-medium">{item.caption}</LongText>}
                   <p className="hint">{item.authorName} · {item.albumTitle}{item.albumVisibility === "public" ? " (herkese açık)" : ""} · {formatDateTR(item.createdAt, dateTime)}</p>
                 </div>
                 {canModerate && (item.status !== "visible" || item.reportCount > 0) && (
@@ -85,7 +87,7 @@ export default async function EventMediaPage({ params, searchParams }: { params:
                     <div>
                       <p className="flex flex-wrap items-center gap-2"><Badge tone={MEDIA_STATUS[item.status]?.tone}>{MEDIA_STATUS[item.status]?.label ?? item.status}</Badge>{item.reportCount > 0 && `${item.reportCount} bildirim`}</p>
                       {item.reports.length > 0 && (
-                        <ul className="mt-1.5">
+                        <ul className="mt-2">
                           {item.reports.map((rep) => <li key={rep.id}>{REPORT_REASON_LABEL[rep.reason] ?? rep.reason}, {rep.reporterName}{rep.note ? `: ${rep.note}` : ""}</li>)}
                         </ul>
                       )}
@@ -98,15 +100,15 @@ export default async function EventMediaPage({ params, searchParams }: { params:
                   </ul>
                 )}
                 {item.tags.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5">
+                  <ul className="flex flex-wrap gap-2">
                     {item.tags.map((t) => (
                       <li key={t.id} className="inline-flex items-center gap-1 border border-line px-2 py-0.5">
-                        <a href={`?etiket=${t.targetId}`}>{t.name}</a>
+                        <a href={`?etiket=${t.targetId}`} className="grid min-h-11 place-items-center">{t.name}</a>
                         {t.canRemove && (
                           <ActionForm inArchive action={untagMediaAction} className="inline">
                             <input type="hidden" name="eventId" value={event.id} />
                             <input type="hidden" name="tagId" value={t.id} />
-                            <button type="submit" aria-label={`${t.name} etiketini kaldır`} className="text-muted">×</button>
+                            <button type="submit" aria-label={`${t.name} etiketini kaldır`} className="hit grid size-6 place-items-center text-muted hover:text-fg"><X aria-hidden className="size-4" /></button>
                           </ActionForm>
                         )}
                       </li>
@@ -120,6 +122,7 @@ export default async function EventMediaPage({ params, searchParams }: { params:
           ))}
         </div>
       )}
+      {pager}
     </>
   );
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Badge, Card, Empty, PageHeader, dateTime } from "@/components/panel/ui";
 import Calendar from "@/components/panel/Calendar";
+import LongText from "@/components/ui/LongText";
 import Modal from "@/components/ui/Modal";
 import { formatDateTR, toLocalInput } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
@@ -92,13 +93,13 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
           }
         >
           <div className="space-y-5">
-            {s.description && <p className="text-muted">{s.description}</p>}
+            {s.description && <LongText className="text-muted">{s.description}</LongText>}
             <div>
               <h3 className="label-text">Eğitmenler</h3>
               <div className="flex flex-wrap items-center gap-2">
                 {s.instructors.length === 0 && <span className="text-muted">Henüz atanmadı</span>}
                 {s.instructors.map((i) => (
-                  <span key={i.userId} className="inline-flex items-center gap-1.5 border border-line bg-surface-2 py-1 pl-3 pr-2">
+                  <span key={i.userId} className="inline-flex items-center gap-2 border border-line bg-surface-2 py-1 pl-3 pr-2">
                     {i.fullName}{i.role === "assistant_instructor" && <span className="text-muted">yardımcı</span>}
                     {canManage && <RemoveInstructorButton eventId={event.id} sessionId={s.id} userId={i.userId} fullName={i.fullName} />}
                   </span>
@@ -116,13 +117,13 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
                 <h3 className="label-text">Materyaller</h3>
                 <ul className="divide-y divide-line border border-line">
                   {s.materials.map((m) => (
-                    <li key={m.id} className="flex items-center gap-3 px-3.5 py-2">
+                    <li key={m.id} className="flex items-center gap-3 px-4 py-2">
                       <Badge plain>{MATERIAL_KIND[m.kind] ?? m.kind}</Badge>
                       <div className="min-w-0 flex-1">
                         {m.url
-                          ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1.5">{m.title}<ExternalLink aria-hidden className="size-3.5" /></a>
+                          ? <a href={m.url} target="_blank" rel="noopener noreferrer" className="link hit inline-flex items-center gap-2">{m.title}<ExternalLink aria-hidden className="size-3.5" /></a>
                           : <span className="font-medium">{m.title}</span>}
-                        {m.body && <p className="text-muted">{m.body}</p>}
+                        {m.body && <LongText className="text-muted">{m.body}</LongText>}
                       </div>
                       {canTeach && <DeleteMaterialButton eventId={event.id} sessionId={s.id} materialId={m.id} />}
                     </li>
@@ -136,7 +137,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
                 <h3 className="label-text">Sorular</h3>
                 <ul className="space-y-3">
                   {s.questions.map(({ q, authorName }) => (
-                    <li key={q.id} className="border border-line p-3.5">
+                    <li key={q.id} className="border border-line p-4">
                       <p className="hint">{authorName}</p>
                       <p className="font-medium">{q.question}</p>
                       {q.answer ? <p className="mt-2 border-l-2 border-line pl-3 text-muted">{q.answer}</p>

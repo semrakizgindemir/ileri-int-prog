@@ -38,7 +38,7 @@ export default async function Instructor({ actor, event, base, phase, clock, now
         <section aria-labelledby="hakedis">
           <h2 id="hakedis" className="card-title">Hakedişim</h2>
           <div className="mt-3"><Facts items={[["Net tutar", formatTL(payroll.reduce((s, x) => s + x.netAmount, 0))], ["Kayıt", payroll.length]]} /></div>
-          <Link href={`${base}/ucretler`} className="link mt-4 inline-block">Ayrıntıyı aç</Link>
+          <Link href={`${base}/ucretler`} className="link hit mt-4 inline-block">Ayrıntıyı aç</Link>
         </section>
       </div>
     </>

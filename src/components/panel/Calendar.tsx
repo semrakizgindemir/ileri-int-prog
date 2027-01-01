@@ -18,16 +18,16 @@ export default function Calendar({ items }: { items: CalendarItem[] }) {
           <div key={month}>
             <h3 className="label-text capitalize">{monthLabel.format(first)}</h3>
             <div className="grid grid-cols-7 gap-px overflow-hidden border border-line bg-line text-[0.9375rem]">
-              {WEEKDAYS.map((d) => <div key={d} aria-hidden className="bg-surface-2 p-1.5 text-center font-medium">{d}</div>)}
+              {WEEKDAYS.map((d) => <div key={d} aria-hidden className="bg-surface-2 p-2 text-center font-medium">{d}</div>)}
               {Array.from({ length: lead }, (_, i) => <div key={`bos-${i}`} className="bg-surface" />)}
               {Array.from({ length: days }, (_, i) => {
                 const day = `${month}-${pad(i + 1)}`;
                 const today = items.filter((it) => it.day === day);
                 return (
-                  <div key={day} className="min-h-16 min-w-0 bg-surface p-1.5">
+                  <div key={day} className="min-h-16 min-w-0 bg-surface p-2">
                     <span className={today.length ? "font-semibold" : "text-muted"}>{i + 1}</span>
                     {today.map((it) => (
-                      <a key={it.id} href={`#oturum-${it.id}`} className="link mt-1 block truncate" title={`${it.time} ${it.title}`}>{it.time} {it.title}</a>
+                      <a key={it.id} href={`#oturum-${it.id}`} className="link -mx-2 mt-1 flex min-h-11 items-center px-1 sm:px-2" title={`${it.time} ${it.title}`}>{it.time}<span className="ml-1 truncate max-sm:sr-only">{it.title}</span></a>
                     ))}
                   </div>
                 );

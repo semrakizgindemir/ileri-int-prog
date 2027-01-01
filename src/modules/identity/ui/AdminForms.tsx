@@ -45,16 +45,7 @@ export function AssignMemberForm({
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <input type="hidden" name="eventId" value={eventId} />
       <div>
-        <label htmlFor="email" className="label-text">Kullanıcı e-postası</label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          list={suggestions.length > 0 ? listId : undefined}
-          placeholder="örn. egitmen@demo.example"
-          required
-          className="input"
-        />
+        <Field id="email" name="email" type="email" label="Kullanıcı e-postası" list={suggestions.length > 0 ? listId : undefined} placeholder="örn. egitmen@demo.example" required />
         {suggestions.length > 0 && (
           <datalist id={listId}>
             {suggestions.map((u) => (

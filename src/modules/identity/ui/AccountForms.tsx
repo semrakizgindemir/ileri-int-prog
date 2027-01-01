@@ -21,7 +21,7 @@ export function ProfileForm({ fullName, phone }: { fullName: string; phone: stri
 export function PasswordForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(changePasswordAction, {});
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-4">
       <Field id="current" name="current" type="password" label="Mevcut parola" autoComplete="current-password" required />
       <Field id="newpw" name="password" type="password" label="Yeni parola (en az 10 karakter)" autoComplete="new-password" minLength={10} required />
       <Field id="confirm" name="confirm" type="password" label="Yeni parola (tekrar)" autoComplete="new-password" required />

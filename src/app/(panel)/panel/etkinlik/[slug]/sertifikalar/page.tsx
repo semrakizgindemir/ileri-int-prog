@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ROLE_LABELS } from "@/components/panel/labels";
-import { Badge, Card, Empty, PageHeader } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, paged } from "@/components/panel/ui";
 import Modal from "@/components/ui/Modal";
 import QrCode from "@/components/ui/QrCode";
 import { env } from "@/lib/env";
@@ -17,8 +17,9 @@ import { listEventMembers } from "@/modules/identity/service";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sertifikalar — BAUNTEK Game Jam" };
 
-export default async function EventCertificatesPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventCertificatesPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { actor } = await requireCan("certificate.access", { eventId: event.id });
@@ -30,6 +31,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
     isManager ? listCertificateTemplates(actor, event.id) : Promise.resolve([]),
   ]);
 
+  const { rows, pager } = paged(certs, sp, `/panel/etkinlik/${slug}/sertifikalar`);
   const appUrl = env().APP_URL.replace(/\/$/, "");
 
   // Aynı kullanıcının birden fazla rolü varsa dropdown'da tekilleştir
@@ -47,9 +49,9 @@ export default async function EventCertificatesPage({ params }: { params: Promis
             <Modal trigger="Şablonlar" title="Belge şablonları" description="Bu etkinliğin belgelerinde kullanılan metinler.">
               <div className="space-y-2">
                 {templates.map((t) => (
-                  <details key={t.kind} className="border border-line p-3">
-                    <summary className="cursor-pointer font-medium">{t.label}</summary>
-                    <div className="mt-3"><CertificateTemplateForm eventId={event.id} template={t} /></div>
+                  <details key={t.kind} className="border border-line px-3 py-1">
+                    <summary className="cursor-pointer py-2 font-medium">{t.label}</summary>
+                    <div className="my-2"><CertificateTemplateForm eventId={event.id} template={t} /></div>
                   </details>
                 ))}
               </div>
@@ -62,7 +64,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
       <Card flush>
         {certs.length === 0 ? <Empty title="Henüz sertifika yok" icon={<Award aria-hidden />}>{isManager ? "Etkinlik tamamlandığında belgeleri buradan düzenle." : "Belgen düzenlendiğinde burada görünür."}</Empty> : (
           <ul className="divide-y divide-line">
-            {certs.map((c) => {
+            {rows.map((c) => {
               const verifyUrl = `${appUrl}/sertifika/${c.verifyCode}`;
               return (
                 <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
@@ -89,6 +91,7 @@ export default async function EventCertificatesPage({ params }: { params: Promis
             })}
           </ul>
         )}
+        {pager}
       </Card>
     </>
   );

@@ -37,7 +37,7 @@ export function IssueCertificateForm({
           ]}
         />
       </div>
-      <label className="flex cursor-pointer items-center gap-2.5">
+      <label className="flex cursor-pointer items-center gap-3">
         <input type="checkbox" className="check" name="skipEligibilityCheck" value="1" />
         <span>Devam ve teslim eşiği denetimini atla (özel durum)</span>
       </label>
@@ -67,7 +67,7 @@ export function BulkIssueCertificatesForm({ eventId }: { eventId: string }) {
           ["jury", "Tüm jüri üyeleri: Jüri Teşekkür Belgesi"],
         ]}
       />
-      <label className="flex cursor-pointer items-center gap-2.5">
+      <label className="flex cursor-pointer items-center gap-3">
         <input type="checkbox" className="check" name="skipEligibilityCheck" value="1" />
         <span>Katılımcılarda devam ve teslim eşiğini atla</span>
       </label>

@@ -1,6 +1,7 @@
+import { Lightbulb, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge, Card, Empty, Facts, PageHeader, Table } from "@/components/panel/ui";
+import { Badge, Card, Empty, Facts, PageHeader, Table, paged } from "@/components/panel/ui";
 import { getCreativeConfig, getMyCreativeInput, isCreativeClosed, listCreativeCompletion } from "@/modules/creative/service";
 import CreativeForm from "@/modules/creative/ui/CreativeForm";
 import { getEventBySlug } from "@/modules/events/service";
@@ -10,8 +11,9 @@ import { requireCan } from "@/modules/identity/context";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Yaratıcı girdiler — BAUNTEK Game Jam" };
 
-export default async function EventCreativePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function EventCreativePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { actor } = await requireCan("event.panel.access", { eventId: event.id });
@@ -28,6 +30,7 @@ export default async function EventCreativePage({ params }: { params: Promise<{ 
 
   const closed = isCreativeClosed(event) || event.status === "archived";
   const done = completion?.filter((c) => c.submitted).length ?? 0;
+  const { rows, pager } = paged(completion ?? [], sp, `/panel/etkinlik/${slug}/yaratici`);
   return (
     <>
       <PageHeader
@@ -42,20 +45,21 @@ export default async function EventCreativePage({ params }: { params: Promise<{ 
             ...(mine.sentence ? [["İlham cümlesi", mine.sentence] as [string, string]] : []),
           ]} />
         </Card>
-      ) : <Card><Empty title="Girdi göndermedin">Girdiler yarışma başlayana kadar alınıyordu.</Empty></Card>)}
+      ) : <Card><Empty title="Girdi göndermedin" icon={<Lightbulb aria-hidden />}>Girdiler yarışma başlayana kadar alınıyordu.</Empty></Card>)}
       {canSubmit && !closed && <Card><CreativeForm eventId={event.id} conceptCount={cfg.conceptCount} colorCount={cfg.colorCount} sentence={cfg.sentence} initial={mine ?? null} /></Card>}
       {canManage && completion && (
         <Card flush>
-          {completion.length === 0 ? <Empty title="Henüz katılımcı yok" /> : (
+          {completion.length === 0 ? <Empty title="Henüz katılımcı yok" icon={<UsersRound aria-hidden />}>Daveti kabul eden adaylar katılımcı olur, girdileri burada izlenir.</Empty> : (
             <Table caption="Yaratıcı girdi tamamlama durumu">
               <thead><tr><th scope="col">Katılımcı</th><th scope="col">Durum</th></tr></thead>
               <tbody>
-                {completion.map((c) => (
+                {rows.map((c) => (
                   <tr key={c.userId}><td className="font-medium">{c.fullName}</td><td><Badge tone={c.submitted ? "ok" : "warn"}>{c.submitted ? "Gönderildi" : "Eksik"}</Badge></td></tr>
                 ))}
               </tbody>
             </Table>
           )}
+          {pager}
         </Card>
       )}
     </>

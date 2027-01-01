@@ -1,6 +1,6 @@
 # Test raporu — 2026-12-23
 
-> **Yenileme, 2027-01-01** (yerel, üretim derlemesi): tip ve stil denetimi 0 hata ve 0 uyarı, birim 91/91, bütünleşik 140/140, uçtan uca 38/38 (Chrome). Ayrıca yedi rolle Safari motorunda (WebKit) düğme taraması ve pencere formları elle denendi. Aşağıdaki tablo 23 Aralık ölçümüdür.
+> **Yenileme, 2027-01-01** (yerel, üretim derlemesi): tip ve stil denetimi 0 hata ve 0 uyarı, birim 97/97, bütünleşik 140/140, uçtan uca 38/38 (Chrome). Erişilebilirlik (axe, WCAG 2.2 AA): 49 adres, iki tema, 1440 ve 390 piksel, ihlal yok. Ayrıca yedi rolle Safari motorunda (WebKit) düğme taraması ve pencere formları elle denendi. Aşağıdaki tablo 23 Aralık ölçümüdür.
 
 Ortam: yerel kap, Node 22, PostgreSQL 16, Chromium (Playwright). Veriler sentetiktir. Aynı adımlar `.github/workflows/ci.yml` içinde de koşar.
 
@@ -25,5 +25,5 @@ Ortam: yerel kap, Node 22, PostgreSQL 16, Chromium (Playwright). Veriler senteti
 ## Elle / henüz denenmeyenler
 - Canlı HTTPS dağıtımı ve gerçek SMTP sağlayıcısı.
 - Gerçek Godot/Unity web çıktısı.
-- Otomatik erişilebilirlik taraması tüm sayfaları kapsamaz; ekran okuyucuyla deneme yapılmadı.
+- Ekran okuyucuyla ve gerçek telefonda deneme yapılmadı; erişilebilirlik taraması proje testlerinin dışında, elle çalıştırıldı.
 - Yeni eklenen görev/öğün/etiket formlarının tamamı tarayıcı testinde tıklanmıyor (servis testleri ve gözle kontrol).

@@ -2,6 +2,7 @@
 
 import { Search, UserRoundSearch } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { navStart } from "@/components/ui/nav-pending";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export type QuickItem = { href: string; label: string; icon: ReactNode };
@@ -27,7 +28,7 @@ export default function QuickSearch({ items, applicantsHref }: { items: QuickIte
   if (applicantsHref && needle.length > 1) found.push({ href: `${applicantsHref}?q=${encodeURIComponent(q.trim())}`, label: `Başvurularda “${q.trim()}” ara`, icon: <UserRoundSearch aria-hidden /> });
   const active = Math.min(index, Math.max(0, found.length - 1));
 
-  const go = (href: string) => { ref.current?.close(); router.push(href); };
+  const go = (href: string) => { ref.current?.close(); navStart(href); router.push(href); };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();

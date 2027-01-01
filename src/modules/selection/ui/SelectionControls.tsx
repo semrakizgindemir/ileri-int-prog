@@ -35,7 +35,7 @@ export function CriteriaManager({ eventId, criteria }: { eventId: string; criter
       {criteria.length > 0 && (
         <ul className="divide-y divide-line border-t border-line">
           {criteria.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
+            <li key={c.id} className="flex items-center justify-between gap-3 py-3">
               <span className="font-medium">{c.name}</span>
               <span className="ml-auto text-muted tabular-nums">ağırlık {c.weight} · en çok {c.maxScore} puan</span>
               <form onSubmit={onDel}>

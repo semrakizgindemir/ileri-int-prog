@@ -100,7 +100,7 @@ export default async function Organizer({ actor, event, base, phase, clock, now 
             <div className="sq-chart" style={{ ["--c" as string]: `${Math.min(0.8, 9 / Math.max(1, ...daily.map((d) => d.count)))}rem` }} role="img" aria-label={`Son 21 günde ${daily.reduce((s, d) => s + d.count, 0)} başvuru`}>
               {daily.map((d) => <div key={d.key} title={`${d.label}: ${d.count} başvuru`}><i style={{ ["--n" as string]: d.count }} /></div>)}
             </div>
-            <div className="mt-1.5 flex justify-between text-muted"><span>{daily[0]?.label}</span><span>Bugün</span></div>
+            <div className="mt-2 flex justify-between text-muted"><span>{daily[0]?.label}</span><span>Bugün</span></div>
           </Card>
           <Card title="Sınıf dağılımı" description="Geri çekilenler hariç.">
             <div className="space-y-3">{grades.map((g) => <BarRow key={g.label} label={g.label} value={g.count} max={Math.max(1, ...grades.map((x) => x.count))} />)}</div>

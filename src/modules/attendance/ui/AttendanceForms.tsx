@@ -69,7 +69,7 @@ export function QrIssueForm({
         <div
           className={
             projecting
-              ? "fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-bg p-8 text-center"
+              ? "fixed inset-0 z-(--z-cover) flex flex-col items-center justify-center gap-6 bg-bg p-8 text-center"
               : "flex flex-wrap items-center gap-6 border border-line bg-surface-2/50 p-5"
           }
         >

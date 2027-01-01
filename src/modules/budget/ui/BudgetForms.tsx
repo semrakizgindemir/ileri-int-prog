@@ -43,7 +43,7 @@ export function AddSponsorForm({ eventId }: { eventId: string }) {
 export function UpdateSponsorStatusForm({ eventId, sponsorId, status }: { eventId: string; sponsorId: string; status: string }) {
   const [state, onSubmit, pending] = useKeepForm(updateSponsorStatusAction, { toast: true });
   return (
-    <form onSubmit={onSubmit} className="inline-flex items-center gap-1.5">
+    <form onSubmit={onSubmit} className="inline-flex items-center gap-2">
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="sponsorId" value={sponsorId} />
       <select key={status} name="status" defaultValue={status} disabled={pending} aria-label="Katkı durumu" className="input input-sm" onChange={(e) => e.currentTarget.form?.requestSubmit()}>

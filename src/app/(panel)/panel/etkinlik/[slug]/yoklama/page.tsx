@@ -1,7 +1,7 @@
-import { PenLine } from "lucide-react";
+import { ArrowRight, History, PenLine, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, Empty, PageHeader, Stat, Table, Tabs, dateTime, pickTab } from "@/components/panel/ui";
+import { Card, Empty, PageHeader, Stat, Table, Tabs, dateTime, pickTab, paged } from "@/components/panel/ui";
 import Modal from "@/components/ui/Modal";
 import { formatDateTR } from "@/lib/datetime";
 import { env } from "@/lib/env";
@@ -23,7 +23,7 @@ export default async function EventAttendancePage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ qr?: string; sekme?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -44,6 +44,7 @@ export default async function EventAttendancePage({
   const atRiskCount = report ? report.rows.filter((r) => r.belowThreshold).length : 0;
 
   const tab = pickTab(sp.sekme, ["qr", "devam", "gecmis"]);
+  const base = `/panel/etkinlik/${slug}/yoklama`, people = paged(report?.rows ?? [], sp, base), history = paged(matrix?.history ?? [], sp, base);
 
   return (
     <>
@@ -71,7 +72,7 @@ export default async function EventAttendancePage({
 
       {canManage && report && matrix && (
         <>
-          <Tabs label="Yoklama bölümleri" base={`/panel/etkinlik/${event.slug}/yoklama`} active={tab} items={[{ key: "qr", label: "QR ile yoklama" }, { key: "devam", label: "Devam tablosu", count: report.rows.length }, { key: "gecmis", label: "Değişiklik geçmişi" }]} />
+          <Tabs label="Yoklama bölümleri" base={base} active={tab} items={[{ key: "qr", label: "QR ile yoklama" }, { key: "devam", label: "Devam tablosu", count: report.rows.length }, { key: "gecmis", label: "Değişiklik geçmişi" }]} />
 
           {tab === "qr" && (
             <Card title="QR ile yoklama" description="Kod kısa sürelidir. Ekrana yansıt, katılımcılar telefonuyla okutsun.">
@@ -81,7 +82,7 @@ export default async function EventAttendancePage({
 
           {tab === "devam" && (
             <Card title="Devam tablosu" description={`${report.totalSessions} oturum, sertifika eşiği %${report.minRate}`} flush actions={<NotifyLowAttendanceButton eventId={event.id} atRiskCount={atRiskCount} />}>
-              {report.rows.length === 0 ? <Empty title="Henüz katılımcı yok" /> : (
+              {report.rows.length === 0 ? <Empty title="Henüz katılımcı yok" icon={<UsersRound aria-hidden />}>Daveti kabul eden adaylar burada listelenir.</Empty> : (
                 <>
                   <Table caption="Katılımcıların oturumlara göre devam durumu">
                     <thead>
@@ -92,7 +93,7 @@ export default async function EventAttendancePage({
                       </tr>
                     </thead>
                     <tbody>
-                      {report.rows.map((r) => (
+                      {people.rows.map((r) => (
                         <tr key={r.userId}>
                           <td className="font-medium">{r.fullName}</td>
                           {sessions.map((s) => {
@@ -109,6 +110,7 @@ export default async function EventAttendancePage({
                       ))}
                     </tbody>
                   </Table>
+                  {people.pager}
                   {sessions.length > 0 && (
                     <ol className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line py-3 hint">
                       {sessions.map((s, idx) => <li key={s.id}>{idx + 1}: {s.title}</li>)}
@@ -121,22 +123,23 @@ export default async function EventAttendancePage({
 
           {tab === "gecmis" && (
             <Card title="Değişiklik geçmişi" flush>
-              {matrix.history.length === 0 ? <Empty title="Henüz kayıt yok" /> : (
+              {matrix.history.length === 0 ? <Empty title="Henüz kayıt yok" icon={<History aria-hidden />}>Alınan ve elle değiştirilen her yoklama burada kalır.</Empty> : (
                 <Table caption="Yoklama değişiklikleri">
                   <thead><tr><th scope="col">Zaman</th><th scope="col">Katılımcı</th><th scope="col">Oturum</th><th scope="col">Değişiklik</th><th scope="col">Yapan</th></tr></thead>
                   <tbody>
-                    {matrix.history.map((h) => (
+                    {history.rows.map((h) => (
                       <tr key={h.id}>
                         <td className="whitespace-nowrap text-muted">{formatDateTR(h.changedAt, dateTime)}</td>
                         <td className="font-medium">{h.participantName}</td>
                         <td>{h.sessionTitle}</td>
-                        <td>{h.previousStatus ? `${ST_LABEL[h.previousStatus] ?? h.previousStatus} → ` : ""}{ST_LABEL[h.newStatus] ?? h.newStatus}{h.reason && <div className="hint">{h.reason}</div>}</td>
+                        <td>{h.previousStatus && <>{ST_LABEL[h.previousStatus] ?? h.previousStatus}<ArrowRight role="img" aria-label="yeni durum:" className="mx-1 inline size-4 text-muted" /></>}{ST_LABEL[h.newStatus] ?? h.newStatus}{h.reason && <div className="hint">{h.reason}</div>}</td>
                         <td>{h.changedByName}</td>
                       </tr>
                     ))}
                   </tbody>
                 </Table>
               )}
+              {history.pager}
             </Card>
           )}
         </>

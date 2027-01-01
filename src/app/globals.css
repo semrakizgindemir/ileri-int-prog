@@ -44,7 +44,7 @@
   --bg: #f6f7f7; --surface: #ffffff; --surface-2: #e3eeea;
   --fg: #17305a; --muted: #4a5d7d;
   --border: #17305a; --shadow-c: #17305a; --line: rgba(23, 48, 90, 0.18);
-  --accent: #2f7f6a; --accent-2: #2f6fca; --accent-3: #b86e00; --on-accent: #ffffff;
+  --accent: #2a7461; --accent-2: #2f6fca; --accent-3: #b86e00; --on-accent: #ffffff;
   --band: #3f5575; --on-band: #ffffff;
   --danger: #b91c1c; --danger-bg: #fef2f2; --ok: #166534; --ok-bg: #f0fdf4;
   --sky-far: #d5dde3; --sky-mid: #1f3f68; --sky-near: #6fae9f; --ground: #3f5575;
@@ -109,6 +109,8 @@
 }
 
 :root {
+  /* Üst üste binme sırası, alttan üste */
+  --z-nav: 20; --z-cover: 50; --z-skip: 60; --z-toast: 70; --z-bar: 80; --z-intro: 90;
   --font-pixel: "Jersey 10 JAM", "Space Grotesk Variable", monospace;
   --font-body: "Space Grotesk Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
@@ -154,8 +156,9 @@ body {
 .pb-main { --press: var(--fill-press, color-mix(in srgb, var(--accent) 60%, #000)); background: var(--fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
 
 /* ---------- Üst bar: bütün açık sayfalarda aynı boy, aynı yer ---------- */
-.wordmark { font: 400 1.75rem/1 var(--font-pixel); white-space: nowrap; }
-.site-nav { position: relative; z-index: 20; display: flex; align-items: center; gap: 6px; height: 80px; padding: 0 max(18px, 4vw); color: var(--fg); }
+.wordmark { position: relative; font: 400 1.75rem/1 var(--font-pixel); white-space: nowrap; }
+.wordmark::after { content: ""; position: absolute; inset: -0.625rem 0; }
+.site-nav { position: relative; z-index: var(--z-nav); display: flex; align-items: center; gap: 6px; height: 80px; padding: 0 max(18px, 4vw); color: var(--fg); }
 .site-nav[data-over="true"] { position: absolute; inset: 0 0 auto; }
 .site-nav .wordmark { margin-right: auto; }
 .site-links { display: flex; gap: 6px; }
@@ -175,11 +178,11 @@ body {
 }
 
 /* ---------- Ana sayfa sahnesi ---------- */
-.intro-fx { position: fixed; inset: 0; z-index: 90; display: block; }
-.intro-cover { position: fixed; inset: 0; z-index: 89; background: var(--sky-far); animation: cover-gone 0.01s 8s forwards; }
+.intro-fx { position: fixed; inset: 0; z-index: var(--z-intro); display: block; }
+.intro-cover { position: fixed; inset: 0; z-index: calc(var(--z-intro) - 1); background: var(--sky-far); animation: cover-gone 0.01s 8s forwards; }
 :root[data-intro="skip"] .intro-cover { display: none; }
 @keyframes cover-gone { to { opacity: 0; visibility: hidden; } }
-.intro-skip { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 95; }
+.intro-skip { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: calc(var(--z-intro) + 5); }
 .intro-skip[hidden] { display: none; }
 /* Açılış oynarken metin gizli; atlanacaksa (data-intro=skip) hiç gizlenmez */
 .rv { transition: opacity 0.5s; }

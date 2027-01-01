@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Download, History } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,25 +54,25 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
 
       <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-2">
         <Card title="Süreç adımları" description="Her adıma ulaşan kayıt sayısı">
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {funnelSteps.map(([label, val]) => <BarRow key={label} label={label} value={val} max={maxVal} />)}
           </div>
         </Card>
         <div className="space-y-9">
           <Card title="Fakülte dağılımı">
             {sortedFaculties.length === 0 ? <p className="text-muted">Bu etkinlik için henüz başvuru yok.</p> : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {sortedFaculties.map((f) => <BarRow key={f.facultyName} label={f.facultyName} value={f.count} max={maxFaculty} />)}
               </div>
             )}
           </Card>
           <Card title="Başvuru kategorisi">
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <BarRow label="Programcı" value={r.byCategory.programmer} max={Math.max(1, r.byCategory.programmer, r.byCategory.designer)} />
               <BarRow label="Tasarımcı" value={r.byCategory.designer} max={Math.max(1, r.byCategory.programmer, r.byCategory.designer)} />
             </div>
           </Card>
-          <Card title="E-posta gönderimi" actions={actor.isSystemAdmin && <Link href="/panel/yonetim/eposta" className="link">Kuyruğu aç</Link>}>
+          <Card title="E-posta gönderimi" actions={actor.isSystemAdmin && <Link href="/panel/yonetim/eposta" className="link hit">Kuyruğu aç</Link>}>
             <p className="tabular-nums">
               {r.outbox.sent} gönderildi, {r.outbox.pending} bekliyor, <span className={r.outbox.failed > 0 ? "font-medium text-danger" : ""}>{r.outbox.failed} hatalı</span>
             </p>
@@ -102,8 +102,8 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
         </Card>
       )}
 
-      <Card title="Son işlemler" flush actions={actor.isSystemAdmin && <Link href={`/panel/yonetim/denetim?eventId=${event.id}`} className="link">Tüm denetim günlüğü</Link>}>
-        {recentAudits.length === 0 ? <Empty title="Henüz işlem kaydı yok" /> : (
+      <Card title="Son işlemler" flush actions={actor.isSystemAdmin && <Link href={`/panel/yonetim/denetim?eventId=${event.id}`} className="link hit">Tüm denetim günlüğü</Link>}>
+        {recentAudits.length === 0 ? <Empty title="Henüz işlem kaydı yok" icon={<History aria-hidden />}>Başvuru kararı, yoklama ve yayın gibi işlemler burada kalır.</Empty> : (
           <Table caption="Etkinlikteki son işlemler">
             <thead><tr><th scope="col">Zaman</th><th scope="col">Kullanıcı</th><th scope="col">İşlem</th></tr></thead>
             <tbody>

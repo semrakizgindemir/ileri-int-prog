@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Building2, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { Card, Empty, PageHeader } from "@/components/panel/ui";
 import Modal from "@/components/ui/Modal";
@@ -23,7 +23,7 @@ export default async function FacultiesAdminPage() {
           </>
         }
       />
-      {faculties.length === 0 ? <Card><Empty title="Henüz fakülte yok">Önce fakülteyi, sonra bölümlerini ekle.</Empty></Card> : <CatalogList faculties={faculties} />}
+      {faculties.length === 0 ? <Card><Empty title="Henüz fakülte yok" icon={<Building2 aria-hidden />}>Önce fakülteyi, sonra bölümlerini ekle.</Empty></Card> : <CatalogList faculties={faculties} />}
     </>
   );
 }

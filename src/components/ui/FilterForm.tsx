@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ComponentProps, FormEvent } from "react";
+import { navStart } from "./nav-pending";
 
 /**
  * Listeyi süzen form. Sayfa yeniden yüklenmez, yalnızca liste değişir; boş bırakılan alanlar adrese yazılmaz.
@@ -13,7 +14,9 @@ export default function FilterForm(props: ComponentProps<"form">) {
     e.preventDefault();
     const q = new URLSearchParams();
     for (const [k, v] of new FormData(e.currentTarget)) if (typeof v === "string" && v.trim()) q.append(k, v.trim());
-    router.push(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
+    const href = q.size ? `${pathname}?${q}` : pathname;
+    navStart(href);
+    router.push(href, { scroll: false });
   };
   return <form key={params} {...props} method="get" onSubmit={submit} />;
 }

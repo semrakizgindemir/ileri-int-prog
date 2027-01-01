@@ -94,7 +94,7 @@ export function MediaItemActions({
 
   return (
     <div className="space-y-3 border-t border-line pt-3">
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <form onSubmit={onLike} className="inline-flex items-center gap-1">
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="mediaId" value={mediaId} />

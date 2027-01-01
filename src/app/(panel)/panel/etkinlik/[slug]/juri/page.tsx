@@ -2,7 +2,8 @@ import { ExternalLink, Plus, Scale, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab, paged } from "@/components/panel/ui";
+import LongText from "@/components/ui/LongText";
 import Modal from "@/components/ui/Modal";
 import { toLocalInput } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
@@ -25,9 +26,9 @@ import { buildGamePreviewUrl } from "@/modules/submissions/service";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Jüri değerlendirmesi — BAUNTEK Game Jam" };
 
-export default async function EventJuryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ sekme?: string }> }) {
+export default async function EventJuryPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { slug } = await params;
-  const { sekme } = await searchParams;
+  const sp = await searchParams;
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { actor } = await requireCan("event.panel.access", { eventId: event.id });
@@ -60,8 +61,9 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
     { approved: 0, draft: 0, pending: 0 },
   );
 
-  const tab = pickTab(sekme, ["atamalar", "siralama", "kriterler", "oduller", "yayin"]);
+  const tab = pickTab(sp.sekme, ["atamalar", "siralama", "kriterler", "oduller", "yayin"]);
   const total = setup?.assignments.length ?? 0;
+  const base = `/panel/etkinlik/${slug}/juri`, assignments = paged(setup?.assignments ?? [], sp, base), ranking = paged(results?.ranking ?? [], sp, base);
 
   return (
     <>
@@ -93,7 +95,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
             <Stat label="Başlanmamış" value={progressCounts.pending} />
             <Stat label="Sonuçlar" value={results.announced ? "Yayında" : "Gizli"} />
           </div>
-          <Tabs label="Jüri bölümleri" base={`/panel/etkinlik/${event.slug}/juri`} active={tab} items={[
+          <Tabs label="Jüri bölümleri" base={base} active={tab} items={[
             { key: "atamalar", label: "Atamalar", count: total }, { key: "siralama", label: "Sıralama" }, { key: "kriterler", label: "Kriterler", count: setup.criteria.length },
             { key: "oduller", label: "Ödüller", count: setup.awards.length }, { key: "yayin", label: "Sonuç yayını" },
           ]} />
@@ -104,7 +106,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
                 <Table caption="Jüri atamaları">
                   <thead><tr><th scope="col">Jüri</th><th scope="col">Oyun</th><th scope="col">Durum</th><th scope="col">Geri bildirim</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
                   <tbody>
-                    {setup.assignments.map((a) => {
+                    {assignments.rows.map((a) => {
                       const ev = evalByPair.get(`${a.assignment.gameId}:${a.assignment.jurorId}`);
                       const isApproved = ev?.status === "approved";
                       return (
@@ -112,7 +114,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
                           <td><div className="font-medium">{a.jurorName}</div><div className="hint">{a.jurorEmail}</div></td>
                           <td><div>{a.gameTitle}</div><div className="hint">{a.teamName}</div></td>
                           <td><Badge tone={isApproved ? "ok" : ev ? "info" : "warn"}>{isApproved ? "Onaylı" : ev ? "Taslak" : "Bekliyor"}</Badge></td>
-                          <td className="max-w-xs text-muted">{ev?.feedback ? (ev.feedback.length > 120 ? `${ev.feedback.slice(0, 120)}…` : ev.feedback) : "—"}</td>
+                          <td className="max-w-xs text-muted">{ev?.feedback ? <LongText>{ev.feedback}</LongText> : "—"}</td>
                           <td className="text-right">{isApproved ? <span className="hint">Kilitli</span> : <RemoveJurorAssignmentButton eventId={event.id} assignmentId={a.assignment.id} />}</td>
                         </tr>
                       );
@@ -120,6 +122,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
                   </tbody>
                 </Table>
               )}
+              {assignments.pager}
             </Card>
           )}
 
@@ -129,12 +132,13 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
                 <Table caption="Oyun sıralaması">
                   <thead><tr><th scope="col">Sıra</th><th scope="col">Oyun</th><th scope="col" className="num">Ağırlıklı puan</th><th scope="col" className="num">Onaylı jüri</th><th scope="col" className="num">Halk oyu</th></tr></thead>
                   <tbody>
-                    {results.ranking.map((r) => (
+                    {ranking.rows.map((r) => (
                       <tr key={r.gameId}><td className="font-semibold">{r.evaluationCount > 0 ? r.rank : "—"}</td><td><div className="font-medium">{r.title}</div><div className="hint">{r.teamName}</div></td><td className="num font-medium">{r.evaluationCount > 0 ? r.weightedScore.toFixed(2) : "Puan yok"}</td><td className="num">{r.evaluationCount}</td><td className="num">{r.publicVotes}</td></tr>
                     ))}
                   </tbody>
                 </Table>
               )}
+              {ranking.pager}
             </Card>
           )}
 
@@ -155,7 +159,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
                 <Modal size="sm" className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Ödül</>} title="Yeni ödül"><CreateAwardForm eventId={event.id} /></Modal>
               </>
             }>
-              {setup.awards.length === 0 ? <Empty title="Henüz ödül yok" icon={<Trophy aria-hidden />} /> : (
+              {setup.awards.length === 0 ? <Empty title="Henüz ödül yok" icon={<Trophy aria-hidden />}>Önce ödülü ekle, kazananı sonra belirle.</Empty> : (
                 <Table caption="Ödüller ve kazananlar">
                   <thead><tr><th scope="col">Ödül</th><th scope="col">Tür</th><th scope="col">Kazanan</th></tr></thead>
                   <tbody>

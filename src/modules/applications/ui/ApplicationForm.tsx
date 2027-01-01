@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import UploadProgress from "@/components/ui/UploadProgress";
 import { uploadWithProgress } from "@/lib/upload";
 import { useEffect, useRef, useState } from "react";
@@ -69,8 +70,8 @@ export default function ApplicationForm(props: {
         <legend className="mb-4 text-base font-semibold">Kişisel bilgiler</legend>
         <Field id="fullName" error={err.fullName} name="fullName" label="Ad soyad" defaultValue={v.fullName} autoComplete="name" required />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="studentNo" error={err.studentNo} name="studentNo" label="Öğrenci numarası" defaultValue={v.studentNo} inputMode="numeric" required />
-          <Field id="phone" error={err.phone} name="phone" label="Telefon" defaultValue={v.phone} autoComplete="tel" inputMode="tel" required />
+          <Field id="studentNo" error={err.studentNo} name="studentNo" label="Öğrenci numarası" defaultValue={v.studentNo} inputMode="numeric" pattern="[0-9]{5,15}" title="Yalnız rakam yaz (5–15 hane)." required />
+          <Field id="phone" error={err.phone} name="phone" label="Telefon" defaultValue={v.phone} autoComplete="tel" inputMode="tel" minLength={7} maxLength={20} pattern="[0-9+\(\) \-]+" title="Telefonu rakamla yaz. Örnek: 0555 000 00 00" required />
         </div>
       </fieldset>
 
@@ -80,7 +81,7 @@ export default function ApplicationForm(props: {
         <Select id="departmentId" error={err.departmentId} name="departmentId" required label="Bölüm" defaultValue={v.departmentId} key={facultyId} options={[["", departments.length ? "Seçin…" : "Önce fakülte seçin"], ...departments.map((d) => [d.id, d.name] as const)]} />
         <div className="grid gap-4 sm:grid-cols-3">
           <Select id="grade" error={err.grade} name="grade" required label="Sınıf" defaultValue={v.grade} options={[["", "Seçin…"], ...GRADE_OPTIONS]} />
-          <Field id="gpa" error={err.gpa} name="gpa" label="Genel not ortalaması (4'lük)" defaultValue={v.gpa} inputMode="decimal" placeholder="3,25" required />
+          <Field id="gpa" error={err.gpa} name="gpa" label="Genel not ortalaması (4'lük)" defaultValue={v.gpa} inputMode="decimal" placeholder="3,25" pattern="([0-3]([.,][0-9]{1,2})?)|(4([.,]0{1,2})?)" title="0,00 ile 4,00 arasında yaz. Örnek: 3,25" required />
           <Select id="category" error={err.category} name="category" required label="Kategori" defaultValue={v.category} options={[["", "Seçin…"], ["programmer", CATEGORY_LABELS.programmer], ["designer", CATEGORY_LABELS.designer]]} />
         </div>
       </fieldset>
@@ -88,13 +89,14 @@ export default function ApplicationForm(props: {
       <fieldset className="space-y-3 border-b border-line pb-7">
         <legend className="label-req mb-4 text-base font-semibold">Transkript</legend>
         <p id="transcript-hint" className="hint">PDF, PNG veya JPEG, en fazla {props.maxMb} MB. Yalnızca başvuruyu değerlendiren yetkililer görür.</p>
-        <input id="transcript" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-label="Transkript dosyası" aria-invalid={err.transcriptFileId ? true : undefined} aria-describedby="transcript-hint transcript-status"
+        <input id="transcript" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" aria-label="Transkript dosyası" aria-invalid={upload.error || err.transcriptFileId ? true : undefined} aria-describedby="transcript-hint transcript-status"
+          required={!file} data-field="" onInvalid={(e) => { e.preventDefault(); setUpload({ busy: false, error: "Transkriptini yükle." }); if (e.currentTarget.form?.querySelector("input:invalid, textarea:invalid, select:invalid") === e.currentTarget) e.currentTarget.focus(); }}
           onChange={(e) => void onFile(e.currentTarget)} className="input" />
         <UploadProgress percent={upload.busy ? (upload.percent ?? 0) : null} />
         <p id="transcript-status" role="status" className="font-medium">
-          {upload.busy ? "Yükleniyor…" : file ? `✓ ${file.name}` : "Henüz dosya yüklenmedi."}
+          {upload.busy ? "Yükleniyor…" : file ? <span className="inline-flex max-w-full items-center gap-2"><Check aria-hidden className="size-5 shrink-0 text-ok" /><span className="truncate">{file.name}</span></span> : "Henüz dosya yüklenmedi."}
         </p>
-        {(upload.error || err.transcriptFileId) && <p className="text-danger">{upload.error ?? err.transcriptFileId}</p>}
+        {(upload.error || err.transcriptFileId) && <p role="alert" className="font-medium text-danger">{upload.error ?? err.transcriptFileId}</p>}
       </fieldset>
 
       <fieldset className="space-y-4">

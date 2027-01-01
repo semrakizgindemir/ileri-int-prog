@@ -1,11 +1,10 @@
-import { Download, Search } from "lucide-react";
+import { Download, FileText, Search, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { APPLICATION_TONE, STUDENT_TONE } from "@/components/panel/labels";
-import { Badge, Card, Empty, PageHeader, Pager, Stat, Table, Tabs, pickTab } from "@/components/panel/ui";
+import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab, paged } from "@/components/panel/ui";
 import { CATEGORY_LABELS, STATUS_LABELS, STUDENT_STATUS_LABELS } from "@/modules/applications/labels";
-import { pageNumber, paginate } from "@/lib/paginate";
 import { getFormOptions } from "@/modules/applications/service";
 import { getEventBySlug, getSetting } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
@@ -58,9 +57,9 @@ export default async function EventApplicationsPage({
     ["5. sınıf ve üzeri", active.filter((a) => a.grade >= 5).length],
   ] as const;
 
-  const { rows: pageItems, page, pages } = paginate(items, pageNumber(sp.sayfa));
   const base = `/panel/etkinlik/${event.slug}/basvurular`;
   const tab = pickTab(sp.sekme, ["adaylar", "kriterler"]);
+  const { rows: pageItems, pager } = paged(items, sp, base);
   /** Doğrulama süzgecini değiştirir, diğer süzgeçleri korur. */
   const filterHref = (studentStatus: string) => {
     const next = new URLSearchParams(Object.entries({ ...sp, studentStatus, sekme: undefined, sayfa: undefined }).filter((e): e is [string, string] => !!e[1]));
@@ -131,11 +130,12 @@ export default async function EventApplicationsPage({
             <button type="submit" className="btn btn-sm"><Search aria-hidden />Filtrele</button>
             {filtered && <Link href={base} className="btn btn-ghost btn-sm">Temizle</Link>}
           </FilterForm>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line py-2.5 hint">
+          <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line py-3 hint">
             <span className="font-medium text-fg">{items.length} aday</span>
             {gradeBuckets.map(([label, n]) => <span key={label}>{label}: {n}</span>)}
           </p>
-          {items.length === 0 ? <Empty title="Aday bulunamadı">{filtered ? "Filtreleri değiştirmeyi dene." : "Başvurular geldikçe burada listelenir."}</Empty> : (
+          {items.length === 0 ? filtered ? <Empty title="Aday bulunamadı" icon={<SearchX aria-hidden />} action={<Link href={base} className="btn">Filtreleri temizle</Link>}>Bu filtrelere uyan aday yok.</Empty>
+            : <Empty title="Henüz başvuru yok" icon={<FileText aria-hidden />}>Başvurular geldikçe burada listelenir.</Empty> : (
             <Table caption="Aday listesi">
               <thead><tr><th scope="col">Aday</th><th scope="col">Kategori</th><th scope="col">Sınıf</th><th scope="col" className="num">GNO</th><th scope="col">Öğrenci</th><th scope="col" className="num">Puan</th><th scope="col">Karar</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
               <tbody>
@@ -161,7 +161,7 @@ export default async function EventApplicationsPage({
               </tbody>
             </Table>
           )}
-          <Pager page={page} hasNext={page < pages} info={`Sayfa ${page} / ${pages}`} href={(n) => `${base}?${new URLSearchParams(Object.entries({ ...sp, sayfa: String(n) }).filter((e): e is [string, string] => !!e[1]))}`} />
+          {pager}
         </Card>
       )}
     </>

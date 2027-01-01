@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -157,7 +158,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
               {liveWall.map((m) => (
                 <figure key={m.id} className="overflow-hidden">
                   {m.kind === "video"
-                    ? <a href={m.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex h-40 w-full items-center justify-center underline">Videoyu aç ↗</a>
+                    ? <a href={m.imageUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex h-40 w-full items-center justify-center gap-2 underline">Videoyu aç<ExternalLink aria-hidden className="size-4" /></a>
                     // eslint-disable-next-line @next/next/no-img-element -- yüklenen görsel yetkili uçtan gelir
                     : <img src={m.imageUrl} alt={m.caption ?? m.albumTitle} referrerPolicy="no-referrer" className="h-40 w-full object-cover" />}
                   {m.caption && <figcaption className="mt-2 text-muted">{m.caption}</figcaption>}
@@ -172,9 +173,9 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
             <h2 id="v-faq">{SHOWCASE_LABELS.faq.plural}</h2>
             <div className="mt-5 border-b border-line">
               {showcase.faq.map((i) => (
-                <details key={i.id} className="border-t border-line py-4 text-lg">
-                  <summary className="cursor-pointer font-bold">{i.title}</summary>
-                  <p className="mt-3 whitespace-pre-line">{i.body}</p>
+                <details key={i.id} className="border-t border-line py-2 text-lg">
+                  <summary className="cursor-pointer py-2 font-bold">{i.title}</summary>
+                  <p className="mb-2 mt-1 whitespace-pre-line">{i.body}</p>
                 </details>
               ))}
             </div>

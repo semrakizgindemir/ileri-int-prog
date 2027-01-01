@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, Empty, PageHeader, Pager, Table } from "@/components/panel/ui";
@@ -42,7 +42,7 @@ export default async function AuditAdminPage({ searchParams }: { searchParams: P
           <button type="submit" className="btn btn-sm"><Search aria-hidden />Filtrele</button>
           {(sp.action || sp.eventId) && <Link href="/panel/yonetim/denetim" className="btn btn-ghost btn-sm">Temizle</Link>}
         </FilterForm>
-        {logs.length === 0 ? <Empty title="Eşleşen kayıt yok">Filtreyi değiştirmeyi dene.</Empty> : (
+        {logs.length === 0 ? <Empty title="Eşleşen kayıt yok" icon={<SearchX aria-hidden />} action={<Link href="/panel/yonetim/denetim" className="btn">Filtreyi temizle</Link>}>Bu işlem ve etkinlik için kayıt tutulmamış.</Empty> : (
           <Table caption="Denetim kayıtları">
             <thead><tr><th scope="col">Zaman</th><th scope="col">İşlem</th><th scope="col">Yapan</th><th scope="col">Etkinlik</th><th scope="col">Ayrıntı</th></tr></thead>
             <tbody>
@@ -56,7 +56,7 @@ export default async function AuditAdminPage({ searchParams }: { searchParams: P
                     {Object.keys(log.metadata ?? {}).length > 0 ? (
                       <dl className="space-y-0.5 text-[0.9375rem]">
                         {Object.entries(log.metadata ?? {}).map(([k, v]) => (
-                          <div key={k} className="flex gap-1.5"><dt className="text-muted">{k}:</dt><dd className="max-w-xs break-all">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd></div>
+                          <div key={k} className="flex gap-2"><dt className="text-muted">{k}:</dt><dd className="max-w-xs break-all">{typeof v === "object" ? JSON.stringify(v) : String(v)}</dd></div>
                         ))}
                       </dl>
                     ) : <span className="text-muted">—</span>}

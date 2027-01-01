@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -67,13 +68,13 @@ export default async function PublicGamePage({ params }: { params: Promise<{ slu
           <div key={title}><h3 className="font-bold">{title}</h3><p className="whitespace-pre-line">{text}</p></div>
         ))}
         <p className="flex flex-wrap gap-4">
-          {data.game.videoUrl && <a href={data.game.videoUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">Tanıtım videosu ↗</a>}
-          {data.game.downloadUrl && <a href={data.game.downloadUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">Oyunu indir ↗</a>}
+          {data.game.videoUrl && <a href={data.game.videoUrl} target="_blank" rel="noopener noreferrer nofollow" className="hit inline-flex items-center gap-2 underline">Tanıtım videosu<ExternalLink aria-hidden className="size-4" /></a>}
+          {data.game.downloadUrl && <a href={data.game.downloadUrl} target="_blank" rel="noopener noreferrer nofollow" className="hit inline-flex items-center gap-2 underline">Oyunu indir<ExternalLink aria-hidden className="size-4" /></a>}
         </p>
         {data.game.githubUrl && (
           <p>
-            <a href={data.game.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="underline">
-              Kaynak kod (GitHub) ↗
+            <a href={data.game.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="hit inline-flex items-center gap-2 underline">
+              Kaynak kod (GitHub)<ExternalLink aria-hidden className="size-4" />
             </a>
           </p>
         )}

@@ -40,7 +40,7 @@ export function CreateAnnouncementForm({ eventId }: { eventId: string }) {
       <fieldset className="space-y-2">
         <legend className="label-text">Hedef kitle</legend>
         <p className="hint">Seçim yapılmazsa tüm etkinlik üyelerine gider.</p>
-        <div className="flex flex-wrap gap-x-5 gap-y-2.5">
+        <div className="flex flex-wrap gap-x-5 gap-y-3">
           {ROLE_OPTS.map(([val, label]) => (
             <Checkbox key={val} id={`aud-${val}`} name="audienceRoles" value={val} label={label} />
           ))}

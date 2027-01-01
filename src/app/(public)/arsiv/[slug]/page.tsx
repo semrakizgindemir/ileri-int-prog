@@ -35,8 +35,9 @@ export default async function ArchivedEventPage({ params }: { params: Promise<{ 
   const when = [event.startsAt, event.endsAt].filter((d): d is Date => !!d).map((d) => formatDateTR(d, day)).join(" – ");
   return (
     <div data-palette={data.theme.palette} data-font={data.theme.font} className="skin min-h-screen bg-bg text-fg">
+      <main>
       <SceneStrip weather={5} label="Etkinlik bitti: sürecin altı bayrağı da dikildi." flags={STOPS.map((s) => ({ label: s.label, on: true }))} />
-      <main className="page">
+      <div className="page">
         <Link href="/arsiv" className="font-medium underline underline-offset-4">Tüm arşiv</Link>
         <header className="arch-head">
           <div>
@@ -111,6 +112,7 @@ export default async function ArchivedEventPage({ params }: { params: Promise<{ 
             </ul>
           </section>
         )}
+      </div>
       </main>
     </div>
   );

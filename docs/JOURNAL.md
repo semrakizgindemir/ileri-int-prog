@@ -2,6 +2,15 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-01 — Ekran durumları, formlar, erişilebilirlik
+- Yapıldı: Semra'nın UI/UX listesi uygulandı. Panelde geçiş uzarsa iskelet, açık sayfalarda üstte ince çizgi; her alanda "Tekrar dene"li hata ekranı; boş listelerde açıklama ve düğme; 25 kayıttan uzun listelerde sayfa numarası; uzun yazıda "Devamını oku". Form hatası alanın altında ve yazdıkça düzelir; silme ve iptal kendi onay penceremizde; bildirim kapatılabilir, üstünde beklenince durur.
+- Neden `loading.tsx` değil: o dosya sayfayı parça parça gönderir, yetkisiz sayfa 404 yerine 200 döner. İskelet bu yüzden istemcide, tıklamadan 150 ms sonra çıkar (`components/ui/nav-pending.tsx`).
+- Denendi: 97 birim, 140 bütünleşik, 38 uçtan uca test, tür ve stil denetimi, derleme. axe ile 49 adres, iki tema, 1440 ve 390 px: ihlal yok, 44 px altında ayrı düğme yok, yana taşma yok. Yavaşlatılmış ağ, bozuk veritabanı sorgusu, 230 gider ve 65 bildirim elle denendi.
+- Hata (denemede bulundu): art arda ikinci menü tıklamasında iskelet çıkmıyordu. "Afiş" paletinin yeşili 4,48 kontrasttaydı, koyulaştırıldı.
+- Eklenmedi: açık sayfalara iskelet, yeni menü türleri. Sahne ve onaylı tasarım değişmedi.
+- Denenmedi: gerçek ekran okuyucu ve gerçek telefon.
+- Sırada: commit ve push onayı, ilk gerçek yayın (3 Ocak).
+
 ## 2027-01-01 — Boş bölümler doldu, arşiv tek sayfa
 - Yapıldı: örnek veriye 5 görev, 4 ikram, 2 ekipman teslimi, ikinci gider ve 6 galeri görseli eklendi. Görseller bu iş için çizilen piksel resimler; gerçek kişi ya da yer yok.
 - Karar (Semra): biten etkinliğin tek sayfası `/arsiv/<ad>`; eski adres oraya yönlenir.

@@ -28,8 +28,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       {ok === "parola" && <p role="status" className="notice notice-ok mb-5">Parolan kaydedildi. Şimdi giriş yapabilirsin.</p>}
       <LoginForm next={next} />
       <div className="mt-6 flex flex-wrap justify-between gap-x-4 gap-y-2 border-t border-line pt-5">
-        <Link href={next ? `/kayit?next=${encodeURIComponent(next)}` : "/kayit"} className="link">Hesap oluştur</Link>
-        <Link href="/sifre-sifirla" className="link">Parolamı unuttum</Link>
+        <Link href={next ? `/kayit?next=${encodeURIComponent(next)}` : "/kayit"} className="link hit">Hesap oluştur</Link>
+        <Link href="/sifre-sifirla" className="link hit">Parolamı unuttum</Link>
       </div>
       {env().DEMO_LOGIN && <Link href="/gez" className="btn mt-5 w-full">Siteyi hesapsız gez</Link>}
     </>

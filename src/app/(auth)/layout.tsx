@@ -2,11 +2,13 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import Scene from "@/components/landing/Scene";
+import { NavProgress } from "@/components/ui/nav-pending";
 
 /** Giriş, kayıt, aktivasyon ve parola sayfalarının ortak çerçevesi: landing sahnesinin üstünde tek pencere. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="ui relative flex flex-col">
+      <NavProgress />
       <Scene />
       <header className="site-nav shrink-0">
         <Link href="/" className="wordmark">BAUNTEK Game Jam</Link>
