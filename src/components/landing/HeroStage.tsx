@@ -40,6 +40,8 @@ export default function HeroStage({ phase, dates, action }: {
   const [playing, setPlaying] = useState(false);
   const [over, setOver] = useState(false);
   const [paused, setPaused] = useState(false);
+  /** Bir durağa basıldı mı: basılana kadar sıradaki durak kıpırdayıp kendini gösterir. */
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     const el = hero.current, c = cv.current, f = fx.current, ctx = c?.getContext("2d"), fctx = f?.getContext("2d");
@@ -195,13 +197,20 @@ export default function HeroStage({ phase, dates, action }: {
           {!playing && <p className="hero-hint rv"><span className="key">Boşluğa bas, sen oyna</span><span className="tap">Dinoya dokun, sen oyna</span></p>}
         </div>
         {!playing && (
-          <ol className="hero-stops rv" aria-label="Sürecin durakları">
-            {STOPS.map((x, i) => (
-              <li key={x.label} style={{ left: `${XS[i]! * 100}%` }}>
-                <button type="button" aria-pressed={i === stop} onClick={() => engine.current?.go(i)}>{x.label}{i === phase && <span className="sr-only"> (etkinlik bu aşamada)</span>}</button>
-              </li>
-            ))}
-          </ol>
+          <div className="hero-stops rv" data-fresh={!touched}>
+            <span className="hero-track" aria-hidden="true"><i style={{ width: `${(stop / (STOPS.length - 1)) * 100}%` }} /></span>
+            <ol aria-label="Sürecin durakları" aria-describedby="stops-tip">
+              {STOPS.map((x, i) => (
+                <li key={x.label} style={{ left: `${XS[i]! * 100}%` }}>
+                  <button type="button" aria-pressed={i === stop} data-past={i < stop} data-nudge={i === (phase + 1) % STOPS.length} onClick={() => { setTouched(true); engine.current?.go(i); }}>
+                    <b aria-hidden="true">{i + 1}</b>{x.label}{i === phase && <span className="sr-only"> (etkinlik bu aşamada)</span>}
+                    {i === phase && <small aria-hidden="true">şu an</small>}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p id="stops-tip">Bir aşamaya bas, dino seni oraya götürsün.</p>
+          </div>
         )}
         <button type="button" className="hero-pause" aria-pressed={paused} aria-label="Hareketi durdur" title={paused ? "Hareketi başlat" : "Hareketi durdur"} onClick={() => engine.current?.pause(!paused)}>
           {paused ? <Play aria-hidden /> : <Pause aria-hidden />}

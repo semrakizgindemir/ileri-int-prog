@@ -76,6 +76,9 @@ test.describe("ana sayfa: cam açılışı, süreç durakları, koşu oyunu", ()
     const jury = stops.filter({ hasText: "Jüri" });
     await expect(async () => { await jury.click(); await expect(h1).toHaveText("Jüri oynasın", { timeout: 500 }); }).toPass();
     await expect(jury).toHaveAttribute("aria-pressed", "true");
+    // Basılabilir olduğu söylenir; ilk basıştan sonra sıradaki durak kıpırdamayı bırakır.
+    await expect(page.getByText("Bir aşamaya bas, dino seni oraya götürsün.")).toBeVisible();
+    await expect(page.locator(".hero-stops")).toHaveAttribute("data-fresh", "false");
   });
 });
 

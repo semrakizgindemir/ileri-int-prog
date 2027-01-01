@@ -43,6 +43,10 @@
 }
 @media (max-width: 960px) { :root[data-mode="dark"] .side { border-right: 0; border-bottom: 3px solid var(--shadow-c); } }
 
+/* Duraklar gecenin tuşlarıyla aynı: çerçeve ve sağa düşen sert gölge. */
+:root[data-mode="dark"] .hero-stops { --stop-line: var(--line-strong, var(--border)); --stop-edge: var(--shadow-c); }
+:root[data-mode="dark"] .hero-stops button[aria-pressed="true"] { border-color: var(--fg); }
+
 /* Sahne iki görünümde başka şey anlatır: açıklaması da değişir. */
 :root[data-mode="dark"] .only-day, :root[data-mode="light"] .only-night { display: none; }
 

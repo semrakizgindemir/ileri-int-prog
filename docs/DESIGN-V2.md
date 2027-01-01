@@ -63,5 +63,6 @@ Bu bölüm yukarıdaki palet ve panel kararlarının yerine geçer.
 - **Koyu görünümün dili (kullanıcı kararı, 2027-01-01):** temel, ilk açılış prototipidir (Yağmur paleti, yandan dino, cam ekran). Ufka batan çizgili ay, iki sıra çam, noktalı sis, yağmur, hafif ekran taraması; tuş ve pencerelerde çerçeve ve sert mavi gölge; piksel yazıda mavi gölge; sayfaların dibinde çam sırtı. Kurallar `app/night.css` içinde.
 - **Kod:** `lib/pixel/{summer,coast}.ts` (gündüz), `autumn.ts` (gece), `{palette,scene}.ts`, `globals.css` `[data-mode="light"]`, `night.css`. Tuval ve CSS renkleri `palette.test.ts` ile eşit tutulur.
 - **Dino:** açılışta oyunu kendi kendine oynar, boşluk ya da dokunma kontrolü verir, durağa basınca oraya gider; hareket azaltma açıksa durur.
+- **Duraklar (kullanıcı bulgusu, 2027-01-01: "basmam gerektiğini daha yeni akıl edebildim"):** düz yazı değil, numaralı ve çerçeveli tuş; aralarında dolan bir yol, gerçek aşamada "şu an" etiketi, altta tek cümlelik açıklama. İlk basışa kadar sıradaki durak ara sıra kıpırdar. Basılabilen her şey tuş ya da altı çizili bağlantı gibi görünür.
 - **Etkinlik teması:** sahne en yakın `data-palette` değerini kullanır; arşivlenen etkinlik kendi rengini korur.
 - **Arşivlenmiş etkinlik (panel):** üstte bant; formlar `data-archived` ile gizlenir, açık kalanlar `data-open` alır. Asıl kilit sunucudadır.

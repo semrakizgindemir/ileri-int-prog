@@ -6,6 +6,7 @@
 - Aydınlıkta Balıkesir kıyısı: Cunda evleri, değirmen, yelkenliler, kumsal, zeytinlik. Organizatör ekranında her takım bir tekne.
 - Koyuda ayrı bir manzara: kat kat çam ormanı, penceresi yanan ev, sonbahar ağaçları, rüzgâr gülleri, savrulan yapraklar, yağmur. Takımlar burada rüzgâr gülü.
 - Koyu tema açılış sahnesinin diliyle yenilendi: ufka batan ay, çam sırtı, yağmur, çerçeveli tuşlar.
+- Ana sayfadaki aşamalar numaralı, çerçeveli tuşlar oldu; basılabildikleri açıkça görünür.
 - Ana sayfada oyun kendi kendine oynanır; boşluğa basınca kontrol ziyaretçiye geçer.
 - "Siteyi gez" (`/gez`): yedi rolle parolasız örnek giriş ve 20 maddenin ekranları. Yalnızca `DEMO_LOGIN=1` iken.
 - "Önceki Game Jam'ler" bölümü; arşiv listesi ve ayrıntısı yeniden tasarlandı.

@@ -201,16 +201,36 @@ body {
 .hero-score { font: 400 clamp(2.4rem, 5vw, 3.75rem)/1 var(--font-pixel); }
 .hero-game p { margin-top: 8px; font-size: 1.125rem; text-shadow: var(--glow, 0 1px 8px #060b16); }
 .hero-stops { position: absolute; inset: auto 0 0; height: 20%; }
-.hero-stops li { position: absolute; top: 24%; translate: -50% 0; }
-.hero-stops button { min-height: 46px; padding: 0 14px; font-size: 1.1875rem; font-weight: 700; color: var(--over, #b4c3d9); cursor: pointer; }
-.hero-stops button:hover { color: var(--fg); }
+/* Duraklar: numaralı tuşlar ve aralarındaki yol. Basılacak şey olduğu ilk bakışta anlaşılsın. */
+.hero-stops li { position: absolute; top: 22%; translate: -50% 0; }
+.hero-stops button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px 0 7px; background: var(--surface); color: var(--fg); font-size: 1.125rem; font-weight: 700; white-space: nowrap; cursor: pointer; border: 2px solid var(--stop-line, var(--border)); box-shadow: 0 4px 0 var(--stop-edge, var(--border)); transition: transform 0.12s, box-shadow 0.12s; }
+.hero-stops button b { display: grid; place-items: center; width: 30px; height: 30px; background: var(--surface-2); font: 400 1.5rem/1 var(--font-pixel); }
+.hero-stops button:hover { transform: translateY(-3px); box-shadow: 0 7px 0 var(--stop-edge, var(--border)); }
+.hero-stops button:active { transform: translateY(4px); box-shadow: none; }
+.hero-stops button[data-past="true"] b { background: var(--fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
 .hero-stops button[aria-pressed="true"] { background: var(--fill, var(--accent)); color: var(--on-fill, var(--on-accent)); }
+.hero-stops button[aria-pressed="true"] b { background: var(--on-fill, var(--on-accent)); color: var(--fill, var(--accent)); }
+.hero-stops small { position: absolute; top: -13px; right: -8px; padding: 1px 7px; background: var(--fg); color: var(--bg); font-size: 0.75rem; font-weight: 700; line-height: 1.4; }
+.hero-track { position: absolute; top: calc(22% + 22px); left: 10%; width: 80%; height: 4px; background: repeating-linear-gradient(90deg, var(--stop-line, var(--border)) 0 10px, transparent 10px 18px); }
+.hero-track i { display: block; height: 100%; background: var(--fill, var(--accent)); transition: width 0.6s; }
+#stops-tip { position: absolute; top: calc(22% + 64px); width: 100%; text-align: center; font-weight: 600; color: var(--over, #b4c3d9); }
+.hero-stops[data-fresh="true"] [data-nudge="true"] { animation: nudge 3.2s 1.5s infinite; }
+@keyframes nudge { 0%, 24%, 100% { transform: none; } 6%, 18% { transform: translateY(-7px); } 12% { transform: none; } }
 .hero-pause { position: absolute; right: 10px; bottom: 6px; display: grid; place-items: center; width: 44px; height: 44px; color: var(--over, #b4c3d9); cursor: pointer; }
 .hero-pause:hover { color: var(--fg); }
 .hero-pause svg { width: 18px; height: 18px; }
+@media (max-width: 960px) {
+  .hero-stops button { gap: 5px; padding: 0 8px 0 4px; font-size: 0.9375rem; }
+  .hero-stops button b { width: 26px; height: 26px; font-size: 1.25rem; }
+  .hero-stops small { right: -2px; }
+}
 @media (max-width: 760px) {
   .hero-copy { padding-top: 84px; }
-  .hero-stops button { padding: 0 5px; font-size: 0.875rem; }
+  .hero-stops button { flex-direction: column; justify-content: center; gap: 2px; width: 15.2vw; min-height: 56px; padding: 4px 0; font-size: clamp(0.6875rem, 3.1vw, 0.875rem); }
+  .hero-stops button b { width: 24px; height: 22px; font-size: 1.25rem; }
+  .hero-stops small { top: -18px; right: 50%; translate: 50% 0; font-size: 0.6875rem; }
+  .hero-track { top: calc(22% + 26px); }
+  #stops-tip { top: calc(22% + 72px); font-size: 0.9375rem; }
 }
 
 /* ---------- Sahnenin altı ve diğer açık sayfalar ---------- */

@@ -9,6 +9,7 @@ Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çal�
 - Ek (Semra): ana sayfanın koyu hâlinde engel yine yeşil çam, giriş ekranında sonbahar ağacı. Görünüm değişince yoldaki engeller de dönüşür (`RunnerGame.setTrees`); eskiden yalnızca yeni doğanlar değişiyordu.
 - Ek (Semra: "karanlık temada arka planı geliştirmek lazım"): boş duran düz bantların yerine üç sıra orman, yamaç kenarında ay ışığı, ev, çit, ayın arkasından geçen yağmur bulutları. Ağaç kopyaları gölge rengi 16'lık basamağa yuvarlanarak saklanır; bir karenin çizim komutları koyuda ortalama 1,1 ms, aydınlıkta 0,8 ms sürer (Chrome, 1440 px).
 - Karar (Semra): koyu ana sayfada çam ormanı, arada birkaç sonbahar ağacı.
+- Ek (Semra): ana sayfanın altındaki aşamaların düğme olduğu anlaşılmıyordu; numaralı tuşlara, aralarında dolan yola ve kısa açıklamaya çevrildi. Organizatör sahnesindeki takım bağlantıları da altı çizili.
 - Sırada: push onayı, ilk gerçek yayın (3 Ocak).
 
 ## 2027-01-01 — Safari girişi, Balıkesir kıyısı, koyu tema, akış düzeltmeleri
