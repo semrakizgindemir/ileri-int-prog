@@ -14,7 +14,9 @@ Kamp ve Game Jam etkinliklerini başvurudan arşive kadar yöneten, yıllar içi
 
 ## Hızlı başlangıç
 
-Siteyi örnek verilerle gezmek için (Docker açık olmalı): `npm install`, sonra `npm run demo`. Adres: http://localhost:3000.
+**Canlı gösterim:** https://bauntek-game-jam.vercel.app/gez (parolasız örnek girişler, bütün veriler uydurma).
+
+Yerelde örnek verilerle gezmek için (Docker açık olmalı): `npm install`, sonra `npm run demo`. Adres: http://localhost:3000.
 `demo` komutu `.env` yoksa oluşturur, veritabanını kurar, örnek verileri yükler ve sunucuyu açar.
 
 Hesap yazmadan gezmek için üst menüden **Siteyi gez**: yedi rolle tek tıkla giriş ve ödevdeki 20 maddenin ekranları. (`.env` içinde `DEMO_LOGIN=1` gerekir; eski `.env` dosyana ekle.)

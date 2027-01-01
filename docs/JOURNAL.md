@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-01 — İlk gerçek yayın
+- Yapıldı: https://bauntek-game-jam.vercel.app (Vercel + Neon, Frankfurt, ücretsiz plan). Örnek veri rastgele parolayla yüklendi, README'deki parola canlıda geçmez; giriş `/gez` üzerinden.
+- Denendi: canlıda `/gez` girişleriyle 110 sayfa, hata yok; oyun ayrı adresten açılıyor; transkript yükleme ve başvuru baştan sona çalıştı (deneme kaydı silindi).
+- Denenmedi: canlı adreste Safari ve telefon; e-posta (sağlayıcı yok, yeni kayıt etkinleşmez); GitHub üzerinden kendiliğinden yayın.
+- Sırada: `main` dalı ve `VERCEL_TOKEN` ile otomatik yayın.
+
 ## 2027-01-01 — Ekran durumları, formlar, erişilebilirlik
 - Yapıldı: Semra'nın UI/UX listesi uygulandı. Panelde geçiş uzarsa iskelet, açık sayfalarda üstte ince çizgi; her alanda "Tekrar dene"li hata ekranı; boş listelerde açıklama ve düğme; 25 kayıttan uzun listelerde sayfa numarası; uzun yazıda "Devamını oku". Form hatası alanın altında ve yazdıkça düzelir; silme ve iptal kendi onay penceremizde; bildirim kapatılabilir, üstünde beklenince durur.
 - Neden `loading.tsx` değil: o dosya sayfayı parça parça gönderir, yetkisiz sayfa 404 yerine 200 döner. İskelet bu yüzden istemcide, tıklamadan 150 ms sonra çıkar (`components/ui/nav-pending.tsx`).

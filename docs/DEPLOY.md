@@ -42,7 +42,7 @@ jam.ornek.edu.tr, oyun.jam.ornek.edu.tr {
 **Denenmedi:** bu adımlar gerçek bir sunucuda, gerçek bir alan adı ve SMTP sağlayıcısıyla henüz çalıştırılmadı (karar: şimdilik yerelde).
 
 ## 4. Vercel + Neon ile yayınlama
-Vercel siteyi çalıştırır, Neon PostgreSQL veritabanını tutar. İkisinin de ücretsiz planı yeter. Kod hazır ve Vercel düzeninde yerelde denendi; **gerçek Vercel hesabında henüz denenmedi.**
+Vercel siteyi çalıştırır, Neon PostgreSQL veritabanını tutar. İkisinin de ücretsiz planı yeter. **Yayında (1 Ocak 2027):** https://bauntek-game-jam.vercel.app, oyunlar https://bauntek-game-jam-oyun.vercel.app. İlk yayın elle yapıldı (`vercel deploy --prod`); GitHub üzerinden kendiliğinden yayın henüz açılmadı (4. adım).
 
 **Vercel'de kendiliğinden değişenler** (`VERCEL` değişkenine göre)
 | Konu | Kendi sunucusunda | Vercel'de |
@@ -56,7 +56,7 @@ Vercel siteyi çalıştırır, Neon PostgreSQL veritabanını tutar. İkisinin d
 > **Göç kuralı:** Geri dönüş yalnızca kodu geri alır, veritabanını almaz. Göçler bu yüzden eski kodu bozmamalı: tablo ve sütun eklenir; silme ve ad değiştirme, eski kod yayından kalktıktan sonraki bir yayında yapılır.
 
 **Bir kez yapılacaklar**
-1. Vercel ve Neon hesabı aç; Vercel'de `baun-game-jam` projesini oluştur, Neon veritabanını Frankfurt bölgesinde bağla (`DATABASE_URL`, `DATABASE_URL_UNPOOLED` gelir).
+1. Vercel ve Neon hesabı aç; Vercel'de `bauntek-game-jam` projesini oluştur, Neon veritabanını Frankfurt bölgesinde bağla (`DATABASE_URL`, `DATABASE_URL_UNPOOLED` gelir).
 2. Projeye iki adres ver: site ve oyunlar (`GAME_ORIGIN`). İkisi de aynı projeye bağlanır.
 3. Vercel'de ortam değişkenlerini yaz: `AUTH_SECRET`, `CRON_SECRET`, `APP_URL`, `GAME_ORIGIN`, `ALLOWED_EMAIL_DOMAIN`, `SMTP_*`. E-posta sağlayıcısı yoksa `SMTP_HOST=localhost` yazılır: e-posta gitmez, yeni kayıt etkinleştirilemez, yalnız hazır hesaplar girer.
 4. GitHub deposunda gizli `VERCEL_TOKEN`; değişken olarak `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `SITE_URL`. En son `DEPLOY_ENABLED=true`; o yazılana kadar yayın adımı atlanır.

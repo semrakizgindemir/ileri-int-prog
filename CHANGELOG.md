@@ -35,6 +35,7 @@
 - Hakedişi olan oturum silinirken belirsiz hata çıkıyordu; kapalı düğmelerin nedeni yazmıyordu.
 
 **Yayın**
+- Site canlıda: https://bauntek-game-jam.vercel.app
 - Vercel + Neon üzerinde çalışabilir: dosyalar veritabanında tutulabilir (`STORAGE_DRIVER=db`).
 - `main` için otomatik yayın: önce kontrol, sonra yoklama, sorun çıkarsa geri dönüş.
 - `/api/health` durum adresi.
