@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-01 — Safari ve telefon denemesi
+- Denendi: canlı site Safari motorunda 1440 ve 390 genişlikte, 33 örnek girişle gezildi; bozuk sayfa ve yana taşma yok.
+- Hata: filtre ve yorum kutularının yazısı 15 pikseldi, iPhone dokununca sayfayı yakınlaştırabiliyordu. Dokunmatik ekranda 16 piksel oldu; fareyle görünüm değişmedi.
+- Denendi: 237 birim ve bütünleşik, 38 uçtan uca test, tür ve stil denetimi, derleme.
+- Denenmedi: gerçek iPhone.
+
 ## 2027-01-01 — İlk gerçek yayın
 - Yapıldı: https://bauntek-game-jam.vercel.app (Vercel + Neon, Frankfurt, ücretsiz plan). Örnek veri rastgele parolayla yüklendi, README'deki parola canlıda geçmez; giriş `/gez` üzerinden.
 - Denendi: canlıda `/gez` girişleriyle 110 sayfa, hata yok; oyun ayrı adresten açılıyor; transkript yükleme ve başvuru baştan sona çalıştı (deneme kaydı silindi).

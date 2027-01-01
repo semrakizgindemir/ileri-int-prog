@@ -95,6 +95,8 @@
     background: var(--surface-2); color: var(--fg); font-weight: 550; cursor: pointer;
   }
   .input-sm { min-height: 2.75rem; padding: 0.25rem 0.75rem; font-size: 0.9375rem; width: auto; }
+  /* iPhone, 16 pikselden küçük yazılı alana dokununca sayfayı yakınlaştırır. */
+  @media (pointer: coarse) { .input-sm { font-size: 1rem; } }
   select.input-sm { padding-right: 2rem; background-position: right 0.5rem center; }
   .check { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--accent); }
 
