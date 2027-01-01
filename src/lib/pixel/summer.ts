@@ -86,7 +86,7 @@ function shore(c: Ctx, W: number, H: number, gy: number, px: number, off: number
     if (hsh(k, 99) > 0.28 && sandy(w - gap * 0.6) && sandy(w + gap * 0.6)) parasol(c, w - off, top(w - off) + g * 2, g, Math.floor(hsh(k, 96) * 3), pal);
   }
 }
-export type SkyTone = { mid: string; low: string; sun: string; sunX: number; cloud: number };
+export type SkyTone = { sky0: string; mid: string; low: string; sun: string; sunX: number; cloud: number };
 export type View = { W: number; H: number; gy: number; px: number; t: number; off: number; pal: ScenePal; w: SkyTone };
 /** Kıyıdaki sabit parçalar: sırtın üstünde mahalle ve değirmen, açıkta tekneler. Kaydıkça sırayla gelir. */
 function harbour(c: Ctx, v: View, hz: number, top: (x: number) => number, off: number) {

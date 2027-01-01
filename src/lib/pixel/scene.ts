@@ -6,7 +6,7 @@ import { autumnRidge, litter, turbine } from "./autumn";
 import { boat, grain } from "./coast";
 import { drawDino, leaves, rain, splashes, sprite, treeSet } from "./draw";
 import type { ScenePal } from "./palette";
-import { horizon, landscape, meadow } from "./summer";
+import { clouds, horizon, landscape, meadow } from "./summer";
 import { clamp, hsh, mix } from "./util";
 
 export type Weather = { sky: [string, string, string]; mist: number; rain: number; leaf: number; sunX: number; sunY: number; sun: string };
@@ -48,6 +48,8 @@ export class PixelScene {
   dino = { x: 0.06, target: 0.06, dir: 1, step: 0, hop: 0 };
   /** Gece yoldaki ağacın türü; verilmezse paletinki (sonbahar ağacı). */
   grove?: ScenePal["trees"];
+  /** Gece ormanındaki sonbahar ağacı payı (0–1); gerisi çam. */
+  accent = 0.55;
   /** Açılışta dev dinozor yerine geçene kadar küçük dinozor çizilmez. */
   hideDino = false;
   /** Manzaranın son kayması (px). Oyundan sahneye, sahneden oyuna buradan devam edilir. */
@@ -111,6 +113,8 @@ export class PixelScene {
     c.globalAlpha = 1;
 
     const phone = W < 700 && H > 500, board = this.boats.length > 0, bay = board && !!pal.day, px = Math.max(4, Math.round(H / 90)), hz = horizon(H, gy, bay);
+    // Yağmur bulutları ayın arkasından geçer.
+    if (!pal.day) clouds(c, W, gy, t * 1.5, 0.45 + w.rain * 0.4, px, mix(w.sky[0], w.sky[1], 0.85), mix(w.sky[0], w.sky[1], 0.6));
     const R = pal.day ? (phone ? W * 0.1 : H * 0.13) : Math.min(H * (H > 500 ? 0.19 : 0.25), W * 0.25);
     const sx = (phone ? (pal.day ? 0.82 : 0.68) : w.sunX) * W, sy = pal.day ? (phone ? 0.3 : w.sunY) * gy : hz - R * w.sunY, b = pal.day ? px : Math.max(4, Math.round(R / 13));
     for (let y = -R; y <= R; y += b) {
@@ -121,14 +125,14 @@ export class PixelScene {
       for (let x = -R; x <= R; x += b) if (Math.hypot(x + b / 2, y + b / 2) <= R) c.fillRect(Math.round(sx + x), top, b + 0.5, b + 0.5);
     }
 
-    const view = { W, H, gy, px, t, off, pal, w: { mid: w.sky[1], low: w.sky[2], sun: w.sun, sunX: sx, cloud: w.mist } };
+    const view = { W, H, gy, px, t, off, pal, w: { sky0: w.sky[0], mid: w.sky[1], low: w.sky[2], sun: w.sun, sunX: sx, cloud: w.mist } };
     if (pal.day) {
       landscape(c, view, bay);
       const p = grain(H) + (W > 900 ? 1 : 0);
       this.boats.forEach((b, i) => boat(c, b.x * W, gy - H * (0.035 + 0.05 * (i % 2)), p, b.waiting ? "furled" : "sail", i, t, pal, b.waiting ? "#c8451a" : undefined));
     } else {
       this.spin += dt * (0.5 + w.rain * 0.5 + w.leaf * 0.35);
-      autumnRidge(c, view, hz, this.spin, board);
+      autumnRidge(c, view, hz, this.spin, board, this.accent);
       // Takım gülleri öndedir; yardım bekleyeninki durur, rengi döner ve ışığı yanar.
       this.boats.forEach((b, i) => turbine(c, b.x * W, gy + 1, H * (i % 2 ? 0.44 : 0.5), b.waiting ? Math.PI / 2 : this.spin * 1.4 + i * 1.9, b.waiting ? pal.ember : pal.fg, b.waiting ? 0.6 + 0.4 * Math.sin(t * 3) : 0, pal.ember));
     }

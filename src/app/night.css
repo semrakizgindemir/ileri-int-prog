@@ -45,3 +45,6 @@
 
 /* Sahne iki görünümde başka şey anlatır: açıklaması da değişir. */
 :root[data-mode="dark"] .only-day, :root[data-mode="light"] .only-night { display: none; }
+
+/* Ormanın önündeki küçük yazı okunsun. */
+:root[data-mode="dark"] .hero-hint { width: fit-content; padding: 0.15rem 0.5rem; margin-left: -0.5rem; background: color-mix(in srgb, var(--bg) 72%, transparent); }

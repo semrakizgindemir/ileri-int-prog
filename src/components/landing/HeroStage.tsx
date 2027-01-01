@@ -47,7 +47,7 @@ export default function HeroStage({ phase, dates, action }: {
     const still = reducedMotion(), root = document.documentElement;
     let pal = currentPal();
     const scene = new PixelScene(c, ctx, pal, phase, 0.8, still);
-    scene.trees = TREES; scene.grove = "pine";
+    scene.trees = TREES; scene.grove = "pine"; scene.accent = 0.14;
     const dinoAt = (i: number) => (window.innerWidth < 700 ? Math.max(0.09, XS[i]! - 0.05) : XS[i]! - 0.04);
     // Ziyaretçi bir durak seçene kadar oyun kendi kendine oynanır (gösterim).
     let at = phase, chosen = false;
