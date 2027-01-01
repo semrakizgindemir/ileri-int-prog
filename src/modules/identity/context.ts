@@ -3,23 +3,22 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { can, type Action, type Resource } from "./authorization";
+import { sessionCookie } from "./cookie";
 import { loadActor } from "./service";
 import { limitWrites } from "./rate-limit";
 import { validateSession } from "./session";
 
-const PROD = process.env.NODE_ENV === "production";
-// __Host- öneki: çerez yalnızca Secure + Path=/ + Domain'siz kabul edilir (alt alan adlarından çerez enjeksiyonu engellenir).
-export const SESSION_COOKIE = PROD ? "__Host-session" : "session";
-
 export async function setSessionCookie(token: string, expiresAt: Date) {
-  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, secure: PROD, sameSite: "lax", path: "/", expires: expiresAt });
+  const { name, secure } = sessionCookie();
+  (await cookies()).set(name, token, { httpOnly: true, secure, sameSite: "lax", path: "/", expires: expiresAt });
 }
 export async function clearSessionCookie() {
   // delete() Secure eklemez; tarayıcı __Host- çerezi için Secure'suz Set-Cookie'yi yok sayar. Aynı niteliklerle süresi sıfırlanır.
-  (await cookies()).set(SESSION_COOKIE, "", { httpOnly: true, secure: PROD, sameSite: "lax", path: "/", maxAge: 0 });
+  const { name, secure } = sessionCookie();
+  (await cookies()).set(name, "", { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: 0 });
 }
 export async function getSessionToken() {
-  return (await cookies()).get(SESSION_COOKIE)?.value;
+  return (await cookies()).get(sessionCookie().name)?.value;
 }
 
 /** İstemci IP'si hız sınırı içindir. Vercel/proxy bu başlığı kendisi yazar; doğrudan internete açık dağıtımda proxy arkasında çalıştırın. */
@@ -37,10 +36,16 @@ export const getCurrentUser = cache(async () => {
   return loaded ? { ...loaded, sessionId: session.sessionId } : null;
 });
 
-/** Oturumsuzsa girişe yönlendirir; `next` verilirse girişten sonra oraya dönülür (açık yönlendirme `safeNext` ile engellenir). */
+/**
+ * Oturumsuzsa girişe yönlendirir ve girişten sonra istenen sayfaya döndürür: QR yoklama ve e-posta bağlantıları kaybolmaz.
+ * Açık yönlendirme `safeNext` ile engellenir.
+ */
 export async function requireUser(next?: string) {
   const current = await getCurrentUser();
-  if (!current) redirect(next ? `/giris?next=${encodeURIComponent(next)}` : "/giris");
+  if (!current) {
+    const to = next ?? (await headers()).get("x-path");
+    redirect(to && to !== "/panel" ? `/giris?next=${encodeURIComponent(to)}` : "/giris");
+  }
   // Server Action çağrıları (yazma) kullanıcı başına sınırlanır (PDF 23); sayfa görüntüleme sayılmaz.
   if ((await headers()).has("next-action")) await limitWrites(current.user.id);
   return current;
