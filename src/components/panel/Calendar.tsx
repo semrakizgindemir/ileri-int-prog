@@ -32,6 +32,7 @@ export default function Calendar({ items }: { items: CalendarItem[] }) {
                   </div>
                 );
               })}
+              {Array.from({ length: (7 - ((lead + days) % 7)) % 7 }, (_, i) => <div key={`son-${i}`} className="bg-surface" />)}
             </div>
           </div>
         );

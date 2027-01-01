@@ -72,3 +72,29 @@ Kapsam: bütün sayfalar yedi rolle (ziyaretçi, aday, katılımcı, jüri, eği
 6. **Kapanış:** bütün testler, aynı düğme taraması, koyu/açık/telefon görüntüleri, belgeler
 
 Veritabanı şeması değişmez. Yerel örnek verinin yenilenmesi, commit, push ve yayın ayrıca sorulur.
+
+## İkinci tur: gereksiz ve çelişen içerik (1 Ocak 2027)
+Soru: her rolün her sayfasında bu bilgi gerekli mi, doğru mu, başka bir sayfayla çelişiyor mu?
+
+**Roller:** sekizi de PDF'te var, çıkarılmadı. Yardımcı eğitmenin yetkisi eğitmenle aynı, ücreti ayrı (PDF 07).
+
+| Bulgu | Durum |
+|---|---|
+| Kaan, başvurusu açık etkinliğin hem onaylı katılımcısı hem adayı | Düzeldi (örnek veri) |
+| Oyunu yayımlanmış takımın üç işi bitmemiş görünüyor | Düzeldi (örnek veri) |
+| Arşivdeki üç katılımcının başvurusu, jüri puanı ve sonucu yok | Düzeldi (örnek veri) |
+| Teslim tarihi yazılmadıysa süre sonuç töreninden sonra bitiyor | Düzeldi, testi var |
+| Puansız oyun sıralamada 0,00 ile birinci | Düzeldi |
+| Oturum yokken "QR yoklama başlat", fotoğraf yokken süzgeç, oylama yokken "0 halk oyu" | Düzeldi |
+| Yöneticiye kendi takımı, hakedişi, yoklaması gibi boş kişisel bölümler çıkıyor | Düzeldi, testi var |
+| Aynı şeyin iki adı: "Mentor desteği" ve "Destek talepleri" | Düzeldi |
+| Raporda `member.assign` gibi kodlar | Düzeldi |
+| Hızlı ikinci kayıtta yazılan siliniyor | Düzeldi; yük altında e2e yakaladı |
+
+**Semra'nın kararıyla yapıldı (1 Ocak):**
+
+| Konu | Sonuç |
+|---|---|
+| Biten etkinliğin iki ayrı sayfası | Tek sayfa: `/etkinlik/<ad>` arşivlenmişse `/arsiv/<ad>` adresine gider; takvim, ekip ve panel bağlantısı arşiv sayfasına taşındı |
+| Görevler, ikram planı, ekipman teslimi boş | Örnek kayıt eklendi |
+| Medya galerisi boş | Altı piksel çizim (`db/seed/media`), gerçek kişi fotoğrafı yok |

@@ -56,15 +56,17 @@ export default async function EventMediaPage({ params, searchParams }: { params:
           </>
         }
       />
-      <FilterForm className="flex flex-wrap items-end gap-3" aria-label="Galeriyi filtrele">
-        <div><label htmlFor="f-album" className="label-text">Albüm</label>
-          <select id="f-album" name="album" defaultValue={sp.album ?? ""} className="input"><option value="">Tümü</option>{gallery.albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></div>
-        <div><label htmlFor="f-tag" className="label-text">Etiket</label>
-          <select id="f-tag" name="etiket" defaultValue={sp.etiket ?? ""} className="input"><option value="">Tümü</option>{[...tagOptions.people, ...tagOptions.teams].map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
-        <div><label htmlFor="f-day" className="label-text">Gün</label><input id="f-day" type="date" name="gun" defaultValue={sp.gun ?? ""} className="input" /></div>
-        <button type="submit" className="btn">Filtrele</button>
-        {filtered && <Link href={`/panel/etkinlik/${event.slug}/medya`} className="btn btn-ghost">Temizle</Link>}
-      </FilterForm>
+      {(filtered || gallery.items.length > 0) && (
+        <FilterForm className="flex flex-wrap items-end gap-3" aria-label="Galeriyi filtrele">
+          <div><label htmlFor="f-album" className="label-text">Albüm</label>
+            <select id="f-album" name="album" defaultValue={sp.album ?? ""} className="input"><option value="">Tümü</option>{gallery.albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></div>
+          <div><label htmlFor="f-tag" className="label-text">Etiket</label>
+            <select id="f-tag" name="etiket" defaultValue={sp.etiket ?? ""} className="input"><option value="">Tümü</option>{[...tagOptions.people, ...tagOptions.teams].map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></div>
+          <div><label htmlFor="f-day" className="label-text">Gün</label><input id="f-day" type="date" name="gun" defaultValue={sp.gun ?? ""} className="input" /></div>
+          <button type="submit" className="btn">Filtrele</button>
+          {filtered && <Link href={`/panel/etkinlik/${event.slug}/medya`} className="btn btn-ghost">Temizle</Link>}
+        </FilterForm>
+      )}
       {gallery.items.length === 0 ? <Card><Empty title={filtered ? "Filtreye uyan paylaşım yok" : "Henüz fotoğraf yok"} icon={<Images aria-hidden />}>{filtered ? "Filtreyi temizleyip tekrar dene." : gallery.albums.length === 0 ? "Önce bir albüm oluştur, sonra fotoğraf paylaş." : "İlk fotoğrafı sen paylaş."}</Empty></Card> : (
         <div className="grid items-start gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
           {gallery.items.map((item) => (

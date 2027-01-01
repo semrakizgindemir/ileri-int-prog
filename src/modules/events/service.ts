@@ -199,6 +199,11 @@ export async function getEventProgress(
   return eventProgress({ ...event, stages: await repo.listStages(event.id), resultsAnnounced }, clock.now());
 }
 
+/** Takvimdeki yarışma aşamasının bitişi; aşama girilmediyse null. */
+export async function getCompetitionEnd(eventId: string): Promise<Date | null> {
+  return (await repo.listStages(eventId)).find((s) => s.kind === "competition")?.endsAt ?? null;
+}
+
 // ---------------------------------------------------------------- ana sayfa verisi (herkese açık; taslak asla dönmez)
 export async function getLandingData(clock: Clock = systemClock) {
   const now = clock.now();

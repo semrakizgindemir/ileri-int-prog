@@ -8,7 +8,7 @@ import { env } from "@/lib/env";
 import { getAttendanceMatrixAndHistory, getAttendanceReport, getMyAttendanceSummary } from "@/modules/attendance/service";
 import { ManualAttendanceForm, NotifyLowAttendanceButton, QrCheckInForm, QrIssueForm } from "@/modules/attendance/ui/AttendanceForms";
 import { getEventBySlug } from "@/modules/events/service";
-import { can } from "@/modules/identity/authorization";
+import { can, hasRole } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { listTrainingSessions } from "@/modules/training/service";
 
@@ -32,7 +32,7 @@ export default async function EventAttendancePage({
   // Rol izolasyonu: jüri 404 alır; yalnızca organizatör, eğitmen/yardımcı ve katılımcı erişir.
   const { actor } = await requireCan("attendance.access", { eventId: event.id });
   const canManage = can(actor, "attendance.manage", { eventId: event.id });
-  const canCheckIn = can(actor, "attendance.checkin", { eventId: event.id });
+  const canCheckIn = can(actor, "attendance.checkin", { eventId: event.id }) && (!canManage || hasRole(actor, event.id, "participant"));
 
   const [sessions, report, matrix, mine] = await Promise.all([
     canManage ? listTrainingSessions(actor, event.id) : Promise.resolve([]),
@@ -57,7 +57,7 @@ export default async function EventAttendancePage({
         )}
       />
 
-      {canCheckIn && <Card title="Yoklama ver"><QrCheckInForm eventId={event.id} initialToken={sp.qr} /></Card>}
+      {canCheckIn && event.status !== "archived" && <Card title="Yoklama ver"><QrCheckInForm eventId={event.id} initialToken={sp.qr} /></Card>}
       {canCheckIn && mine && (
         <>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -104,7 +104,7 @@ export default async function EventAttendancePage({
                             );
                           })}
                           <td className="num">{r.attended}/{r.totalSessions}</td>
-                          <td className={`num font-medium ${r.belowThreshold ? "text-danger" : ""}`}>%{r.rate}{r.belowThreshold && <span className="sr-only"> (eşik altı)</span>}</td>
+                          <td className={`num font-medium ${r.belowThreshold ? "text-danger" : ""}`}>{report.totalSessions > 0 ? `%${r.rate}` : "—"}{r.belowThreshold && <span className="sr-only"> (eşik altı)</span>}</td>
                         </tr>
                       ))}
                     </tbody>

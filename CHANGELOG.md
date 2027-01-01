@@ -13,6 +13,13 @@
 - Otomatik seçim kaydetmeden önce sonucu gösterir.
 
 **Düzeltmeler**
+- Biten etkinliğin iki ayrı sayfası vardı; artık tek adresi arşiv sayfası.
+- Örnek veride görevler, ikram planı, ekipman teslimi ve medya galerisi dolu.
+- Teslim tarihi yazılmadıysa süre sonuç törenine kadar açık kalıyordu; artık yarışmayla biter.
+- Kayıt ekledikten hemen sonra yazılan ikinci kayıt siliniyordu.
+- Yöneticiye ait olmayan kişisel bölümler, puansız oyuna verilen birincilik, oturum yokken QR düğmesi, fotoğraf yokken süzgeç ve "0 halk oyu" kaldırıldı.
+- Raporlardaki işlem kodları Türkçe yazılır.
+- Örnek veri tutarlı: katılımcıların başvurusu var, bitmiş oyunun işleri bitti, arşivin jüri puanları ve sonucu görünür.
 - Açık/koyu geçişinde yoldaki ayçiçekleri ve ağaçlar eski hâlinde kalıyordu; artık yerinde dönüşür.
 - Safari'de yerel adreste oturum tutunmuyor, her tıklama girişe dönüyordu.
 - Bildirimler ve Hesabım açılınca etkinlik menüsü kayboluyordu; sayfa adları menüdekinden farklıydı; süzgeçler bütün sayfayı yeniliyordu.

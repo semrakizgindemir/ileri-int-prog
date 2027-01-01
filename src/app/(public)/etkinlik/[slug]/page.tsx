@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Countdown from "@/components/landing/Countdown";
 import PixelMark from "@/components/ui/PixelMark";
 import { formatDateTR } from "@/lib/datetime";
@@ -28,6 +28,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
   const actor = (await getCurrentUser())?.actor ?? null;
   const e = await getViewableEvent(actor, slug); // taslak: yalnızca yöneticiler; diğerleri 404
   if (!e) notFound();
+  if (e.status === "archived") redirect(`/arsiv/${e.slug}`); // biten etkinliğin tek sayfası arşivdir
   const [theme, stages, showcase, win, publishedGames, liveWall, publicResults] = await Promise.all([
     getTheme(e.id),
     getPublicStages(e.id),
@@ -62,7 +63,6 @@ export default async function EventPublicPage({ params }: { params: Promise<{ sl
               {publicResults && <Link href={`/etkinlik/${e.slug}/sonuclar`} className="pb">Sonuçları gör</Link>}
               {hasPanelAccess && <Link href={`/panel/etkinlik/${e.slug}`} className="pb">Etkinlik paneline git</Link>}
             </div>
-            {e.status === "archived" && <p className="mt-8 font-bold">Bu etkinlik tamamlandı.</p>}
           </div>
           <div>
             {e.status === "published" && e.startsAt && e.startsAt > new Date() && <Countdown target={e.startsAt.toISOString()} label="başlangıca kalan" />}

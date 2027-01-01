@@ -89,6 +89,14 @@ const ROLE_ACTIONS: Record<Role, ReadonlySet<Action>> = {
 };
 
 /** Varsayılan: REDDET. Etkinlik kapsamlı eylem etkinlik belirtilmeden asla izinli olmaz. */
+/**
+ * Kişinin etkinlikte gerçekten bu rolü var mı? Yetki değil, ekran içindir: sistem yöneticisi her şeyi yapabilir
+ * ama katılımcı ya da jüri değildir; "yoklamanı ver" gibi kişisel bölümler ona gösterilmez.
+ */
+export function hasRole(actor: Actor | null, eventId: string, role: Role): boolean {
+  return !!actor?.memberships.some((m) => m.eventId === eventId && m.role === role);
+}
+
 export function can(actor: Actor | null, action: Action, resource: Resource = {}): boolean {
   if (!actor) return false;
   if (actor.isSystemAdmin) return true;

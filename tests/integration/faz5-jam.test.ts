@@ -5,8 +5,9 @@ import { AppError } from "@/lib/errors";
 import { submitApplication } from "@/modules/applications/service";
 import { listTeamCreativeInputs, saveMyCreativeInput } from "@/modules/creative/service";
 import { updateSettings } from "@/modules/events/service";
+import { eventStages } from "@/modules/events/schema";
 import { __setStorageForTests } from "@/modules/files/storage";
-import { addDevlogEntry, createTeamTask, extendSubmissionDeadline, getVisibleTheme, setJamTheme, setSubmissionDeadline } from "@/modules/jam/service";
+import { addDevlogEntry, createTeamTask, extendSubmissionDeadline, getEffectiveDeadline, getVisibleTheme, setJamTheme, setSubmissionDeadline } from "@/modules/jam/service";
 import { buildZipBuffer } from "@/modules/submissions/html5-zip";
 import { finalizeGameVersion, readPublishedGameAsset, reviewGamePublication, uploadHtml5Version, upsertGame } from "@/modules/submissions/service";
 import { applyTeamFormation, getMyActiveTeam, previewTeamFormation, removeTeamMember } from "@/modules/teams/service";
@@ -41,6 +42,15 @@ async function setupJamWorld() {
 }
 
 describe("Faz 5 — Takımlar, Jam, Oyun Teslim ve HTML5 İzolasyon (PDF 10–12, 24)", () => {
+  it("teslim sonu ayrıca yazılmadıysa yarışmanın bitişidir; yazılınca o geçerlidir", async () => {
+    const { ev, org } = await setupJamWorld();
+    const jamEnd = new Date("2027-12-22T07:00:00Z");
+    await db().insert(eventStages).values({ eventId: ev.id, kind: "competition", startsAt: new Date("2027-12-20T07:00:00Z"), endsAt: jamEnd });
+    expect((await getEffectiveDeadline(ev.id)).effectiveDeadline).toEqual(jamEnd);
+    await setSubmissionDeadline(org, ev.id, { submissionDeadline: "2027-12-22T12:00" });
+    expect((await getEffectiveDeadline(ev.id)).effectiveDeadline).toEqual(new Date("2027-12-22T09:00:00Z"));
+  });
+
   it("kabul 10: yetersiz tasarımcıyla tutarsız takım üretilmez; yeterli olunca kurulur ve yaratıcı girdiler takıma açılır", async () => {
     const { admin, ev, org, addParticipant } = await setupJamWorld();
     const p1 = await addParticipant("p1@example.edu.tr", "202460001", "programmer");

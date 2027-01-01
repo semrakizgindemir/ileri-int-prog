@@ -35,7 +35,7 @@ export default async function EventAnnouncementsPage({ params }: { params: Promi
         }
       />
       <Card flush>
-        {list.length === 0 ? <Empty title="Henüz duyuru yok" icon={<Megaphone aria-hidden />}>İlk duyuruyu sağ üstteki düğmeyle oluştur.</Empty> : (
+        {list.length === 0 ? <Empty title="Henüz duyuru yok" icon={<Megaphone aria-hidden />}>{event.status === "archived" ? "Bu etkinlikte duyuru yapılmamış." : "İlk duyuruyu sağ üstteki düğmeyle oluştur."}</Empty> : (
           <ul className="divide-y divide-line">
             {list.map((a) => (
               <li key={a.id} className="py-4">

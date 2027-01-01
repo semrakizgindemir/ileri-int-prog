@@ -28,7 +28,7 @@ test("yayındaki etkinlik herkese açık; yönetim ayarları organizatöre özel
   expect((await page.goto("/etkinlik/game-jam-2027"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("BAUNTEK Game Jam IV");
   await loginOk(page, "katilimci@demo.example");
-  expect((await page.goto("/panel/etkinlik/game-jam-2027/ayarlar"))?.status()).toBe(404);
+  expect((await page.goto("/panel/etkinlik/game-jam-kamp-2026/ayarlar"))?.status()).toBe(404);
   expect((await page.goto("/panel/yonetim/etkinlikler"))?.status()).toBe(404);
 });
 
@@ -144,6 +144,6 @@ test("vitrin ve aşamalar: organizatör ekler, herkese açık sayfada görünür
 test("yetkisiz kullanıcı vitrin/aşama/tema ayar sayfalarında 404 görür", async ({ page }) => {
   await loginOk(page, "katilimci@demo.example");
   for (const p of ["ayarlar", "ayarlar/kurallar", "ayarlar/tema", "ayarlar/asamalar", "ayarlar/vitrin"]) {
-    expect((await page.goto(`/panel/etkinlik/game-jam-2027/${p}`))?.status()).toBe(404);
+    expect((await page.goto(`/panel/etkinlik/game-jam-kamp-2026/${p}`))?.status()).toBe(404);
   }
 });

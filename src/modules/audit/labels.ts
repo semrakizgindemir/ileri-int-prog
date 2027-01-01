@@ -1,6 +1,6 @@
 /** Denetim eylemlerinin Türkçe adları. Listede olmayan eylem kodu olduğu gibi gösterilir. */
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
-  "auth.login": "Giriş yaptı", "auth.login_failed": "Hatalı giriş denemesi", "auth.logout": "Çıkış yaptı",
+  "auth.login": "Giriş yaptı", "auth.demo_login": "Deneme hesabıyla girdi", "auth.login_failed": "Hatalı giriş denemesi", "auth.logout": "Çıkış yaptı",
   "auth.activated": "Hesabını etkinleştirdi", "auth.password_changed": "Parolasını değiştirdi",
   "auth.password_reset": "Parolasını sıfırladı", "auth.password_reset_requested": "Parola sıfırlama istedi",
   "user.create": "Hesap açtı", "user.register": "Kayıt oldu", "user.profile_update": "Profilini güncelledi",
@@ -36,8 +36,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "payroll.rate_set": "Saatlik tarife belirledi", "payroll.entry_create": "Hakediş oluşturdu", "payroll.entry_update": "Hakedişi güncelledi",
   "payroll.approve": "Hakedişi onayladı", "payroll.pay": "Hakedişi ödendi işaretledi", "payroll.adjust": "Hakedişe düzeltme ekledi",
   "budget.expense_add": "Gider ekledi", "budget.expense_void": "Gideri iptal etti", "budget.inventory_update": "Envanteri güncelledi", "budget.sponsor_status": "Sponsor durumunu değiştirdi",
+  "budget.equipment_loan": "Ekipman teslim etti", "budget.equipment_return": "Ekipmanı geri aldı",
   "media.moderate": "Medya paylaşımını denetledi", "announcement.create": "Duyuru yayınladı",
-  "certificate.issue": "Sertifika düzenledi", "certificate.bulk_issue": "Toplu sertifika düzenledi", "certificate.revoke": "Sertifika iptal etti",
+  "certificate.issue": "Sertifika düzenledi", "certificate.bulk_issue": "Toplu sertifika düzenledi", "certificate.revoke": "Sertifika iptal etti", "certificate.template": "Sertifika şablonunu güncelledi",
+  "email_template.update": "E-posta şablonunu güncelledi", "email_template.reset": "E-posta şablonunu ilk hâline döndürdü",
+  "question.create": "Başvuru sorusu ekledi", "question.delete": "Başvuru sorusunu sildi",
   "outbox.retry": "E-postayı yeniden kuyruğa aldı", "outbox.process_manual": "E-posta kuyruğunu çalıştırdı", "report.export": "Rapor dışa aktardı",
 };
 

@@ -67,10 +67,10 @@ export default function SceneStrip(p: Props) {
       {wide && (
         <div className="strip-names" aria-hidden={p.flags ? true : undefined}>
           {items.map((it, i) => {
-            const style = { left: `${xs[i]! * 100}%`, maxWidth: `${92 / items.length}%` };
+            const style = { left: `${xs[i]! * 100}%`, maxWidth: `${Math.min(92 / items.length, 200 * Math.min(xs[i]!, 1 - xs[i]!) - 1)}%` }; // kenardaki ad dışarı taşmasın
             return "waiting" in it && it.href
-              ? <Link key={i} href={it.href} style={style} data-alarm={it.waiting}>{it.label}</Link>
-              : <span key={i} style={style}>{it.label}</span>;
+              ? <Link key={i} href={it.href} style={style} data-alarm={it.waiting} title={it.label}><b>{it.label}</b></Link>
+              : <span key={i} style={style}><b>{it.label}</b></span>;
           })}
         </div>
       )}

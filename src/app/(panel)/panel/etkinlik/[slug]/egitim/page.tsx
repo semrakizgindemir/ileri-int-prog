@@ -55,7 +55,7 @@ export default async function EventTrainingPage({ params }: { params: Promise<{ 
         )}
       />
       {sessions.length === 0 ? (
-        <Card><Empty title="Henüz oturum yok" icon={<CalendarDays aria-hidden />}>{canManage ? "İlk oturumu sağ üstteki düğmeyle ekle." : "Oturumlar planlandığında burada görünür."}</Empty></Card>
+        <Card><Empty title="Henüz oturum yok" icon={<CalendarDays aria-hidden />}>{event.status === "archived" ? "Bu etkinlikte oturum yapılmamış." : canManage ? "İlk oturumu sağ üstteki düğmeyle ekle." : "Oturumlar planlandığında burada görünür."}</Empty></Card>
       ) : (
         <>
         <Card title="Takvim">

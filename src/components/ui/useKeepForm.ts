@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { startTransition, useActionState, useRef, type FormEvent } from "react";
 import { waitMessage } from "@/lib/wait";
 import { useFeedback } from "./Feedback";
 import { useModal } from "./Modal";
@@ -40,19 +40,15 @@ export function useKeepForm<TState extends BaseState = BaseState>(
       if (error) return { ...prev, ok: undefined, error } as Awaited<TState>;
       throw e;
     }
-    // Burada (effect'te değil): silinen satırın formu yenilemede DOM'dan kalkar, effect hiç çalışmazdı.
+    // İkisi de burada, effect'te değil: silinen satırın formu yenilemede DOM'dan kalkar, effect hiç çalışmazdı;
+    // ekleme formu da geç temizlenip hemen yazılmaya başlanan ikinci kaydı silerdi.
+    if (next?.ok && !next.error && options.resetOnOk) formRef.current?.reset();
     if (next?.ok && !next.error && (modal || options.toast)) {
       modal?.close();
       feedback.toast(next.ok);
     }
     return next as Awaited<TState>;
   }, {} as Awaited<TState>);
-
-  useEffect(() => {
-    if (options.resetOnOk && state.ok && !state.error) {
-      formRef.current?.reset();
-    }
-  }, [options.resetOnOk, state]);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

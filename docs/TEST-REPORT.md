@@ -1,6 +1,6 @@
 # Test raporu — 2026-12-23
 
-> **Yenileme, 2027-01-01** (yerel, üretim derlemesi): tip ve stil denetimi 0 hata ve 0 uyarı, birim 89/89, bütünleşik 139/139, uçtan uca 37/37 (Chrome). Ayrıca yedi rolle Safari motorunda (WebKit) düğme taraması ve pencere formları elle denendi. Aşağıdaki tablo 23 Aralık ölçümüdür.
+> **Yenileme, 2027-01-01** (yerel, üretim derlemesi): tip ve stil denetimi 0 hata ve 0 uyarı, birim 91/91, bütünleşik 140/140, uçtan uca 38/38 (Chrome). Ayrıca yedi rolle Safari motorunda (WebKit) düğme taraması ve pencere formları elle denendi. Aşağıdaki tablo 23 Aralık ölçümüdür.
 
 Ortam: yerel kap, Node 22, PostgreSQL 16, Chromium (Playwright). Veriler sentetiktir. Aynı adımlar `.github/workflows/ci.yml` içinde de koşar.
 

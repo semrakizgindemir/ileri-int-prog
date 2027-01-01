@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, type Actor } from "./authorization";
+import { can, hasRole, type Actor } from "./authorization";
 
 const E1 = "event-1", E2 = "event-2";
 const actor = (over: Partial<Actor> = {}): Actor => ({ userId: "u1", isSystemAdmin: false, memberships: [], ...over });
@@ -78,5 +78,20 @@ describe("can()", () => {
     for (const denied of ["judging.score", "judging.manage", "payroll.view_own", "payroll.manage", "budget.manage", "announcement.manage", "application.review", "training.manage", "attendance.manage", "team.manage"] as const) {
       expect(can(p, denied, { eventId: E1 }), denied).toBe(false);
     }
+  });
+});
+
+describe("hasRole()", () => {
+  it("sistem yöneticisi her şeyi yapabilir ama katılımcı ya da jüri sayılmaz", () => {
+    const admin = actor({ isSystemAdmin: true });
+    expect(can(admin, "attendance.checkin", { eventId: E1 })).toBe(true);
+    expect(hasRole(admin, E1, "participant")).toBe(false);
+  });
+
+  it("rolü yalnızca o etkinlikte sayar; oturumsuzda yoktur", () => {
+    const a = actor({ memberships: [{ eventId: E1, role: "jury" }] });
+    expect(hasRole(a, E1, "jury")).toBe(true);
+    expect(hasRole(a, E2, "jury")).toBe(false);
+    expect(hasRole(null, E1, "jury")).toBe(false);
   });
 });

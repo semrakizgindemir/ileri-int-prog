@@ -37,7 +37,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ slug: st
 
   const head = (
     <PageHeader
-      back={{ href: `/etkinlik/${event.slug}`, label: event.name }}
+      back={{ href: `/${event.status === "archived" ? "arsiv" : "etkinlik"}/${event.slug}`, label: event.name }}
       title="Başvuru"
       description={win.closesAt ? `Son başvuru: ${formatDateTR(win.closesAt, longDate)}` : undefined}
     />

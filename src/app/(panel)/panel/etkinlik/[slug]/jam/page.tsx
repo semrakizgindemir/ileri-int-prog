@@ -174,7 +174,7 @@ export default async function EventJamPage({ params, searchParams }: { params: P
         <Card><Empty title="Henüz bir takımda değilsin" icon={<UsersRound aria-hidden />}>Görevler, devlog ve destek bir takıma atandığında açılır.</Empty></Card>
       ) : (
         <>
-          <Tabs label="Takım çalışma alanı" base={base} active={tab} items={[{ key: "gorevler", label: "Görevler", count: workspace.tasks.length }, { key: "devlog", label: "Devlog", count: workspace.devlogs.length }, { key: "destek", label: "Mentor desteği", count: workspace.support.length }]} />
+          <Tabs label="Takım çalışma alanı" base={base} active={tab} items={[{ key: "gorevler", label: "Görevler", count: workspace.tasks.length }, { key: "devlog", label: "Devlog", count: workspace.devlogs.length }, { key: "destek", label: "Destek", count: workspace.support.length }]} />
 
           {tab === "gorevler" && (
             <Card title="Görevler" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Yeni görev</>} title="Yeni görev"><AddTaskForm eventId={event.id} teamId={teamId} members={teamMembersForForm} /></Modal>}>
@@ -215,8 +215,8 @@ export default async function EventJamPage({ params, searchParams }: { params: P
           )}
 
           {tab === "destek" && (
-            <Card title="Mentor desteği" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Destek iste</>} title="Destek iste"><CreateSupportForm eventId={event.id} teamId={teamId} /></Modal>}>
-              {workspace.support.length === 0 ? <Empty title="Destek talebin yok" icon={<LifeBuoy aria-hidden />}>Takıldığınız yerde mentorlardan yardım isteyin.</Empty> : (
+            <Card title="Destek talepleri" flush actions={<Modal className="btn btn-primary btn-sm" trigger={<><Plus aria-hidden />Destek iste</>} title="Destek iste"><CreateSupportForm eventId={event.id} teamId={teamId} /></Modal>}>
+              {workspace.support.length === 0 ? <Empty title="Destek talebin yok" icon={<LifeBuoy aria-hidden />}>Takıldığınız yerde eğitmenlerden yardım isteyin.</Empty> : (
                 <ul className="divide-y divide-line">
                   {workspace.support.map((s) => (
                     <li key={s.id} className="py-4">

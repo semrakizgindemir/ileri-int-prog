@@ -2,6 +2,21 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-01 — Boş bölümler doldu, arşiv tek sayfa
+- Yapıldı: örnek veriye 5 görev, 4 ikram, 2 ekipman teslimi, ikinci gider ve 6 galeri görseli eklendi. Görseller bu iş için çizilen piksel resimler; gerçek kişi ya da yer yok.
+- Karar (Semra): biten etkinliğin tek sayfası `/arsiv/<ad>`; eski adres oraya yönlenir.
+- Denendi: 91 birim, 140 bütünleşik, 38 uçtan uca test, tür ve stil denetimi, derleme; örnek veri iki kez üst üste yüklendi, kayıt çoğalmadı.
+- Not: yeni örnek kayıtlar yalnızca sıfırdan kurulan veritabanında tam görünür; eski veritabanında envanter zaten varsa görev ve ikram eklenmez.
+- Sırada: commit ve push onayı, ilk gerçek yayın (3 Ocak).
+
+## 2027-01-01 — İçerik ve mantık incelemesi: roller, örnek veri, sayfalar
+- Yapıldı: her sayfa her rolle açılıp metni okundu; soru "bu burada gerekli mi, doğru mu" idi. Bulgular ve durumları `docs/PLAN/09-site-incelemesi-2027-01-01.md`, "İkinci tur".
+- En çok örnek veri kendisiyle çelişiyordu: başvurusu açık etkinliğin onaylı katılımcısı, bitmiş oyunun bitmemiş işleri, başvurusuz arşiv katılımcıları.
+- Hata: teslim tarihi ayrıca yazılmadıysa etkinliğin bitişi sayılıyordu (sonuç töreninden sonra); artık yarışma aşamasının bitişi. Ekleme formu geç temizleniyor, hemen yazılan ikinci kaydı siliyordu.
+- Karar: rol çıkarılmadı; sekiz rolün hepsi PDF'te isteniyor.
+- Denendi: 91 birim, 140 bütünleşik, 38 uçtan uca test, tür ve stil denetimi, derleme.
+- Sırada: push onayı, ilk gerçek yayın (3 Ocak).
+
 ## 2027-01-01 — Koyu tema yazdan ayrıldı: sonbahar sırtı
 - Yapıldı: gece artık aynı kıyının karanlığı değil. `lib/pixel/autumn.ts`: çamlar, rüzgâr gülleri (fırtınada hızlanır), iki sıra sonbahar ağacı, savrulan ve yola biriken yapraklar. Açılış sahnesi de güllere döndü. Yaz kıyısı değişmedi.
 - Denendi: 89 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Boşlukla devralma Safari motorunda.
@@ -15,7 +30,7 @@ Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çal�
 ## 2027-01-01 — Safari girişi, Balıkesir kıyısı, koyu tema, akış düzeltmeleri
 - Yapıldı: Safari `http://localhost` üstünde `Secure` çerezi saklamadığı için her menü tıklaması girişe atıyordu; yerelde çerez `session` adıyla ve `Secure` olmadan verilir (`modules/identity/cookie.ts`), canlıda değişmez. Türbinlerin yerine Cunda evleri ve değirmeni, yelkenli, balıkçı, kumsal ve zeytinlik geldi. Oyun açılışta kendi kendine oynanır, boşluk kontrolü verir. Koyu tema, ilk açılış prototipinin (Yağmur, yandan dino, cam ekran) diline döndü.
 - Akış: Bildirimler ve Hesabım etkinliğin içinde açılır, menü kaybolmaz; "Etkinliklerim" geri bağlantısı; sayfa başlıkları menüdeki adla aynı; süzgeçler sayfayı yenilemez; süresi dolan yaratıcı girdi formu yerine gönderilen gösterilir; boş QR kodunda ne yapılacağı yazar.
-- Denendi: 88 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Safari motoruyla (WebKit) yedi rolde bütün sayfalar ve düğmeler gezildi.
+- Denendi: 88 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Safari motoruyla (WebKit) yedi rolde sayfalar gezildi, düğmelere basıldı. (Düzeltme: o turda yalnızca çalışıp çalışmadığına bakıldı; içerik ve mantık yukarıdaki turda incelendi.)
 - Ders: elle deneme yalnızca Chrome ile yapılmıştı, Safari'ye özgü hata bu yüzden kaçtı. Oturum ve çerez değişikliği iki tarayıcıda denenir.
 - Karar (Semra): türbin yok; koyu temanın temeli ilk açılış prototipi.
 - Sırada: commit ve push onayı, ilk gerçek yayın (3 Ocak).

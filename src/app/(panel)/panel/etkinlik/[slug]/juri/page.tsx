@@ -6,7 +6,7 @@ import { Badge, Card, Empty, PageHeader, Stat, Table, Tabs, pickTab } from "@/co
 import Modal from "@/components/ui/Modal";
 import { toLocalInput } from "@/lib/datetime";
 import { getEventBySlug } from "@/modules/events/service";
-import { can } from "@/modules/identity/authorization";
+import { can, hasRole } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 import { listEventMembers } from "@/modules/identity/service";
 import { AWARD_KIND } from "@/modules/judging/labels";
@@ -34,9 +34,10 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
   const isManager = can(actor, "judging.manage", { eventId: event.id });
   const isJuror = can(actor, "judging.score", { eventId: event.id });
   if (!isManager && !isJuror) notFound();
+  const ownScoring = isJuror && (!isManager || hasRole(actor, event.id, "jury"));
 
   const [jurorData, setup, results, members] = await Promise.all([
-    isJuror ? listMyJuryAssignmentsDetailed(actor, event.id) : Promise.resolve(null),
+    ownScoring ? listMyJuryAssignmentsDetailed(actor, event.id) : Promise.resolve(null),
     isManager ? getJudgingSetup(actor, event.id) : Promise.resolve(null),
     isManager ? getEventResults(actor, event.id) : Promise.resolve(null),
     isManager ? listEventMembers(actor, event.id) : Promise.resolve([]),
@@ -70,7 +71,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
         actions={results?.announced && <Link href={`/etkinlik/${event.slug}/sonuclar`} className="btn"><ExternalLink aria-hidden />Sonuç sayfası</Link>}
       />
 
-      {isJuror && jurorData && (jurorData.assignments.length === 0 ? (
+      {jurorData && (jurorData.assignments.length === 0 ? (
         <Card><Empty title="Sana atanan oyun yok" icon={<Scale aria-hidden />}>Organizatör atama yaptığında oyunlar burada listelenir.</Empty></Card>
       ) : jurorData.assignments.map((a) => (
         <JurorEvaluationCard
@@ -129,7 +130,7 @@ export default async function EventJuryPage({ params, searchParams }: { params: 
                   <thead><tr><th scope="col">Sıra</th><th scope="col">Oyun</th><th scope="col" className="num">Ağırlıklı puan</th><th scope="col" className="num">Onaylı jüri</th><th scope="col" className="num">Halk oyu</th></tr></thead>
                   <tbody>
                     {results.ranking.map((r) => (
-                      <tr key={r.gameId}><td className="font-semibold">{r.rank}</td><td><div className="font-medium">{r.title}</div><div className="hint">{r.teamName}</div></td><td className="num font-medium">{r.weightedScore.toFixed(2)}</td><td className="num">{r.evaluationCount}</td><td className="num">{r.publicVotes}</td></tr>
+                      <tr key={r.gameId}><td className="font-semibold">{r.evaluationCount > 0 ? r.rank : "—"}</td><td><div className="font-medium">{r.title}</div><div className="hint">{r.teamName}</div></td><td className="num font-medium">{r.evaluationCount > 0 ? r.weightedScore.toFixed(2) : "Puan yok"}</td><td className="num">{r.evaluationCount}</td><td className="num">{r.publicVotes}</td></tr>
                     ))}
                   </tbody>
                 </Table>

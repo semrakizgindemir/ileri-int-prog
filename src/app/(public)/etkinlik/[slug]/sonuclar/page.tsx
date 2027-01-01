@@ -19,11 +19,12 @@ export default async function PublicResultsPage({ params }: { params: Promise<{ 
     getMyPublicVote(session?.actor ?? null, event.id),
   ]);
   if (!results) notFound();
+  const voted = results.ranking.some((r) => r.publicVotes > 0);
   const blocked = new Map(session ? await Promise.all(results.ranking.map(async (r) => [r.gameId, await getVoteBlock(session.actor, event.id, r.gameId)] as const)) : []);
 
   return (
     <main className="page">
-      <Link href={`/etkinlik/${event.slug}`} className="font-medium underline underline-offset-4">{event.name} sayfası</Link>
+      <Link href={`/${event.status === "archived" ? "arsiv" : "etkinlik"}/${event.slug}`} className="font-medium underline underline-offset-4">{event.name} sayfası</Link>
       <h1 className="mt-6">{event.name}: sonuçlar</h1>
 
       <section>
@@ -34,7 +35,7 @@ export default async function PublicResultsPage({ params }: { params: Promise<{ 
               <span className="w-14 font-pixel text-5xl leading-none text-accent">{r.rank}</span>
               <div className="min-w-0 flex-1">
                 <strong className="text-xl">{r.title}</strong>
-                <div className="text-muted">{r.teamName}, {r.weightedScore.toFixed(2)} puan, {r.publicVotes} halk oyu</div>
+                <div className="text-muted">{r.teamName}, {r.weightedScore.toFixed(2)} puan{voted && `, ${r.publicVotes} halk oyu`}</div>
               </div>
               {session && (myVote || !blocked.get(r.gameId)) && (
                 <PublicVoteButton eventId={event.id} gameId={r.gameId} votedGameId={myVote?.gameId ?? null} />

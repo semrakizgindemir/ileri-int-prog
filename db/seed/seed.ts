@@ -1,12 +1,13 @@
 // SADECE sentetik veri: uydurma kişiler, @demo.example alan adı. Gerçek öğrenci verisi asla buraya girmez.
 // Çalıştırma: npm run db:seed   (idempotent: tekrar çalıştırmak mükerrer kayıt üretmez)
 import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { admissionOffers } from "@/modules/admissions/schema";
 import { applications, departments, faculties } from "@/modules/applications/schema";
 import { attendanceRecords } from "@/modules/attendance/schema";
-import { budgetExpenses, budgetLines, inventoryItems, sponsorContributions } from "@/modules/budget/schema";
+import { budgetExpenses, budgetLines, equipmentLoans, inventoryItems, meals, organizerTasks, sponsorContributions } from "@/modules/budget/schema";
 import { certificates } from "@/modules/certificates/schema";
 import { creativeInputs } from "@/modules/creative/schema";
 import { events, eventShowcaseItems, eventStages, eventThemes, eventThemeVersions } from "@/modules/events/schema";
@@ -16,8 +17,8 @@ import type { Role } from "@/modules/identity/authorization";
 import { users } from "@/modules/identity/schema";
 import { assignMember, completeWithToken, createUser, issueToken, loadActor } from "@/modules/identity/service";
 import { devlogEntries, jamDeadlines, jamThemes, supportRequests, teamLinks, teamTasks } from "@/modules/jam/schema";
-import { awardResults, awards, juryAssignments, juryCriteria, juryCriteriaSets } from "@/modules/judging/schema";
-import { mediaAlbums } from "@/modules/media/schema";
+import { awardResults, awards, juryAssignments, juryCriteria, juryCriteriaSets, juryEvaluations, juryScores } from "@/modules/judging/schema";
+import { mediaAlbums, mediaComments, mediaItems, mediaLikes, mediaTags } from "@/modules/media/schema";
 import { announcements, inAppNotifications } from "@/modules/notifications/schema";
 import { payrollEntries } from "@/modules/payroll/schema";
 import { applicationEvaluations, selectionCriteria, selectionDecisions } from "@/modules/selection/schema";
@@ -144,7 +145,6 @@ const PEOPLE: { email: string; fullName: string; admin?: boolean; roles: [string
     email: "katilimci@demo.example",
     fullName: "Kaan Katılımcı",
     roles: [
-      ["game-jam-2027", "participant"],
       ["game-jam-kamp-2026", "participant"],
       ["game-jam-2026", "participant"],
     ],
@@ -553,9 +553,9 @@ async function main() {
   if (existingTasks.length === 0) {
     await db().insert(teamTasks).values([
       { teamId: kampTeam!.id, title: "Hareket ve çarpışma", status: "done", createdBy: partId, assigneeId: partId },
-      { teamId: kampTeam!.id, title: "Karakter animasyonları", status: "doing", createdBy: desId, assigneeId: desId },
-      { teamId: kampTeam!.id, title: "Ses dengesi", status: "todo", createdBy: prog2Id, assigneeId: prog2Id },
-      { teamId: kampTeam!.id, title: "Tarayıcı paketi", status: "todo", createdBy: prog2Id, assigneeId: partId },
+      { teamId: kampTeam!.id, title: "Karakter animasyonları", status: "done", createdBy: desId, assigneeId: desId },
+      { teamId: kampTeam!.id, title: "Ses dengesi", status: "doing", createdBy: prog2Id, assigneeId: partId },
+      { teamId: kampTeam!.id, title: "Tarayıcı paketi", status: "done", createdBy: prog2Id, assigneeId: prog2Id },
     ]);
   }
   const existingDevlogs = await db().select().from(devlogEntries).where(eq(devlogEntries.teamId, kampTeam!.id));
@@ -703,19 +703,40 @@ async function main() {
 
   const existingAlbums = await db().select().from(mediaAlbums).where(eq(mediaAlbums.eventId, evKamp));
   if (existingAlbums.length === 0) {
-    await db().insert(mediaAlbums).values([
-      { eventId: evKamp, title: "Açılış & Kamp Kareleri", visibility: "public", createdBy: orgId },
-      { eventId: evKamp, title: "Takım Masaları", visibility: "members", createdBy: partId },
-    ]);
+    const [shots, notes] = await db().insert(mediaAlbums).values([
+      { eventId: evKamp, title: "Oyunlardan kareler", visibility: "public", createdBy: orgId },
+      { eventId: evKamp, title: "Takım notları", visibility: "members", createdBy: partId },
+    ]).returning();
+    const teamIds = new Map((await db().select().from(teams).where(eq(teams.eventId, evKamp))).map((t) => [t.name, t.id]));
+    // Sentetik piksel çizimler (db/seed/media); gerçek kişi ya da yer fotoğrafı kullanılmaz.
+    for (const [i, [file, album, email, team, caption, likes, comment]] of ([
+      ["sis-bekcileri", shots!.id, "sis2@demo.example", "Sis Bekçileri", "Fener artık sisi açıyor", ["tasarimci@demo.example", "vagon1@demo.example", "ruzgar1@demo.example"], ["tasarimci@demo.example", "Işık çok iyi olmuş."]],
+      ["kod-ruzgari", shots!.id, "ruzgar1@demo.example", "Kod Rüzgârı", "Uçurtmanın ilk uçuşu", ["sis1@demo.example", "katilimci@demo.example"], null],
+      ["son-vagon", shots!.id, "vagon1@demo.example", "Son Vagon", "Bilet bulmacası bu vagonda geçiyor", ["dalga2@demo.example"], null],
+      ["yanki-koridoru", shots!.id, "tasarimci@demo.example", "Piksel Kaşifleri", "Koridorun kapak çizimi", ["sis2@demo.example", "programci2@demo.example"], ["sis1@demo.example", "Oynadık, renkler çok yakışmış."]],
+      ["renk-paleti", notes!.id, "tasarimci@demo.example", "Piksel Kaşifleri", "Renk paleti ve yürüme kareleri", ["katilimci@demo.example"], null],
+      ["bolum-plani", notes!.id, "sis1@demo.example", "Sis Bekçileri", "İkinci bölümün planı", [], null],
+    ] as [string, string, string, string, string, string[], [string, string] | null][]).entries()) {
+      const author = ids.get(email)!, key = randomUUID(), at = day(-7 + i, 16), data = readFileSync(new URL(`./media/${file}.png`, import.meta.url));
+      await putFile(key, data);
+      const [f] = await db().insert(files).values({
+        ownerUserId: author, eventId: evKamp, purpose: "media", originalName: `${file}.png`, detectedType: "png", mimeType: "image/png",
+        sizeBytes: data.length, sha256: createHash("sha256").update(data).digest("hex"), storageKey: key, createdAt: at,
+      }).returning();
+      const [m] = await db().insert(mediaItems).values({ albumId: album, eventId: evKamp, authorId: author, imageUrl: `/api/images/${f!.id}`, caption, createdAt: at }).returning();
+      await db().insert(mediaTags).values({ mediaId: m!.id, teamId: teamIds.get(team)!, createdBy: author });
+      if (likes.length > 0) await db().insert(mediaLikes).values(likes.map((e) => ({ mediaId: m!.id, userId: ids.get(e)! })));
+      if (comment) await db().insert(mediaComments).values({ mediaId: m!.id, authorId: ids.get(comment[0])!, body: comment[1], createdAt: new Date(at.getTime() + 3_600_000) });
+    }
   }
 
   const existingSponsors = await db().select().from(sponsorContributions).where(eq(sponsorContributions.eventId, evKamp));
   if (existingSponsors.length === 0) {
     await db().insert(sponsorContributions).values([
       { eventId: evKamp, sponsorName: "Sentetik Teknoloji A.Ş.", kind: "cash", amountKurus: 2500000, description: "Ana etkinlik desteği", status: "received", receivedAt: day(-22) },
-      { eventId: evKamp, sponsorName: "Kampüs Kahve (Sentetik)", kind: "in_kind", amountKurus: 600000, description: "48 saatlik ikram desteği", status: "received", receivedAt: day(-19) },
+      { eventId: evKamp, sponsorName: "Kampüs Kahve (Sentetik)", kind: "in_kind", amountKurus: 600000, description: "Kamp boyunca kahve ve çay", status: "received", receivedAt: day(-19) },
     ]);
-    const [l1] = await db()
+    const [l1, l2] = await db()
       .insert(budgetLines)
       .values([
         { eventId: evKamp, category: "İkram", title: "Kamp ve Jam yiyecek/içecek", type: "expense", plannedKurus: 1200000 },
@@ -723,11 +744,30 @@ async function main() {
       ])
       .returning();
     await db().insert(budgetExpenses).values([
-      { eventId: evKamp, lineId: l1!.id, amountKurus: 450000, description: "Açılış günü ikram ve su alımı", createdBy: orgId },
+      { eventId: evKamp, lineId: l1!.id, amountKurus: 450000, description: "Açılış günü ikram ve su alımı", spentAt: day(-18, 9), createdBy: orgId },
+      { eventId: evKamp, lineId: l2!.id, amountKurus: 185000, description: "Yaka kartı ve afiş baskısı", spentAt: day(-20, 14), createdBy: orgId },
     ]);
-    await db().insert(inventoryItems).values([
+    const [plug, hdmi] = await db().insert(inventoryItems).values([
       { eventId: evKamp, name: "Uzatma prizi (6'lı)", quantity: 15, unitCostKurus: 25000, owner: "BAUNTEK Ekibi" },
       { eventId: evKamp, name: "HDMI kablosu", quantity: 6, unitCostKurus: 18000, owner: "Salon Sorumlusu" },
+    ]).returning();
+    const loanTeams = new Map((await db().select().from(teams).where(eq(teams.eventId, evKamp))).map((t) => [t.name, t.id]));
+    await db().insert(equipmentLoans).values([
+      { eventId: evKamp, itemId: plug!.id, teamId: loanTeams.get("Sis Bekçileri")!, quantity: 1, loanedAt: day(-10, 11) },
+      { eventId: evKamp, itemId: hdmi!.id, teamId: loanTeams.get("Son Vagon")!, quantity: 1, loanedAt: day(-9, 13), returnedAt: day(-6, 17) },
+    ]);
+    await db().insert(organizerTasks).values([
+      { eventId: evKamp, title: "Yaka kartlarını bastır", assigneeId: orgId, dueAt: day(-19, 17), status: "done" },
+      { eventId: evKamp, title: "Açılış ikramını hazırla", assigneeId: orgId, dueAt: day(-18, 9), status: "done" },
+      { eventId: evKamp, title: "Açık destek taleplerini yanıtlat", assigneeId: orgId, dueAt: day(2, 17), status: "doing" },
+      { eventId: evKamp, title: "Kesinleşen oyunları jüriye ata", assigneeId: orgId, dueAt: day(31, 12), status: "todo" },
+      { eventId: evKamp, title: "Ödül töreni salonunu ayırt", dueAt: day(33, 17), status: "todo" },
+    ]);
+    await db().insert(meals).values([
+      { eventId: evKamp, servedAt: day(-18, 10), title: "Açılış ikramı", menu: "Poğaça, çay, su", headcount: 20 },
+      { eventId: evKamp, servedAt: day(-17, 12), title: "Öğle yemeği", menu: "Tavuklu ya da sebzeli sandviç, ayran", headcount: 16 },
+      { eventId: evKamp, servedAt: day(-10, 15), title: "Jam başlangıcı", menu: "Simit, kahve, çay", headcount: 16 },
+      { eventId: evKamp, servedAt: day(37, 16), title: "Ödül töreni ikramı", menu: "Kurabiye, limonata, çay", headcount: 40 },
     ]);
   }
 
@@ -804,6 +844,47 @@ async function main() {
     await db().update(games).set({ finalVersionId: v!.id }).where(eq(games.id, g!.id));
     const [a] = await db().insert(awards).values({ eventId: ev26, name: award, kind: "overall_rank", rankN: rank, sortOrder: rank - 1 }).returning();
     await db().insert(awardResults).values({ awardId: a!.id, gameId: g!.id, place: rank }).onConflictDoNothing();
+  }
+
+  // Arşivdeki üç katılımcının başvurusu: raporda katılımcı sayısı başvurudan çok görünmesin
+  for (const [i, [email, fullName, category]] of ([["katilimci@demo.example", "Kaan Katılımcı", "programmer"], ["tasarimci@demo.example", "Defne Tasarımcı", "designer"], ["programci2@demo.example", "Emre Geliştirici", "programmer"]] as const).entries()) {
+    const uid = ids.get(email)!, at = TR("2026-02-20T12:00:00"), key = randomUUID();
+    if ((await db().select().from(applications).where(and(eq(applications.eventId, ev26), eq(applications.userId, uid)))).length > 0) continue;
+    await putFile(key, SYNTHETIC_PDF);
+    const [f] = await db().insert(files).values({
+      ownerUserId: uid, eventId: ev26, purpose: "transcript", originalName: "ornek-transkript.pdf", detectedType: "pdf", mimeType: "application/pdf",
+      sizeBytes: SYNTHETIC_PDF.length, sha256: createHash("sha256").update(SYNTHETIC_PDF).digest("hex"), storageKey: key,
+    }).returning();
+    await db().insert(applications).values({
+      eventId: ev26, userId: uid, status: "accepted", studentStatus: "verified", fullName, studentNo: String(2024200001 + i), phone: "0555 000 00 02",
+      facultyId: category === "designer" ? gsf!.id : muh!.id, departmentId: category === "designer" ? gt!.id : bm!.id, grade: i + 1, gpa: "3.20", category, transcriptFileId: f!.id,
+      technologies: category === "designer" ? "Aseprite, Figma" : "Godot, Git", motivation: "Bir takımla baştan sona bir oyun bitirmek istiyorum.", createdAt: at, updatedAt: at,
+    });
+  }
+
+  // Arşivin jüri puanları: biten etkinliğin sonucu açıklanmış olur; puanlar ödül sırasıyla aynı
+  if ((await db().select().from(juryCriteriaSets).where(eq(juryCriteriaSets.eventId, ev26))).length === 0) {
+    const at = TR("2026-03-16T18:00:00");
+    await db().insert(juryCriteriaSets).values({ eventId: ev26, status: "draft" });
+    const crit = await db().insert(juryCriteria).values([
+      { eventId: ev26, key: "gameplay", label: "Oynanış ve eğlence", weight: 35, sortOrder: 0 },
+      { eventId: ev26, key: "theme", label: "Temaya uyum", weight: 25, sortOrder: 1 },
+      { eventId: ev26, key: "art_audio", label: "Görsel ve ses tasarımı", weight: 20, sortOrder: 2 },
+      { eventId: ev26, key: "polish", label: "Teknik bütünlük", weight: 20, sortOrder: 3 },
+    ]).returning();
+    await db().update(juryCriteriaSets).set({ status: "locked", lockedAt: at, lockedBy: orgId, announceAt: at, resultsPublished: true }).where(eq(juryCriteriaSets.eventId, ev26));
+    const given: Record<string, [scores: number[], feedback: string]> = {
+      "korfez-kosucusu": [[9, 8, 9, 9], "Kontroller akıcı, ilk dakikada eğlendiriyor."],
+      "zeytin-avcisi": [[8, 9, 7, 8], "Tema çok iyi kullanılmış, sesler geliştirilebilir."],
+      poyraz: [[7, 8, 8, 7], "Atmosfer güçlü, zorluk daha yavaş artabilir."],
+    };
+    for (const [slug, [scores, feedback]] of Object.entries(given)) {
+      const [g] = await db().select().from(games).where(eq(games.slug, slug));
+      await db().insert(juryAssignments).values({ eventId: ev26, jurorId: juryId, gameId: g!.id, assignedBy: orgId }).onConflictDoNothing();
+      const [ev] = await db().insert(juryEvaluations).values({ eventId: ev26, gameId: g!.id, jurorId: juryId, feedback }).returning();
+      await db().insert(juryScores).values(crit.map((c) => ({ evaluationId: ev!.id, criterionId: c.id, score: String(scores[c.sortOrder]) })));
+      await db().update(juryEvaluations).set({ status: "approved", approvedAt: at }).where(eq(juryEvaluations.id, ev!.id));
+    }
   }
 
   // Arşiv sertifikaları: 1 geçerli (katilimci), 1 iptal (doğrulama demosu için)

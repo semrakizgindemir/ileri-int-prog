@@ -5,7 +5,7 @@ import { systemClock, type Clock } from "@/lib/clock";
 import { db } from "@/lib/db";
 import { notFound, validationError } from "@/lib/errors";
 import { recordAudit } from "../audit/service";
-import { assertNotArchived, getEventsByIds } from "../events/service";
+import { assertNotArchived, getCompetitionEnd, getEventsByIds } from "../events/service";
 import { can, type Actor } from "../identity/authorization";
 import { isActiveTeamMember, listEventTeams } from "../teams/service";
 import * as repo from "./repo";
@@ -87,8 +87,9 @@ export async function getEffectiveDeadline(eventId: string): Promise<{ submissio
       extendedReason: dl.extendedReason,
     };
   }
-  const ev = (await getEventsByIds([eventId]))[0];
-  return { submissionDeadline: ev?.endsAt ?? null, extendedDeadline: null, effectiveDeadline: ev?.endsAt ?? null, extendedReason: null };
+  // Ayrıca yazılmadıysa teslim yarışmayla biter; etkinliğin bitişi sonuç törenini de kapsar, ondan sonrası geç olur.
+  const end = (await getCompetitionEnd(eventId)) ?? (await getEventsByIds([eventId]))[0]?.endsAt ?? null;
+  return { submissionDeadline: end, extendedDeadline: null, effectiveDeadline: end, extendedReason: null };
 }
 
 export async function setSubmissionDeadline(actor: Actor, eventId: string, input: unknown) {

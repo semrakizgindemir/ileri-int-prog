@@ -37,7 +37,7 @@ test("katılımcı girer, kendi etkinliklerini görür, çerez HttpOnly, çıkı
   await login(page, "katilimci@demo.example");
   await expect(page).toHaveURL(/\/panel$/);
   await expect(page.getByRole("heading", { name: /Merhaba, Kaan/ })).toBeVisible();
-  await expect(page.locator('a[href="/panel/etkinlik/game-jam-2027"]')).toBeVisible();
+  await expect(page.locator('a[href="/panel/etkinlik/game-jam-kamp-2026"]')).toBeVisible();
 
   // e2e yerel http adresinde koşar; canlıdaki __Host-session kuralı cookie.test.ts'te.
   const sessionCookie = async () => (await context.cookies()).find((c) => c.name === "session");
@@ -62,7 +62,7 @@ test("kabul 07: rolü olmayan kullanıcı etkinlik paneline giremez; var olmayan
 
 test("kabul 07: etkinlikte rolü olan kullanıcı paneline girer", async ({ page }) => {
   await loginOk(page, "katilimci@demo.example");
-  const ok = await page.goto("/panel/etkinlik/game-jam-2027");
+  const ok = await page.goto("/panel/etkinlik/game-jam-kamp-2026");
   expect(ok?.status()).toBe(200);
   await expect(page.getByRole("navigation", { name: "Etkinlik menüsü" }).getByRole("link", { name: "Şimdi" })).toHaveAttribute("aria-current", "page");
 });
@@ -121,10 +121,10 @@ test("yönetim sayfası yalnızca sistem yöneticisine açık (diğerleri 404)",
 
 test("üyeler sayfası: organizatör görür, katılımcı için 404", async ({ page }) => {
   await loginOk(page, "katilimci@demo.example");
-  expect((await page.goto("/panel/etkinlik/game-jam-2027/uyeler"))?.status()).toBe(404);
+  expect((await page.goto("/panel/etkinlik/game-jam-kamp-2026/uyeler"))?.status()).toBe(404);
   await page.context().clearCookies();
   await loginOk(page, "organizator@demo.example");
-  await page.goto("/panel/etkinlik/game-jam-2027/uyeler");
+  await page.goto("/panel/etkinlik/game-jam-kamp-2026/uyeler");
   await expect(page.getByRole("heading", { name: "Üyeler ve roller" })).toBeVisible();
   await expect(page.getByText("katilimci@demo.example")).toBeVisible();
 });

@@ -4,7 +4,7 @@ import { Badge, Card, Empty, Facts, PageHeader, Table } from "@/components/panel
 import { getCreativeConfig, getMyCreativeInput, isCreativeClosed, listCreativeCompletion } from "@/modules/creative/service";
 import CreativeForm from "@/modules/creative/ui/CreativeForm";
 import { getEventBySlug } from "@/modules/events/service";
-import { can } from "@/modules/identity/authorization";
+import { can, hasRole } from "@/modules/identity/authorization";
 import { requireCan } from "@/modules/identity/context";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +15,8 @@ export default async function EventCreativePage({ params }: { params: Promise<{ 
   const event = await getEventBySlug(slug);
   if (!event) notFound();
   const { actor } = await requireCan("event.panel.access", { eventId: event.id });
-  const canSubmit = can(actor, "creative.submit", { eventId: event.id });
   const canManage = can(actor, "creative.manage", { eventId: event.id });
+  const canSubmit = can(actor, "creative.submit", { eventId: event.id }) && (!canManage || hasRole(actor, event.id, "participant"));
   // Rol izolasyonu: jüri ve eğitmen yaratıcı girdi sayfasına giremez (404).
   if (!canSubmit && !canManage) notFound();
 

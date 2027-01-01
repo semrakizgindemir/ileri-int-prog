@@ -28,6 +28,25 @@ test("arşivlenmiş etkinlik panelde salt okunur görünür", async ({ page }) =
   await expect(page.locator("main form button:visible")).toHaveCount(0);
 });
 
+test("yöneticiye kişisel bölümler gösterilmez; biten etkinliğin sonucu açıktır", async ({ page }) => {
+  await page.goto("/gez");
+  await page.getByRole("button", { name: /Sistem yöneticisi.*Etkinlik açar/ }).first().click();
+  await page.waitForURL(/\/panel/);
+  const K = "/panel/etkinlik/game-jam-kamp-2026";
+  await page.goto(`${K}/yoklama`);
+  await expect(page.getByRole("heading", { name: "QR ile yoklama" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Yoklama ver" })).toHaveCount(0);
+  await page.goto(`${K}/yaratici`);
+  await expect(page.getByRole("heading", { level: 1, name: "Yaratıcı girdiler", exact: true })).toBeVisible();
+  await page.goto(`${K}/juri`);
+  await expect(page.getByText("Sana atanan oyun yok")).toHaveCount(0);
+  await page.goto("/etkinlik/game-jam-2026"); // biten etkinliğin iki adresi aynı sayfaya çıkar
+  await expect(page).toHaveURL(/\/arsiv\/game-jam-2026$/);
+  await page.getByRole("link", { name: "Jüri puanlarını gör" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Örnek Jam: sonuçlar" })).toBeVisible();
+  await expect(page.locator("main ol > li").first()).toContainText("Körfez Koşucusu");
+});
+
 test("bildirim ve hesap etkinliğin içinde açılır, soldaki menü kaybolmaz", async ({ page }) => {
   await page.goto("/gez");
   await page.getByRole("button", { name: /^\s*3?\s*Eğitmen/ }).first().click();

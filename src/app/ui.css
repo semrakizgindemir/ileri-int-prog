@@ -192,7 +192,8 @@
 .strip { position: relative; height: 20rem; overflow: hidden; background: var(--bg); }
 .strip canvas { display: block; width: 100%; height: 100%; }
 .strip-names { position: absolute; inset: auto 0 0; height: 4.6rem; pointer-events: none; }
-.strip-names > * { position: absolute; top: 1.35rem; translate: -50% 0; padding: 0.5rem; overflow: hidden; color: var(--over, #b4c3d9); font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.strip-names > * { position: absolute; top: 1.35rem; translate: -50% 0; width: max-content; padding: 0.5rem; color: var(--over, #b4c3d9); font-size: 0.9375rem; font-weight: 600; line-height: 1.25; text-align: center; }
+.strip-names b { display: -webkit-box; overflow: hidden; font-weight: inherit; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .strip-names a { pointer-events: auto; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .strip-names a:hover { color: var(--fg); text-decoration-thickness: 2px; }
 .strip-names [data-alarm="true"] { color: var(--accent); }

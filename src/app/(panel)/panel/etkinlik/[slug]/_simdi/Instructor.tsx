@@ -33,7 +33,7 @@ export default async function Instructor({ actor, event, base, phase, clock, now
           {open.length === 0 ? <p className="py-3 text-muted">Açık talep yok.</p> : (
             <ul>{open.map((s) => <li key={s.id}><Link href={`${base}/jam`} className="job"><span>{s.subject}</span><small>Yanıtla</small></Link></li>)}</ul>
           )}
-          <div className="mt-6 flex flex-wrap gap-3"><Link href={`${base}/yoklama`} className="btn">QR yoklama başlat</Link><Link href={`${base}/egitim`} className="btn">Oturumları aç</Link></div>
+          <div className="mt-6 flex flex-wrap gap-3">{sessions.length > 0 && <Link href={`${base}/yoklama`} className="btn">QR yoklama başlat</Link>}<Link href={`${base}/egitim`} className="btn">Oturumları aç</Link></div>
         </section>
         <section aria-labelledby="hakedis">
           <h2 id="hakedis" className="card-title">Hakedişim</h2>

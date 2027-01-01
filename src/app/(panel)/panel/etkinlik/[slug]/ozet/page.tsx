@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BarRow, Card, Empty, PageHeader, Table, dateTime } from "@/components/panel/ui";
 import { formatDateTR } from "@/lib/datetime";
+import { AUDIT_ACTION_LABELS } from "@/modules/audit/labels";
 import { listAuditLogs } from "@/modules/audit/service";
 import { getEventBySlug, listEventsForAdmin } from "@/modules/events/service";
 import { requireCan } from "@/modules/identity/context";
@@ -104,14 +105,13 @@ export default async function EventReportPage({ params }: { params: Promise<{ sl
       <Card title="Son işlemler" flush actions={actor.isSystemAdmin && <Link href={`/panel/yonetim/denetim?eventId=${event.id}`} className="link">Tüm denetim günlüğü</Link>}>
         {recentAudits.length === 0 ? <Empty title="Henüz işlem kaydı yok" /> : (
           <Table caption="Etkinlikteki son işlemler">
-            <thead><tr><th scope="col">Zaman</th><th scope="col">Kullanıcı</th><th scope="col">İşlem</th><th scope="col">Kaynak</th></tr></thead>
+            <thead><tr><th scope="col">Zaman</th><th scope="col">Kullanıcı</th><th scope="col">İşlem</th></tr></thead>
             <tbody>
               {recentAudits.map((row) => (
                 <tr key={row.log.id}>
                   <td className="whitespace-nowrap text-muted">{formatDateTR(row.log.at, dateTime)}</td>
                   <td>{row.actorName ?? "Sistem"}</td>
-                  <td className="font-medium">{row.log.action}</td>
-                  <td className="text-muted">{row.log.resourceType}</td>
+                  <td className="font-medium">{AUDIT_ACTION_LABELS[row.log.action] ?? row.log.action}</td>
                 </tr>
               ))}
             </tbody>
