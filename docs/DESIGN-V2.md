@@ -56,11 +56,12 @@ Kullanıcı: çöl teması projeye ve Balıkesir'e uymuyor; yöreyi **sis, yağm
 
 ## Yaz teması ve ortak dil (2027-01-01) — kullanıcı seçimi: aydınlıkta "B, gün doğumu"
 Bu bölüm yukarıdaki palet ve panel kararlarının yerine geçer.
-- **Koyu = yağmurlu gece, aydınlık = yaz sabahı.** Aynı yer, iki zaman. Gündüz katmanları arkadan öne: gök ve bulut, dağ, deniz ve ışıltısı, Cunda evleri ve değirmeni, tekneler, zeytinlik, kumsal ya da tarla, ayçiçekleri, toprak yol.
+- **Koyu = yağmurlu sonbahar gecesi, aydınlık = yaz sabahı.** Gündüz katmanları arkadan öne: gök ve bulut, dağ, deniz ve ışıltısı, Cunda evleri ve değirmeni, tekneler, zeytinlik, kumsal ya da tarla, ayçiçekleri, toprak yol.
 - **Renkler:** krem zemin, lacivert yazı, ayçiçeği sarısı dolgu, kiremit vurgu, deniz yeşili bağlantı. Sarı yazı krem üstünde okunmaz; dolgu (`--fill`) ile yazı (`--accent`) bu yüzden ayrı.
-- **Balıkesir kıyısı (kullanıcı kararı, 2027-01-01):** rüzgâr türbinleri kalktı. Yerine yazlık yerler: Cunda'nın taş evleri ve yel değirmeni, yelkenli ve balıkçı teknesi, şemsiyeli kumsal, zeytinlik. Organizatör panosunda takım = tekne; yelkeni inik olan yardım bekler.
+- **Balıkesir kıyısı (kullanıcı kararı, 2027-01-01):** aydınlıkta rüzgâr türbini yok. Yerine yazlık yerler: Cunda'nın taş evleri ve yel değirmeni, yelkenli ve balıkçı teknesi, şemsiyeli kumsal, zeytinlik. Yalnızca aydınlık görünümdedir.
+- **İki görünüm iki ayrı yer (kullanıcı kararı, 2027-01-01):** aydınlık = yaz kıyısı, koyu = rüzgârlı, yağmurlu sonbahar sırtı: çamlar, dönen rüzgâr gülleri, kızaran ağaçlar, savrulan ve yola biriken yapraklar. Engel gündüz ayçiçeği, gece sonbahar ağacı. Organizatör panosunda takım gündüz tekne, gece rüzgâr gülüdür; yardım bekleyenin yelkeni iner, gülü durur (`.only-day` / `.only-night` açıklamayı da değiştirir). Yazının arkasına düşen güller sise gömülür.
 - **Koyu görünümün dili (kullanıcı kararı, 2027-01-01):** temel, ilk açılış prototipidir (Yağmur paleti, yandan dino, cam ekran). Ufka batan çizgili ay, iki sıra çam, noktalı sis, yağmur, hafif ekran taraması; tuş ve pencerelerde çerçeve ve sert mavi gölge; piksel yazıda mavi gölge; sayfaların dibinde çam sırtı. Kurallar `app/night.css` içinde.
-- **Kod:** `lib/pixel/{coast,summer,palette,scene}.ts`, `globals.css` `[data-mode="light"]`, `night.css`. Tuval ve CSS renkleri `palette.test.ts` ile eşit tutulur.
+- **Kod:** `lib/pixel/{summer,coast}.ts` (gündüz), `autumn.ts` (gece), `{palette,scene}.ts`, `globals.css` `[data-mode="light"]`, `night.css`. Tuval ve CSS renkleri `palette.test.ts` ile eşit tutulur.
 - **Dino:** açılışta oyunu kendi kendine oynar, boşluk ya da dokunma kontrolü verir, durağa basınca oraya gider; hareket azaltma açıksa durur.
 - **Etkinlik teması:** sahne en yakın `data-palette` değerini kullanır; arşivlenen etkinlik kendi rengini korur.
 - **Arşivlenmiş etkinlik (panel):** üstte bant; formlar `data-archived` ile gizlenir, açık kalanlar `data-open` alır. Asıl kilit sunucudadır.

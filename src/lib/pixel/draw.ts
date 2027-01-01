@@ -39,11 +39,14 @@ export const TREES = {
     ["....#....", "....#....", "...###...", "...###...", "..#####..", "...###...", "..#####..", ".#######.", "..#####..", ".#######.", "#########", "....#....", "....#....", "....#....", "....#....", "....#...."]],
   round: [["..####..", ".######.", "########", "########", "########", ".######.", "...##...", "...##...", "...##...", "...##..."],
     ["...####...", "..######..", ".########.", "##########", "##########", "##########", ".########.", "..######..", "....##....", "....##....", "....##....", "....##....", "....##....", "....##....", "....##...."]],
+  // Sonbahar ağacı: a, o, r = ışıktan gölgeye yaprak, t = gövde
+  maple: [["..aa.oo.", ".aaaooo.", "aaoaoooo", "aaaooorr", ".aaotorr", "..attrr.", "...tt...", "...tt...", "...tt...", "..tttt.."],
+    ["...aa.oo..", "..aaaaooo.", ".aaoaooooo", "aaaaoooorr", "aaoaootoor", ".aaoottorr", "..aotoorr.", ".aaoottrrr", "aaoooottrr", ".ooo.ttrr.", "..o..tt...", "....ttt...", "....tt....", "....tt....", "....tt....", "...tttt..."]],
   // Ayçiçeği: y = taç yaprak, b = göbek, # = sap ve yaprak
   flower: [["..yyy..", ".yybyy.", "yybbbyy", "yybbbyy", ".yybyy.", "..yyy..", "...#...", ".#.#...", ".###.#.", "...###.", "...#..."],
     ["...yyy...", ".yyyyyyy.", ".yybbbyy.", "yybbbbbyy", "yybbbbbyy", "yybbbbbyy", ".yybbbyy.", ".yyyyyyy.", "...yyy...", "....#....", "....#....", ".##.#....", "..###.##.", "....###..", "....#....", "....#...."]],
 } as const;
-const PETAL: Record<string, string> = { y: "#ffc43d", b: "#7a4520" };
+const PETAL: Record<string, string> = { y: "#ffc43d", b: "#7a4520", a: "#ffc857", o: "#e8892d", r: "#b5501f", t: "#7d5238" };
 export const treeSet = (pal: ScenePal) => TREES[pal.trees];
 
 export function sprite(c: Ctx, rows: readonly string[], x: number, bottom: number, u: number, col: string, outline: string) {
@@ -116,14 +119,14 @@ export function splashes(c: Ctx, Wd: number, gy: number, Hd: number, t: number, 
   }
   c.globalAlpha = 1;
 }
-export function leaves(c: Ctx, Wd: number, Hd: number, t: number, amt: number, cols: readonly string[], speed: number) {
+export function leaves(c: Ctx, Wd: number, Hd: number, t: number, amt: number, cols: readonly string[], speed: number, size = 3) {
   const n = Math.round(46 * amt), span = Wd * 1.3;
   for (let i = 0; i < n; i++) {
-    const sz = hsh(i, 5) < 0.5 ? 3 : 4;
+    const sz = hsh(i, 5) < 0.5 ? size : size + 1, turn = size > 3 && Math.sin(t * (3 + hsh(i, 8) * 4) + i) > 0; // büyük yaprak döne döne uçar
     const x = ((((hsh(i, 1) * span - t * speed * (0.6 + hsh(i, 2) * 0.8)) % span) + span) % span) - Wd * 0.15;
     const y = ((hsh(i, 3) * Hd + t * Hd * (0.04 + 0.05 * hsh(i, 6))) % Hd) + Math.sin(t * 1.4 + i) * Hd * 0.015;
     c.fillStyle = cols[i % 3]!; c.globalAlpha = 0.9; c.fillRect(Math.round(x), Math.round(y), sz, sz);
-    if (hsh(i, 7) < 0.4) c.fillRect(Math.round(x) + sz, Math.round(y) + sz, sz - 1, sz - 1);
+    if (hsh(i, 7) < (size > 3 ? 0.8 : 0.4)) c.fillRect(Math.round(x) + sz, Math.round(y) + (turn ? -sz : sz), sz - 1, sz - 1);
   }
   c.globalAlpha = 1;
 }

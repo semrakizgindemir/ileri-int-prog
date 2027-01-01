@@ -13,7 +13,10 @@ import { listApplicationsForReview } from "@/modules/selection/service";
 import { listGamesForEvent } from "@/modules/submissions/service";
 import { Lead, PhaseStrip, type Clock } from "./Lead";
 
-/** Organizatör: her takım bir tekne. Yanıtlanmamış destek talebi olan takımın yelkeni iner. */
+/** Sahne gündüz körfez, gece rüzgârlı sırttır; açıklaması da görünüme göre değişir. */
+const ByMode = ({ day, night }: { day: string; night: string }) => <><span className="only-day">{day}</span><span className="only-night">{night}</span></>;
+
+/** Organizatör: her takım gündüz bir tekne, gece bir rüzgâr gülü. Yanıtlanmamış destek talebi olanın yelkeni iner, gülü durur. */
 export default async function Organizer({ actor, event, base, phase, clock, now }: {
   actor: Actor; event: { id: string }; base: string; phase: number; clock: Clock; now: Date;
 }) {
@@ -22,7 +25,7 @@ export default async function Organizer({ actor, event, base, phase, clock, now 
     listGamesForEvent(actor, event.id), listEventSupportRequests(actor, event.id), listAllTeamProgress(actor, event.id), getEffectiveDeadline(event.id),
   ]);
   const waiting = new Set(support.filter((s) => s.status === "open").map((s) => s.teamId));
-  // Yardım bekleyenler hem sahnede hem listede başta durur; sahneye en çok 10 tekne sığar.
+  // Yardım bekleyenler hem sahnede hem listede başta durur; sahneye en çok 10 takım sığar.
   const teams = [...progress].sort((a, b) => Number(waiting.has(b.teamId)) - Number(waiting.has(a.teamId)));
   const stuck = teams.filter((t) => waiting.has(t.teamId)).length;
 
@@ -45,11 +48,11 @@ export default async function Organizer({ actor, event, base, phase, clock, now 
     <>
       <Lead
         title={title}
-        note={teams.length > 0 ? (stuck > 0 ? "Yelkeni inik tekne, destek talebi yanıtlanmamış takım." : phase >= 5 ? "Takımlar ve oyunları aşağıda." : "Bütün teknelerin yelkeni açık.") : `Etkinlik ${PHASES[phase]} aşamasında.`}
+        note={teams.length > 0 ? (stuck > 0 ? <ByMode day="Yelkeni inik tekne, destek talebi yanıtlanmamış takım." night="Duran rüzgâr gülü, destek talebi yanıtlanmamış takım." /> : phase >= 5 ? "Takımlar ve oyunları aşağıda." : <ByMode day="Bütün teknelerin yelkeni açık." night="Bütün rüzgâr gülleri dönüyor." />) : `Etkinlik ${PHASES[phase]} aşamasında.`}
         clock={phase === 3 && end && end > now ? { at: end, label: "teslime kalan" } : clock}
       >
         {teams.length > 0
-          ? <SceneStrip weather={stuck > 0 ? 2 : 5} boats={teams.slice(0, 10).map((t) => ({ label: t.teamName, href: waiting.has(t.teamId) ? `${base}/jam?sekme=destek` : `${base}/jam`, waiting: waiting.has(t.teamId) }))} label={`${teams.length} takımdan ${stuck} tanesi yardım bekliyor. Her tekne bir takım.`} />
+          ? <SceneStrip weather={stuck > 0 ? 2 : 5} boats={teams.slice(0, 10).map((t) => ({ label: t.teamName, href: waiting.has(t.teamId) ? `${base}/jam?sekme=destek` : `${base}/jam`, waiting: waiting.has(t.teamId) }))} label={`${teams.length} takımdan ${stuck} tanesi yardım bekliyor.`} />
           : <PhaseStrip phase={phase} />}
       </Lead>
 

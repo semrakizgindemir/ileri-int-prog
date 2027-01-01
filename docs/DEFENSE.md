@@ -78,7 +78,7 @@ Her özellik bitince şablonla bir bölüm eklenir (`.claude/skills/defense-note
 **Canlı değişiklik provası:** Sertifika teslim koşulu `certificate.require_submission` ayarıyla panelden açılıp kapatılır.
 
 ## Panel arayüzü: süreç parkuru ve sağ panel — 2026-12-22
-- **Şimdi ekranı** (`panel/etkinlik/[slug]/_simdi/*`, sahne `components/panel/SceneStrip.tsx`, çizim `lib/pixel/scene.ts`): her rol önce sıradaki işini görür; sahnedeki bayrak ve tekneler gerçek veriyi gösterir. Aşama `modules/events/progress.ts` içindeki saf fonksiyonla tarihlerden hesaplanır (arşiv/sonuç açık → 5; jam bitti → 4; jam → 3; eğitim → 2; son başvuru geçti → 1; yoksa 0). Birim testli, sabit tarih yok.
+- **Şimdi ekranı** (`panel/etkinlik/[slug]/_simdi/*`, sahne `components/panel/SceneStrip.tsx`, çizim `lib/pixel/scene.ts`): her rol önce sıradaki işini görür; sahnedeki bayraklar ve takımlar (gündüz tekne, gece rüzgâr gülü) gerçek veriyi gösterir. Aşama `modules/events/progress.ts` içindeki saf fonksiyonla tarihlerden hesaplanır (arşiv/sonuç açık → 5; jam bitti → 4; jam → 3; eğitim → 2; son başvuru geçti → 1; yoksa 0). Birim testli, sabit tarih yok.
 - **Yetki:** menü yalnızca kullanıcının yetkili olduğu sayfaları gösterir (`eventNav`); asıl denetim yine her sayfada `requireCan`.
 - **Sağ panel:** `basvurular/@detay/(.)[id]` kesen rota. Listeden tıklanınca aday panelde, adres doğrudan açılınca tam sayfada gelir; ikisi de aynı `ReviewDetail` bileşenini, dolayısıyla aynı yetki denetimini kullanır.
 - **Canlı değişiklik provası:** yeni bir durak adı `PHASES` dizisinden, bir sayfanın durağı `eventNav.tsx` içindeki `stage` değerinden değişir.

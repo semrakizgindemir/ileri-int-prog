@@ -2,11 +2,12 @@
  * Açılış sahnesi: perspektifte dev yandan dinozor yaklaşır, kükrer, "cam ekran" çatlar ve kırılır;
  * dinozor hero'daki oyuncu boyutuna iner (handoff). Saf çizim + zaman fonksiyonu; DOM yok.
  */
+import { autumnTree, turbine } from "./autumn";
 import { boat, grain, mill, town } from "./coast";
 import { drawDino, drawFog, leaves, pineRidge, rain } from "./draw";
 import type { ScenePal } from "./palette";
 import { clouds, hill, sea } from "./summer";
-import { clamp, lerp, mix, rng } from "./util";
+import { clamp, hsh, lerp, mix, rng } from "./util";
 
 type Ctx = CanvasRenderingContext2D;
 export const T_ROAR = 3.0, T_CRACK = 3.3, T_BREAK = 3.8, HAND = 1.6, T_END = T_BREAK + 2.6, STEP_HZ = 2.3;
@@ -61,13 +62,16 @@ export class Stage {
       hill(c, W + 80, h0 - H * 0.04, H * 0.15, mix(q.far, pal.sky[1], 0.5), 21, px, W * 0.34, 0, 0.2);
       sea(c, W + 80, h0 - H * 0.045, H * 0.05, t, W / 2, px, q.sea, pal.sun2);
     } else pineRidge(c, W, h0, H * 0.1, mix(pal.sky[1], pal.fog, 0.5), 3, pz, 0);
-    // Ufuktaki kıyı: solda ve sağda mahalle, değirmen, açıkta iki tekne.
+    // Ufuk: gündüz kıyıdaki mahalle, değirmen ve tekneler; gece rüzgâr gülleri.
     const p = Math.max(2, grain(H) - 1), shore = () => h0;
-    if (pal.day) { boat(c, W * 0.38, h0 - H * 0.02, p, "sail", 0, t, pal); boat(c, W * 0.64, h0 - H * 0.015, p, "fisher", 1, t, pal); }
-    town(c, W * 0.16, shore, p, 7, 101, pal); town(c, W * 0.86, shore, p, 6, 103, pal); mill(c, W * 0.73, h0, p, t * 0.6, pal);
+    if (pal.day) {
+      boat(c, W * 0.38, h0 - H * 0.02, p, "sail", 0, t, pal); boat(c, W * 0.64, h0 - H * 0.015, p, "fisher", 1, t, pal);
+      town(c, W * 0.16, shore, p, 7, 101, pal); town(c, W * 0.86, shore, p, 6, 103, pal); mill(c, W * 0.73, h0, p, t * 0.6, pal);
+    } else for (let i = 0; i < 5; i++) turbine(c, W * (0.08 + 0.2 * i + 0.05 * hsh(i, 4)), h0 - H * 0.015, H * (0.2 - 0.02 * (i % 3)), t * 0.8 + i * 1.7, mix("#c3d1e6", pal.fog, 0.35));
     c.globalAlpha = 0.55; drawFog(c, W, h0 - H * 0.14, H * 0.2, pal, pal.mist, 8, 1, t * 14); c.globalAlpha = 1;
     if (pal.day) hill(c, W + 80, h0 + 2, H * 0.05, pal.day.hill, 33, Math.max(5, Math.round(H / 90)), W * 0.3, 0, 0.3);
     else pineRidge(c, W, h0 + 2, H * 0.06, mix(pal.ground, pal.fog, 0.3), 5, Math.round(pz * 0.8), 0);
+    if (!pal.day) for (let i = 0; i < 16; i++) autumnTree(c, W * ((i + 0.2 + 0.6 * hsh(i, 15)) / 16), h0 + H * 0.012, p, Math.floor(hsh(i, 16) * 42), 0.35, pal.ground);
     g = c.createLinearGradient(0, h0, 0, H); g.addColorStop(0, pal.day?.wheat ?? mix(pal.ground, pal.fog, 0.5)); g.addColorStop(0.35, pal.ground); g.addColorStop(1, pal.day ? mix(pal.ground, "#b9742a", 0.3) : mix(pal.ground, "#000000", 0.5));
     c.fillStyle = g; c.fillRect(-80, h0, W + 160, H - h0 + 80);
     c.strokeStyle = pal.grid; c.lineWidth = 2;

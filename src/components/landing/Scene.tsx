@@ -7,7 +7,7 @@ import { RunnerGame } from "@/lib/pixel/runner";
 import { PixelScene } from "@/lib/pixel/scene";
 import { elapsed } from "@/lib/pixel/util";
 
-/** Giriş ekranlarının arka planı: ana sayfadaki kıyı, kendi kendine koşan dinozorla. Oynanmaz, yalnızca görseldir. */
+/** Giriş ekranlarının arka planı: ana sayfadaki manzara, kendi kendine koşan dinozorla. Oynanmaz, yalnızca görseldir. */
 export default function Scene() {
   const cv = useRef<HTMLCanvasElement>(null);
 

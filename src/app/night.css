@@ -42,3 +42,6 @@
   background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px); mix-blend-mode: multiply;
 }
 @media (max-width: 960px) { :root[data-mode="dark"] .side { border-right: 0; border-bottom: 3px solid var(--shadow-c); } }
+
+/* Sahne iki görünümde başka şey anlatır: açıklaması da değişir. */
+:root[data-mode="dark"] .only-day, :root[data-mode="light"] .only-night { display: none; }

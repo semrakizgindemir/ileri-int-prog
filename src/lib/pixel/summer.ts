@@ -1,6 +1,5 @@
-/** Körfez manzarası. Gündüz: bulut, Kaz Dağı sırtı, adalar, zeytinlik, mahalle, kumsal, tarla. Gece: aynı kıyı, çam ve ay ışığı. */
+/** Aydınlık görünümün manzarası, yazın körfez: bulut, Kaz Dağı sırtı, adalar, zeytinlik, mahalle, kumsal, tarla. Gecesi autumn.ts. */
 import { boat, grain, mill, parasol, town } from "./coast";
-import { drawFog, pineRidge } from "./draw";
 import type { ScenePal } from "./palette";
 import { clamp, hsh, mix, smooth } from "./util";
 
@@ -21,7 +20,7 @@ export function hill(c: Ctx, W: number, base: number, h: number, color: string, 
   }
 }
 /** Aynı tepenin x noktasındaki üst kenarı (ekran y). */
-const crest = (base: number, h: number, seed: number, px: number, wave: number, off: number, low: number) => (x: number) =>
+export const crest = (base: number, h: number, seed: number, px: number, wave: number, off: number, low: number) => (x: number) =>
   base - Math.round((h * (low + (1 - low) * ridge((Math.floor((x + off) / px) * px) / wave, seed))) / px) * px;
 export function clouds(c: Ctx, W: number, H: number, t: number, amt: number, px: number, color: string, shade: string) {
   if (amt <= 0.02) return;
@@ -88,7 +87,7 @@ function shore(c: Ctx, W: number, H: number, gy: number, px: number, off: number
   }
 }
 export type SkyTone = { mid: string; low: string; sun: string; sunX: number; cloud: number };
-type View = { W: number; H: number; gy: number; px: number; t: number; off: number; pal: ScenePal; w: SkyTone };
+export type View = { W: number; H: number; gy: number; px: number; t: number; off: number; pal: ScenePal; w: SkyTone };
 /** Kıyıdaki sabit parçalar: sırtın üstünde mahalle ve değirmen, açıkta tekneler. Kaydıkça sırayla gelir. */
 function harbour(c: Ctx, v: View, hz: number, top: (x: number) => number, off: number) {
   const { W, H, t, pal } = v, p = grain(H), cell = Math.max(p * 150, W * 0.5);
@@ -112,8 +111,7 @@ export const horizon = (H: number, gy: number, bay: boolean) => gy - H * (bay ? 
  */
 export function landscape(c: Ctx, v: View, bay = false) {
   const { W, H, gy, px, t, off, pal, w } = v, hz = horizon(H, gy, bay);
-  if (!pal.day) return nightCoast(c, v, hz, bay);
-  const q = pal.day, warm = (x: string, k: number) => mix(x, w.low, k), far = mix(q.far, w.mid, 0.3);
+  const q = pal.day!, warm = (x: string, k: number) => mix(x, w.low, k), far = mix(q.far, w.mid, 0.3);
   clouds(c, W, gy, t, w.cloud, px, "#ffffff", mix("#ffffff", w.mid, 0.5));
   hill(c, W, hz, H * 0.2, mix(far, w.mid, 0.34), 21, px, W * 0.34, off * 0.4, 0.15);
   hill(c, W, hz, H * 0.11, far, 27, px, W * 0.22, off * 0.7, 0.1);
@@ -130,39 +128,6 @@ export function landscape(c: Ctx, v: View, bay = false) {
   olives(c, W, gy, H * 0.14, 33, px, W * 0.3, off * 1.2, 0.35, warm(q.olive, 0.1), mix(pal.ink, q.wheat, 0.45));
   harbour(c, v, hz, crest(gy, H * 0.14, 33, px, W * 0.3, off * 1.2, 0.35), off * 1.2);
   shore(c, W, H, gy, px, off * 2, pal);
-}
-/** Yanan pencerelerin suya vuran ışığı: kıyıdan aşağı seyrelen kısa çizgiler. */
-function lampGlow(c: Ctx, x: number, half: number, y: number, h: number, p: number, t: number, color: string) {
-  c.fillStyle = color;
-  for (let i = 0; i < 34; i++) {
-    const d = hsh(i, 121) ** 1.6; c.globalAlpha = (1 - d) * (0.35 + 0.35 * Math.sin(t * (1 + hsh(i, 122)) + i));
-    if (c.globalAlpha > 0.02) c.fillRect(Math.round(x + (hsh(i, 123) - 0.5) * 2 * half), Math.round(y + p + d * h * 0.7), Math.round(p * (1.5 + 2 * hsh(i, 124))), Math.max(2, Math.round(p * 0.5)));
-  }
-  c.globalAlpha = 1;
-}
-/**
- * Aynı kıyının yağmurlu gecesi, açılış sahnesinin katmanlarıyla: ayın önünde iki sıra çam, noktalı sis, ay ışığı vuran
- * körfez, pencereleri yanan mahalle, en önde koyu çamlar. cloud burada sis miktarıdır.
- */
-function nightCoast(c: Ctx, v: View, hz: number, bay: boolean) {
-  const { W, H, gy, px, t, off, pal, w } = v, fog = mix(pal.fog, w.low, 0.3), water = mix(pal.ground, w.mid, 0.72), land = mix(pal.ground, w.mid, 0.3), moon = mix(w.sun, pal.line, 0.15);
-  const pz = clamp(Math.round(W / 84), 9, 20), cell = Math.max(4, Math.round(H / 105)), mist = clamp(w.cloud);
-  pineRidge(c, W, hz, H * 0.12, mix(w.mid, fog, 0.38), 3, pz, off * 0.3);
-  c.globalAlpha = 0.6; drawFog(c, W, hz - H * 0.16, H * 0.21, pal, 0.4 + mist * 0.5, cell, 1, t * 14 + off * 0.2); c.globalAlpha = 1;
-  pineRidge(c, W, hz + 2, H * 0.07, mix(pal.ground, w.mid, 0.55), 5, Math.round(pz * 0.85), off * 0.6);
-  sea(c, W, hz, gy - hz, t, w.sunX, px, water, moon);
-  const p = grain(H), gap = Math.max(p * 150, W * 0.5), glow = (o: number, y: number) => {
-    for (let k = Math.floor(o / gap) - 1; k * gap - o < W + gap; k++) { const big = ((k % 2) + 2) % 2 === 1; lampGlow(c, k * gap - o + gap * (big ? 0.5 : 0.28), p * (big ? 42 : 18), y, gy - y, p, t, pal.ember); }
-  };
-  if (bay) { harbour(c, v, hz, () => hz + 2, off); glow(off, hz); }
-  else {
-    fleet(c, v, hz, off * 0.95);
-    hill(c, W, gy, H * 0.13, land, 33, px, W * 0.3, off * 1.2, 0.35);
-    olives(c, W, gy, H * 0.13, 33, px, W * 0.3, off * 1.2, 0.35, mix(land, pal.tree, 0.22), pal.ground);
-    harbour(c, v, hz, crest(gy, H * 0.13, 33, px, W * 0.3, off * 1.2, 0.35), off * 1.2);
-  }
-  c.globalAlpha = 0.15 * (0.4 + mist); drawFog(c, W, hz + H * 0.01, (gy - hz) * 0.95, pal, 0.55, cell, 4, t * 22 + off); c.globalAlpha = 1;
-  if (!bay) pineRidge(c, W, gy, H * 0.055, mix(pal.ground, w.mid, 0.1), 7, Math.max(10, Math.round(W / 90)), off * 2);
 }
 /** Koşulan yer: çim şeridi, toprak, ardından piksel piksel sayfa rengine dağılan kum. */
 export function meadow(c: Ctx, W: number, gy: number, H: number, u: number, pal: ScenePal, off = 0) {

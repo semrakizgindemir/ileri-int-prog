@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * "Şimdi" ekranının sahnesi. Bayraklar: biten her işte biri yanar, dinozor son bitenin yanına koşar.
- * Tekneler: her takım bir tekne, yardım bekleyenin yelkeni inik. Veri değişince sahne canlı geçer.
+ * Takımlar: gündüz tekne, gece rüzgâr gülü. Yardım bekleyenin yelkeni iner, gülü durur. Veri değişince sahne canlı geçer.
  */
 export default function SceneStrip(p: Props) {
   const cv = useRef<HTMLCanvasElement>(null), scene = useRef<PixelScene | null>(null), wake = useRef(() => {});

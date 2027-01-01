@@ -1,7 +1,8 @@
 /**
  * Tek sahne, üç kullanım: ana sayfa vitrini (6 durak), takım panosu (bayrak = iş) ve organizatör panosu
- * (tekne = takım). Koşu oyunu da aynı arka planı kullanır (`backdrop` + `front`), geçişte görüntü kesilmez. Yalnızca çizer; ne anlama geldiğini çağıran bileşen verir. Metinler her zaman DOM'dadır.
+ * (gündüz tekne, gece rüzgâr gülü = takım). Koşu oyunu da aynı arka planı kullanır (`backdrop` + `front`), geçişte görüntü kesilmez. Yalnızca çizer; ne anlama geldiğini çağıran bileşen verir. Metinler her zaman DOM'dadır.
  */
+import { autumnRidge, litter, turbine } from "./autumn";
 import { boat, grain } from "./coast";
 import { drawDino, leaves, rain, splashes, sprite, treeSet } from "./draw";
 import type { ScenePal } from "./palette";
@@ -12,16 +13,16 @@ export type Weather = { sky: [string, string, string]; mist: number; rain: numbe
 
 /**
  * Süreç aşamalarıyla aynı sıra (events/progress PHASES). Koyu tema, açılıştaki "Yağmur" sahnesidir: lacivert gök, ufka
- * batan çizgili ay, çam sırtı, noktalı sis. Aşamadan aşamaya yağmurun şiddeti, yaprak ve ayın yüksekliği değişir.
+ * batan çizgili ay, çam sırtı, noktalı sis, rüzgâr gülleri, sonbahar ağaçları. Aşamadan aşamaya yağmurun şiddeti, yaprak ve ayın yüksekliği değişir.
  * sunY burada ayın merkezinin ufuktan yüksekliğidir (yarıçap cinsinden).
  */
 export const WEATHERS: readonly Weather[] = [
-  { sky: ["#060b16", "#1a2f52", "#6a88b4"], mist: 0.55, rain: 0.8, leaf: 0.25, sunX: 0.73, sunY: 0.72, sun: "#cfe0f5" },
-  { sky: ["#070d1a", "#1e3358", "#7088ae"], mist: 0.5, rain: 0.6, leaf: 1, sunX: 0.73, sunY: 0.8, sun: "#dbe4f0" },
-  { sky: ["#060b16", "#182c4e", "#5f7ea9"], mist: 0.7, rain: 0.9, leaf: 0.2, sunX: 0.74, sunY: 0.7, sun: "#c3d6ee" },
-  { sky: ["#04080f", "#12223e", "#4a678f"], mist: 0.6, rain: 1.5, leaf: 0.2, sunX: 0.75, sunY: 0.62, sun: "#b7cbe6" },
-  { sky: ["#070d1a", "#1d3560", "#7c97c2"], mist: 0.45, rain: 0.5, leaf: 0.25, sunX: 0.72, sunY: 0.9, sun: "#dde9f8" },
-  { sky: ["#081022", "#21406f", "#8eabd2"], mist: 0.35, rain: 0.3, leaf: 0.3, sunX: 0.7, sunY: 1.05, sun: "#f2f6fc" },
+  { sky: ["#060b16", "#1a2f52", "#6a88b4"], mist: 0.55, rain: 0.8, leaf: 0.8, sunX: 0.73, sunY: 0.72, sun: "#cfe0f5" },
+  { sky: ["#070d1a", "#1e3358", "#7088ae"], mist: 0.5, rain: 0.6, leaf: 1.8, sunX: 0.73, sunY: 0.8, sun: "#dbe4f0" },
+  { sky: ["#060b16", "#182c4e", "#5f7ea9"], mist: 0.7, rain: 0.9, leaf: 0.6, sunX: 0.74, sunY: 0.7, sun: "#c3d6ee" },
+  { sky: ["#04080f", "#12223e", "#4a678f"], mist: 0.6, rain: 1.5, leaf: 1.3, sunX: 0.75, sunY: 0.62, sun: "#b7cbe6" },
+  { sky: ["#070d1a", "#1d3560", "#7c97c2"], mist: 0.45, rain: 0.5, leaf: 1, sunX: 0.72, sunY: 0.9, sun: "#dde9f8" },
+  { sky: ["#081022", "#21406f", "#8eabd2"], mist: 0.35, rain: 0.3, leaf: 0.7, sunX: 0.7, sunY: 1.05, sun: "#f2f6fc" },
 ];
 /** Aynı aşamaların yaz karşılığı. mist burada bulut miktarıdır: gün doğumu, sabah, öğleden önce, rüzgârlı öğle, gün batımı, açık hava. */
 export const SUMMER: readonly Weather[] = [
@@ -33,7 +34,7 @@ export const SUMMER: readonly Weather[] = [
   { sky: ["#6cbfee", "#bde4f2", "#fff0c0"], mist: 0.2, rain: 0, leaf: 0.3, sunX: 0.72, sunY: 0.32, sun: "#ffe487" },
 ];
 
-/** x: 0–1 konum. waiting: yelkeni inik, yardım bekliyor. */
+/** Panodaki takım. x: 0–1 konum. waiting: yardım bekliyor; gündüz yelkeni iner, gece rüzgâr gülü durur. */
 export type Boat = { x: number; waiting: boolean };
 export type Flag = { x: number; on: boolean };
 
@@ -49,6 +50,8 @@ export class PixelScene {
   hideDino = false;
   /** Manzaranın son kayması (px). Oyundan sahneye, sahneden oyuna buradan devam edilir. */
   off = 0;
+  /** Rüzgâr güllerinin açısı: fırtınada hızlanır. */
+  private spin = 0;
   private base = 0;
   private stage: number;
   private now: Weather;
@@ -105,7 +108,7 @@ export class PixelScene {
     if (!pal.day) for (let i = 0; i < 70; i++) { c.globalAlpha = (0.12 + 0.34 * (0.5 + 0.5 * Math.sin(t * (1 + hsh(i, 6) * 3) + i))) * clamp(1.5 - w.rain, 0.35); c.fillStyle = "#ffffff"; c.fillRect(Math.round(hsh(i, 1) * W), Math.round(hsh(i, 2) * gy * 0.75), 3, 3); }
     c.globalAlpha = 1;
 
-    const phone = W < 700 && H > 500, bay = this.boats.length > 0, px = Math.max(4, Math.round(H / 90)), hz = horizon(H, gy, bay);
+    const phone = W < 700 && H > 500, board = this.boats.length > 0, bay = board && !!pal.day, px = Math.max(4, Math.round(H / 90)), hz = horizon(H, gy, bay);
     const R = pal.day ? (phone ? W * 0.1 : H * 0.13) : Math.min(H * (H > 500 ? 0.19 : 0.25), W * 0.25);
     const sx = (phone ? (pal.day ? 0.82 : 0.68) : w.sunX) * W, sy = pal.day ? (phone ? 0.3 : w.sunY) * gy : hz - R * w.sunY, b = pal.day ? px : Math.max(4, Math.round(R / 13));
     for (let y = -R; y <= R; y += b) {
@@ -116,10 +119,16 @@ export class PixelScene {
       for (let x = -R; x <= R; x += b) if (Math.hypot(x + b / 2, y + b / 2) <= R) c.fillRect(Math.round(sx + x), top, b + 0.5, b + 0.5);
     }
 
-    landscape(c, { W, H, gy, px, t, off, pal, w: { mid: w.sky[1], low: w.sky[2], sun: w.sun, sunX: sx, cloud: w.mist } }, bay);
-    if (this.boats.length) {
-      const p = grain(H) + (W > 900 ? 1 : 0), alarm = pal.day ? "#c8451a" : pal.ember;
-      this.boats.forEach((b, i) => boat(c, b.x * W, gy - H * (0.035 + 0.05 * (i % 2)), p, b.waiting ? "furled" : "sail", i, t, pal, b.waiting ? alarm : undefined));
+    const view = { W, H, gy, px, t, off, pal, w: { mid: w.sky[1], low: w.sky[2], sun: w.sun, sunX: sx, cloud: w.mist } };
+    if (pal.day) {
+      landscape(c, view, bay);
+      const p = grain(H) + (W > 900 ? 1 : 0);
+      this.boats.forEach((b, i) => boat(c, b.x * W, gy - H * (0.035 + 0.05 * (i % 2)), p, b.waiting ? "furled" : "sail", i, t, pal, b.waiting ? "#c8451a" : undefined));
+    } else {
+      this.spin += dt * (0.5 + w.rain * 0.5 + w.leaf * 0.35);
+      autumnRidge(c, view, hz, this.spin, board);
+      // Takım gülleri öndedir; yardım bekleyeninki durur, rengi döner ve ışığı yanar.
+      this.boats.forEach((b, i) => turbine(c, b.x * W, gy + 1, H * (i % 2 ? 0.44 : 0.5), b.waiting ? Math.PI / 2 : this.spin * 1.4 + i * 1.9, b.waiting ? pal.ember : pal.fg, b.waiting ? 0.6 + 0.4 * Math.sin(t * 3) : 0, pal.ember));
     }
     if (pal.day) { meadow(c, W, gy, H, this.u, pal, run); return; }
     c.fillStyle = pal.ground; c.fillRect(0, gy, W, H - gy);
@@ -130,13 +139,14 @@ export class PixelScene {
     // Zemin çizgileri öne geldikçe hızlanır.
     for (let i = 0; i < 46; i++) { const f = hsh(i, 8), span = W * 1.15, x = ((((hsh(i, 7) * span - run * (1 + f * 0.7)) % span) + span) % span) - W * 0.08; c.fillRect(Math.round(x), Math.round(gy + 10 + f * (H - gy - 14)), 8 + hsh(i, 9) * 16, 2); }
     c.globalAlpha = 1;
+    litter(c, W, gy, H - gy, this.u, run, pal);
   }
   /** Her şeyin önündeki hava: yağmur ve yaprak. */
   front() {
     const { ctx: c, W, H, gy, pal, now: w, time: t } = this;
     rain(c, W, H, this.still ? 1 : t, w.rain, mix(pal.fg, pal.fog, 0.4));
     if (!pal.day && !this.still) splashes(c, W, gy, H, t, w.rain, this.u, pal.line);
-    leaves(c, W, gy, t, w.leaf, pal.leaf, W * 0.1);
+    leaves(c, W, gy, t, w.leaf, pal.leaf, W * (pal.day ? 0.1 : 0.16), pal.day ? 3 : Math.max(3, this.u));
   }
 
   /** Bir kare ilerletir ve çizer. dt = saniye. */

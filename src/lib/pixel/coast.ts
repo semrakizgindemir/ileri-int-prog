@@ -1,9 +1,9 @@
 /**
  * Balıkesir'in yazlık kıyısı: Ayvalık'ın taş evleri, Cunda'nın yel değirmeni, körfezde yelkenliler ve balıkçı
- * tekneleri, kumsalda şemsiyeler. Gündüz ve gece aynı parçalar; gece pencereler yanar.
+ * tekneleri, kumsalda şemsiyeler. Yalnızca aydınlık görünümde çizilir.
  */
 import type { ScenePal } from "./palette";
-import { hsh, mix } from "./util";
+import { hsh } from "./util";
 
 type Ctx = CanvasRenderingContext2D;
 type Rows = readonly string[];
@@ -23,23 +23,14 @@ const PARASOL: Rows = ["....o....", "..yyoyy..", ".yyoooyy.", "yyyoooyyy", "....
 const WALLS = ["#f0c9a8", "#f6e3b4", "#fbf4e6", "#b9d3dc", "#e9b59c"], HULLS = ["#2f6f9f", "#c8452a", "#2c8a7a"], CLOTH = ["#e2552f", "#2f7fa0", "#ffb52e"];
 const DAY: Record<string, string> = { r: "#c5573a", c: "#8d5c46", o: "#fffaf0", g: "#3f7488", d: "#7a4a2c", n: "#6d4a33", s: "#ffffff", h: "#fffaf0", l: "#fffaf0", f: "#e2552f" };
 
-/** Renkler: gündüz olduğu gibi; gece göğe karışır, pencere ve fener yanar. */
-function tone(pal: ScenePal, v: number): Record<string, string> {
-  const m: Record<string, string> = { ...DAY, w: WALLS[v % WALLS.length]!, b: HULLS[v % HULLS.length]!, y: CLOTH[v % CLOTH.length]! };
-  if (pal.day) return m;
-  // Yelken ve küpeşte ay ışığını tutar; duvarlar gecenin mavisine döner ama evlerin rengi seçilir.
-  const shade = mix(pal.ground, pal.sky[1], 0.7);
-  for (const k of Object.keys(m)) m[k] = k === "s" || k === "h" ? mix(m[k]!, pal.line, 0.35) : mix(m[k]!, shade, k === "w" || k === "o" ? 0.68 : 0.56);
-  m.g = pal.ember; m.f = pal.ember;
-  return m;
-}
+const tone = (v: number): Record<string, string> => ({ ...DAY, w: WALLS[v % WALLS.length]!, b: HULLS[v % HULLS.length]!, y: CLOTH[v % CLOTH.length]! });
 
 // Parçalar bir kez küçük tuvale çizilir, her karede yalnızca kopyalanır.
 const cache = new Map<string, HTMLCanvasElement>();
 function stamp(id: string, rows: Rows, p: number, pal: ScenePal, v: number, over?: Record<string, string>) {
   const key = [id, p, pal.id, v, JSON.stringify(over ?? 0)].join("|"), hit = cache.get(key);
   if (hit) return hit;
-  const cv = document.createElement("canvas"), col = { ...tone(pal, v), ...over };
+  const cv = document.createElement("canvas"), col = { ...tone(v), ...over };
   cv.width = rows[0]!.length * p; cv.height = rows.length * p;
   const c = cv.getContext("2d")!;
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") { c.fillStyle = col[ch] ?? pal.fg; c.fillRect(x * p, y * p, p, p); } }));
@@ -61,7 +52,7 @@ export function town(c: Ctx, x: number, crest: (x: number) => number, p: number,
 /** Cunda'daki taş değirmen; altı yelkenli kanat ağır ağır döner. */
 export function mill(c: Ctx, x: number, base: number, p: number, angle: number, pal: ScenePal) {
   put(c, stamp("degirmen", MILL, p, pal, 2), x, base + p * 2);
-  const hy = base - p * 11.5, col = tone(pal, 0);
+  const hy = base - p * 11.5, col = tone(0);
   for (let b = 0; b < 6; b++) {
     const a = angle + (b * Math.PI) / 3, cx = Math.cos(a), sy = Math.sin(a);
     for (let s = 1; s <= 10; s++) {
@@ -75,9 +66,8 @@ export function boat(c: Ctx, x: number, water: number, p: number, kind: "sail" |
   const bob = Math.round(Math.sin(t * 1.3 + x * 0.02) * p * (kind === "furled" ? 0.3 : 0.7)), rows = kind === "sail" ? SAIL : kind === "fisher" ? FISHER : FURLED;
   const s = stamp(kind, rows, p, pal, v, alarm ? { b: alarm, f: alarm } : undefined);
   put(c, s, x, water + bob);
-  if (!pal.day && kind === "fisher") { c.fillStyle = pal.ember; c.globalAlpha = 0.5; for (let i = 1; i < 4; i++) c.fillRect(Math.round(x + p * (1 + Math.sin(t * 2 + i))), Math.round(water + p * i * 1.6), p * 2, Math.max(2, p / 2)); c.globalAlpha = 1; }
   // Su çizgisi: teknenin altında kısa parlak köpük.
-  c.globalAlpha = 0.55; c.fillStyle = pal.day ? "#ffffff" : pal.line;
+  c.globalAlpha = 0.55; c.fillStyle = "#ffffff";
   c.fillRect(Math.round(x - s.width * 0.42), Math.round(water + bob), Math.round(s.width * 0.84), Math.max(2, Math.round(p * 0.5)));
   c.globalAlpha = 1;
 }

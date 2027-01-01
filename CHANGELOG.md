@@ -3,7 +3,8 @@
 ## Yayınlanmadı
 **Yeni**
 - Aydınlık tema: gece sahnesinin yaz sabahı hâli.
-- Sahnelerde Balıkesir kıyısı: Cunda evleri, değirmen, yelkenliler, kumsal, zeytinlik. Organizatör ekranında her takım bir tekne.
+- Aydınlıkta Balıkesir kıyısı: Cunda evleri, değirmen, yelkenliler, kumsal, zeytinlik. Organizatör ekranında her takım bir tekne.
+- Koyuda ayrı bir manzara: sonbahar ağaçları, rüzgâr gülleri, savrulan yapraklar, yağmur. Takımlar burada rüzgâr gülü.
 - Koyu tema açılış sahnesinin diliyle yenilendi: ufka batan ay, çam sırtı, yağmur, çerçeveli tuşlar.
 - Ana sayfada oyun kendi kendine oynanır; boşluğa basınca kontrol ziyaretçiye geçer.
 - "Siteyi gez" (`/gez`): yedi rolle parolasız örnek giriş ve 20 maddenin ekranları. Yalnızca `DEMO_LOGIN=1` iken.

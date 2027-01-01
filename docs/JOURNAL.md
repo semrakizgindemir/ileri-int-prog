@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-01 — Koyu tema yazdan ayrıldı: sonbahar sırtı
+- Yapıldı: gece artık aynı kıyının karanlığı değil. `lib/pixel/autumn.ts`: çamlar, rüzgâr gülleri (fırtınada hızlanır), iki sıra sonbahar ağacı, savrulan ve yola biriken yapraklar. Açılış sahnesi de güllere döndü. Yaz kıyısı değişmedi.
+- Denendi: 88 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Boşlukla devralma Safari motorunda.
+- Karar (Semra): iki temanın akışı aynı olmamalı; koyu = sonbahar, yağmur, rüzgâr gülleri; yaz iyi. Aşağıdaki "türbin yok" kararı yalnızca aydınlık için geçerli.
+- Sırada: push onayı, ilk gerçek yayın (3 Ocak).
+
 ## 2027-01-01 — Safari girişi, Balıkesir kıyısı, koyu tema, akış düzeltmeleri
 - Yapıldı: Safari `http://localhost` üstünde `Secure` çerezi saklamadığı için her menü tıklaması girişe atıyordu; yerelde çerez `session` adıyla ve `Secure` olmadan verilir (`modules/identity/cookie.ts`), canlıda değişmez. Türbinlerin yerine Cunda evleri ve değirmeni, yelkenli, balıkçı, kumsal ve zeytinlik geldi. Oyun açılışta kendi kendine oynanır, boşluk kontrolü verir. Koyu tema, ilk açılış prototipinin (Yağmur, yandan dino, cam ekran) diline döndü.
 - Akış: Bildirimler ve Hesabım etkinliğin içinde açılır, menü kaybolmaz; "Etkinliklerim" geri bağlantısı; sayfa başlıkları menüdeki adla aynı; süzgeçler sayfayı yenilemez; süresi dolan yaratıcı girdi formu yerine gönderilen gösterilir; boş QR kodunda ne yapılacağı yazar.

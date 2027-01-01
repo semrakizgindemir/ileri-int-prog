@@ -14,7 +14,7 @@ export const ROLES: ReadonlyArray<{ as: DemoAccount; who: string; does: string; 
   { as: "egitmen", who: "Eğitmen", does: "Oturumlarını, yoklamayı ve takımların yardım isteklerini yönetir.", tryIt: "Yoklamada QR kod üret, tam ekran yansıt.", to: camp() },
   { as: "yardimci", who: "Yardımcı eğitmen", does: "Eğitmene destek olur, soruları yanıtlar, hakedişini görür.", tryIt: "Destek taleplerinden birini yanıtla.", to: camp("jam") },
   { as: "juri", who: "Jüri üyesi", does: "Atanan oyunları oynar, ölçütlere göre puanlar.", tryIt: "Oyunu aç, puan ver, taslak kaydet.", to: camp("juri") },
-  { as: "organizator", who: "Organizatör", does: "Başvurudan sertifikaya bütün etkinliği yürütür.", tryIt: "Teknelere bak: yelkeni inik olan takım yardım bekliyor.", to: camp() },
+  { as: "organizator", who: "Organizatör", does: "Başvurudan sertifikaya bütün etkinliği yürütür.", tryIt: "Sahneye bak: duran rüzgâr gülü (aydınlıkta yelkeni inik tekne) yardım bekleyen takım.", to: camp() },
   { as: "admin", who: "Sistem yöneticisi", does: "Etkinlik açar, kullanıcıları ve işlem kayıtlarını yönetir.", tryIt: "Denetim günlüğünde kimin ne yaptığını gör.", to: "/panel/yonetim/etkinlikler" },
 ];
 
