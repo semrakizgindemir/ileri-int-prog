@@ -12,6 +12,7 @@
 - Otomatik seçim kaydetmeden önce sonucu gösterir.
 
 **Düzeltmeler**
+- Açık/koyu geçişinde yoldaki ayçiçekleri ve ağaçlar eski hâlinde kalıyordu; artık yerinde dönüşür.
 - Safari'de yerel adreste oturum tutunmuyor, her tıklama girişe dönüyordu.
 - Bildirimler ve Hesabım açılınca etkinlik menüsü kayboluyordu; sayfa adları menüdekinden farklıydı; süzgeçler bütün sayfayı yeniliyordu.
 - Süresi dolan yaratıcı girdi formu hâlâ kaydedilebilir görünüyordu.

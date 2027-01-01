@@ -4,8 +4,9 @@ Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çal�
 
 ## 2027-01-01 — Koyu tema yazdan ayrıldı: sonbahar sırtı
 - Yapıldı: gece artık aynı kıyının karanlığı değil. `lib/pixel/autumn.ts`: çamlar, rüzgâr gülleri (fırtınada hızlanır), iki sıra sonbahar ağacı, savrulan ve yola biriken yapraklar. Açılış sahnesi de güllere döndü. Yaz kıyısı değişmedi.
-- Denendi: 88 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Boşlukla devralma Safari motorunda.
+- Denendi: 89 birim, 139 bütünleşik, 37 uçtan uca test, tür ve stil denetimi, derleme. Boşlukla devralma Safari motorunda.
 - Karar (Semra): iki temanın akışı aynı olmamalı; koyu = sonbahar, yağmur, rüzgâr gülleri; yaz iyi. Aşağıdaki "türbin yok" kararı yalnızca aydınlık için geçerli.
+- Ek (Semra): ana sayfanın koyu hâlinde engel yine yeşil çam, giriş ekranında sonbahar ağacı. Görünüm değişince yoldaki engeller de dönüşür (`RunnerGame.setTrees`); eskiden yalnızca yeni doğanlar değişiyordu.
 - Sırada: push onayı, ilk gerçek yayın (3 Ocak).
 
 ## 2027-01-01 — Safari girişi, Balıkesir kıyısı, koyu tema, akış düzeltmeleri

@@ -6,7 +6,7 @@
 import { clamp, rng } from "./util";
 
 export type Mode = "off" | "idle" | "demo" | "play" | "over";
-export type Obstacle = { x: number; w: number; sw: number; n: number; spr: readonly string[]; h: number };
+export type Obstacle = { x: number; w: number; sw: number; n: number; tall: boolean; spr: readonly string[]; h: number };
 export type Dust = { x: number; y: number; vx: number; vy: number; life: number; max: number; s: number };
 export type RunnerEvents = {
   onJump?: () => void; onLand?: () => void; onDie?: (score: number, isHi: boolean) => void; onMilestone?: (score: number) => void;
@@ -57,13 +57,23 @@ export class RunnerGame {
     return true;
   }
 
+  /** Alçak engeller en çok kaç tane yan yana durur: geniş olanlar aşılabilsin diye daha az. */
+  private lowMax() { return this.trees[0]![0]!.length > 6 ? 2 : 3; }
+  private shape(tall: boolean, n: number): Omit<Obstacle, "x"> {
+    const spr = this.trees[tall ? 1 : 0]!, sw = spr[0]!.length * this.u;
+    return { n, tall, spr, sw, w: n * sw + (n - 1) * this.u, h: spr.length * this.u };
+  }
+  /** Görünüm değişti: yoldaki engeller de yerlerinde yeni türe döner (ayçiçeği ↔ ağaç). */
+  setTrees(trees: RunnerGame["trees"]) {
+    this.trees = trees;
+    this.obs = this.obs.map((o) => { const s = this.shape(o.tall, o.tall ? o.n : Math.min(o.n, this.lowMax())); return { x: o.x + (o.w - s.w) / 2, ...s }; });
+  }
+
   private spawn() {
     const u = this.u, r = this.r, tall = r() < 0.45;
-    const lowW = this.trees[0]![0]!.length;
-    const n = tall ? 1 + (r() < 0.35 ? 1 : 0) : 1 + Math.floor(r() * (lowW > 6 ? 2 : 3));
-    const spr = this.trees[tall ? 1 : 0]!, sw = spr[0]!.length * u, w = n * sw + (n - 1) * u;
-    this.obs.push({ x: this.spawnAt, w, sw, n, spr, h: spr.length * u });
-    this.spawnAt += w + this.v * 0.8 + (24 + r() * 70) * u;
+    const o = this.shape(tall, tall ? 1 + (r() < 0.35 ? 1 : 0) : 1 + Math.floor(r() * this.lowMax()));
+    this.obs.push({ x: this.spawnAt, ...o });
+    this.spawnAt += o.w + this.v * 0.8 + (24 + r() * 70) * u;
   }
 
   /** Oyuncunun çarpışma kutusu engel kutusuyla kesişiyor mu? */

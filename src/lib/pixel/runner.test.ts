@@ -63,6 +63,20 @@ describe("RunnerGame", () => {
     }
   });
 
+  it("görünüm değişince yoldaki bütün engeller yerinde yeni türe döner", () => {
+    const g = make(); g.setMode("demo"); g.advance(8);
+    const centres = g.obs.map((o) => o.x + o.w / 2);
+    expect(centres.length).toBeGreaterThan(1);
+    for (const kind of ["flower", "maple", "pine"] as const) {
+      g.setTrees(TREES[kind]);
+      for (const o of g.obs) { expect(o.spr).toBe(TREES[kind][o.tall ? 1 : 0]); expect(o.h).toBe(o.spr.length * g.u); }
+      g.obs.forEach((o, i) => expect(o.x + o.w / 2).toBeCloseTo(centres[i]!));
+    }
+    let hit = false;
+    for (let i = 0; i < 60 * 40; i++) { if (i % 97 === 0) g.setTrees(TREES[i % 2 ? "flower" : "maple"]); g.update(1 / 60); if (g.hits()) hit = true; }
+    expect(hit).toBe(false);
+  });
+
   it("oyundan çıkınca gösterim sürer ve kendi kendine çarpmaz", () => {
     const g = make(); g.setMode("play");
     for (let i = 0; i < 60 * 30 && g.mode === "play"; i++) g.update(1 / 60);

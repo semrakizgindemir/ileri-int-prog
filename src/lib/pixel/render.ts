@@ -26,7 +26,7 @@ export class RunnerView {
 
   layout(pal: ScenePal) {
     const { scene: s, game: g } = this;
-    s.measure(); g.layout(s.W, s.H, s.gy, s.u); g.trees = treeSet(pal);
+    s.measure(); g.layout(s.W, s.H, s.gy, s.u); g.setTrees(treeSet(pal, s.grove));
   }
   /** Manzarayı sahnenin son kaldığı yerden sürdürür. */
   follow() { this.shift = this.scene.off - this.game.dist * 0.1; this.prev = this.game.dist; }

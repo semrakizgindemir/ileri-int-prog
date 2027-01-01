@@ -47,7 +47,8 @@ export const TREES = {
     ["...yyy...", ".yyyyyyy.", ".yybbbyy.", "yybbbbbyy", "yybbbbbyy", "yybbbbbyy", ".yybbbyy.", ".yyyyyyy.", "...yyy...", "....#....", "....#....", ".##.#....", "..###.##.", "....###..", "....#....", "....#...."]],
 } as const;
 const PETAL: Record<string, string> = { y: "#ffc43d", b: "#7a4520", a: "#ffc857", o: "#e8892d", r: "#b5501f", t: "#7d5238" };
-export const treeSet = (pal: ScenePal) => TREES[pal.trees];
+/** grove: gecenin ağacını sayfa seçebilir (ana sayfada çam); gündüz her yerde ayçiçeği. */
+export const treeSet = (pal: ScenePal, grove?: ScenePal["trees"]) => TREES[pal.day ? pal.trees : grove ?? pal.trees];
 
 export function sprite(c: Ctx, rows: readonly string[], x: number, bottom: number, u: number, col: string, outline: string) {
   const top = bottom - rows.length * u;

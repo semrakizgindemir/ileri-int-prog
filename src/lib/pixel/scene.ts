@@ -46,6 +46,8 @@ export class PixelScene {
   W = 0; H = 0; u = 4; gy = 0; time = 0;
   boats: Boat[] = []; flags: Flag[] = []; trees: number[] = [];
   dino = { x: 0.06, target: 0.06, dir: 1, step: 0, hop: 0 };
+  /** Gece yoldaki ağacın türü; verilmezse paletinki (sonbahar ağacı). */
+  grove?: ScenePal["trees"];
   /** Açılışta dev dinozor yerine geçene kadar küçük dinozor çizilmez. */
   hideDino = false;
   /** Manzaranın son kayması (px). Oyundan sahneye, sahneden oyuna buradan devam edilir. */
@@ -174,7 +176,7 @@ export class PixelScene {
       const go = Math.min(Math.abs(left), (W < 700 ? 0.3 : 0.24) * (1 + Math.abs(left) * 2.2) * dt);
       dino.x += go * dino.dir; dino.step += (go * W) / (18 * u);
     }
-    const tree = treeSet(pal)[0]!;
+    const tree = treeSet(pal, this.grove)[0]!;
     let lift = 0;
     for (const x of this.trees) {
       sprite(c, tree, x * W - (tree[0]!.length * u) / 2, gy, u, pal.tree, pal.ink);
