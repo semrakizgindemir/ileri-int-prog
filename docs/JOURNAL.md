@@ -2,6 +2,12 @@
 
 Kısa, tarihli kayıt: ne yapıldı, ne karar verildi, sırada ne var. Her çalışma oturumunun sonunda en üste yeni girdi eklenir. Ayrıntılı savunma anlatımı `DEFENSE.md`'de, kalıcı "unutma" listesi `KRITIK-NOTLAR.md`'de.
 
+## 2027-01-02 — Aydınlık görünüm fark edilsin
+- İstek (Semra): aydınlık görünüm güzel oldu, ziyaretçi onu açsın. Eski düğme yalnız bir simgeydi.
+- Yapıldı: açık sayfaların barındaki düğme gidilecek görünümün adını yazar ("Yaza geç" / "Geceye geç"). Telefonda barda yer olmadığından ana sayfada barın altında durur, öbür sayfalarda simge kalır. Varsayılan görünüm değişmedi (koyu).
+- Denendi: 1280, 375x812 ve 375x620 boyda iki görünüm; 237 birim ve bütünleşik, 38 uçtan uca test, tür ve stil denetimi, derleme.
+- Ölçüldü (canlı): uyanıkken ana sayfa yanıtı çoğunlukla 0,5-0,8 sn, boş kaldıktan sonra 1,4 sn. Açılış canlandırması yazıları 3,8 sn gizler; buna dokunulmadı.
+
 ## 2027-01-01 — Safari ve telefon denemesi
 - Denendi: canlı site Safari motorunda 1440 ve 390 genişlikte, 33 örnek girişle gezildi; bozuk sayfa ve yana taşma yok.
 - Hata: filtre ve yorum kutularının yazısı 15 pikseldi, iPhone dokununca sayfayı yakınlaştırabiliyordu. Dokunmatik ekranda 16 piksel oldu; fareyle görünüm değişmedi.

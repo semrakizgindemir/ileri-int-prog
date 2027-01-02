@@ -88,12 +88,14 @@ test("açık/koyu düğmesi görünümü değiştirir ve tercih yenilemede korun
   const html = page.locator("html");
   const background = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
   const dark = await background();
+  await expect(page.getByText("Yaza geç")).toBeVisible(); // ziyaretçi ikinci görünümü adından fark eder
   // Sunucuda çizilen düğme, sayfa etkileşime hazır olmadan tıklanırsa yanıt vermez; yalnızca mod hâlâ koyuyken yeniden tıklanır.
   await expect(async () => {
     if ((await html.getAttribute("data-mode")) === "dark") await page.getByRole("button", { name: "Açık / koyu görünüm" }).click();
     expect(await html.getAttribute("data-mode")).toBe("light");
   }).toPass();
   expect(await background()).not.toBe(dark);
+  await expect(page.getByText("Geceye geç")).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
 });

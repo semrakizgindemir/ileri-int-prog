@@ -165,6 +165,12 @@ body {
 .site-links a, .site-links button, .site-enter { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-weight: 600; cursor: pointer; }
 .site-links a:hover, .site-links button:hover, .site-enter:hover, .site-icon:hover { color: var(--accent); }
 .site-icon { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+/* Görünüm düğmesi: öbür görünümün adı yazar, yoksa ziyaretçi ikinci bir görünüm olduğunu fark etmiyor. */
+.site-mode { display: inline-flex; align-items: center; min-height: 44px; margin: 0 6px; padding: 0 14px; border: 2px solid var(--accent); color: var(--fg); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.site-mode:hover { background: var(--accent); color: var(--on-accent); }
+.site-mode > span:not(.sr-only) { display: inline-flex; align-items: center; gap: 8px; }
+.site-mode svg { width: 20px; height: 20px; }
+:root[data-mode="light"] .site-mode > .to-light, :root:not([data-mode="light"]) .site-mode > .to-dark { display: none; }
 .site-menu-btn { display: none; }
 .site-menu { position: fixed; inset: 76px 12px auto auto; margin: 0; min-width: 13rem; padding: 8px; border: 0; background: var(--surface); color: var(--fg); box-shadow: 0 5px 0 var(--drop, color-mix(in srgb, var(--bg) 55%, #000)); }
 .site-menu a { display: flex; align-items: center; min-height: 48px; padding: 0 14px; font-weight: 600; }
@@ -175,6 +181,10 @@ body {
   .site-menu-btn { display: grid; }
   .site-enter { padding: 0 8px; }
   .wordmark { font-size: 1.45rem; }
+  /* Barda yazıya yer yok: ana sayfada düğme barın altında durur, öbür sayfalarda yalnız simge kalır. */
+  .site-nav[data-over="true"] .site-mode { position: absolute; top: 70px; right: max(18px, 4vw); margin: 0; }
+  .site-nav:not([data-over="true"]) .site-mode { justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; }
+  .site-nav:not([data-over="true"]) .site-mode b { display: none; }
 }
 
 /* ---------- Ana sayfa sahnesi ---------- */
@@ -228,12 +238,17 @@ body {
   .hero-stops small { right: -2px; }
 }
 @media (max-width: 760px) {
-  .hero-copy { padding-top: 84px; }
+  .hero-copy { padding-top: 120px; } /* üstünde görünüm düğmesi durur */
   .hero-stops button { flex-direction: column; justify-content: center; gap: 2px; width: 15.2vw; min-height: 56px; padding: 4px 0; font-size: clamp(0.6875rem, 3.1vw, 0.875rem); }
   .hero-stops button b { width: 24px; height: 22px; font-size: 1.25rem; }
   .hero-stops small { top: -18px; right: 50%; translate: 50% 0; font-size: 0.6875rem; }
   .hero-track { top: calc(22% + 26px); }
   #stops-tip { top: calc(22% + 72px); font-size: 0.9375rem; }
+}
+/* Kısa telefon ekranında metin yukarıda toplansın, dinoya yer kalsın. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .hero-text p { margin: 12px 0 14px; }
+  .hero-hint { margin-top: 8px; }
 }
 
 /* ---------- Sahnenin altı ve diğer açık sayfalar ---------- */

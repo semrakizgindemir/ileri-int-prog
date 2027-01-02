@@ -19,7 +19,7 @@ export default function SiteNav({ userName, demo }: { userName?: string | null; 
         {links}
         {home && <button type="button" onClick={() => window.dispatchEvent(new Event(INTRO_EVENT))}>Açılışı oynat</button>}
       </nav>
-      <ModeToggle className="site-icon" />
+      <ModeToggle labelled className="site-mode" />
       {userName ? <Link href="/panel" className="site-enter">Panelim</Link> : <Link href="/giris" className="site-enter">Giriş</Link>}
       <button type="button" popoverTarget="site-menu" className="site-icon site-menu-btn" aria-label="Menü"><Menu aria-hidden /></button>
       <div id="site-menu" popover="auto" className="site-menu" onClick={(e) => { if ((e.target as Element).closest("a")) e.currentTarget.hidePopover(); }}>{links}</div>
